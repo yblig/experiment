@@ -1,0 +1,19 @@
+[
+  {"eval": "window.__nt.getState().updateSettings({onboarded:true, name:'Yoga'}); location.reload()"},
+  {"wait": 1500},
+  {"eval": "window.__nt.getState().setTab('market')"},
+  {"wait": 3500, "name": "market-live"},
+  {"eval": "const s=window.__nt.getState(); s.openSheet({type:'market', meta: s.marketCache[0]})"},
+  {"wait": 900, "name": "market-sheet"},
+  {"eval": "document.querySelectorAll('.sheet .btn-primary')[0].click()"},
+  {"wait": 5000, "name": "market-play-ready"},
+  {"eval": "window.__nt.getState().pop()"},
+  {"wait": 800},
+  {"eval": "window.__nt.getState().setTab('home')"},
+  {"wait": 600, "name": "home-with-download"},
+  {"eval": "window.__nt.getState().push({screen:'play', songId:'ex-ode'})"},
+  {"wait": 1800},
+  {"eval": "const g=window.__game; const keys=['d','f','j','k']; const fired=new Set(); window.__bot=setInterval(()=>{const now=g.songTime(); for(const n of g.notes){ if(n.t>now+0.05)break; if(!n.hit&&!n.missed&&!fired.has(n)&&n.t-now<0.012){fired.add(n); window.dispatchEvent(new KeyboardEvent('keydown',{key:keys[n.l]})); setTimeout(()=>window.dispatchEvent(new KeyboardEvent('keyup',{key:keys[n.l]})), n.d? n.d*1000+30:50);}}},4)"},
+  {"wait": 6000, "name": "bot-play"},
+  {"wait": 32000, "name": "bot-results"}
+]

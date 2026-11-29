@@ -74,7 +74,7 @@ function MarketCard({ m, i, onClick }) {
       </div>
       <div className="body">
         <h3>{m.title}</h3>
-        <div className="row" style={{ gap: 8, marginTop: 6 }}><Avatar name={m.creator} /><span className="small muted" style={{ fontWeight: 800 }}>{m.creator}{m.artist ? ` · ${m.artist}` : ''}</span></div>
+        <div className="row" style={{ gap: 8, marginTop: 6 }}><Avatar name={m.creator} /><span className="small muted" style={{ fontWeight: 800 }}>{m.creator}{m.artist && m.artist !== m.creator ? ` · ${m.artist}` : ''}</span></div>
         <div className="counts">
           <span><Heart size={13} fill={liked ? '#ff4fa3' : 'none'} color={liked ? '#ff4fa3' : 'currentColor'} /> {fmtNum(likes)}</span>
           <span><Play size={13} /> {fmtNum(m.plays)}</span>
@@ -120,7 +120,7 @@ export function MarketSheet({ meta: m }) {
     <div>
       <Cover song={m} style={{ height: 180, borderRadius: 24, marginBottom: 16 }} />
       <h2>{m.title}</h2>
-      <div className="row" style={{ gap: 8, margin: '8px 0' }}><Avatar name={m.creator} /><span className="muted" style={{ fontWeight: 800 }}>oleh {m.creator}{m.artist ? ` · ${m.artist}` : ''}</span></div>
+      <div className="row" style={{ gap: 8, margin: '8px 0' }}><Avatar name={m.creator} /><span className="muted" style={{ fontWeight: 800 }}>oleh {m.creator}{m.artist && m.artist !== m.creator ? ` · ${m.artist}` : ''}</span></div>
       {m.description && <p style={{ fontWeight: 600, lineHeight: 1.5, margin: '10px 0', userSelect: 'text' }}>{m.description}</p>}
       <div className="stat-grid" style={{ margin: '14px 0', gridTemplateColumns: 'repeat(4,1fr)' }}>
         <div className="stat"><b>{fmtNum(m.likes - (m.mineLiked ? 1 : 0) + (liked ? 1 : 0))}</b><span>SUKA</span></div>

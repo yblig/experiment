@@ -653,7 +653,7 @@ export class Game {
     }
     if (isStart) {
       const pulse = 1 + Math.sin(T * 5) * 0.06;
-      g.save(); g.translate(x + w / 2, yb - h / 2); g.scale(pulse, pulse);
+      g.save(); g.translate(x + w / 2, n.d ? yb - this.tileH * 0.95 : yb - h / 2); g.scale(pulse, pulse);
       this.text(g, 'MULAI', 0, 0, Math.min(22, w * 0.2), '#fff', 'center', true);
       g.restore();
     }
