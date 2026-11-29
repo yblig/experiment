@@ -172,6 +172,13 @@ export class Game {
     this.onDown = (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* ignore */ } this.press(e); };
     this.onUp = (e) => { e.preventDefault(); this.release(e.pointerId); };
     this.onResize = () => this.resize();
+    const KEYS = { d: 0, f: 1, j: 2, k: 3, a: 0, s: 1, l: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    this.onKey = (e) => {
+      const lane = KEYS[e.key]; if (lane == null || e.repeat || this.opts.autoplay) return;
+      if (e.type === 'keydown') this.pressAt(lane, this.hitY - this.tileH / 2, 'key' + lane); else this.release('key' + lane);
+    };
+    window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKey);
     c.addEventListener('pointerdown', this.onDown);
     c.addEventListener('pointerup', this.onUp);
     c.addEventListener('pointercancel', this.onUp);
@@ -184,6 +191,11 @@ export class Game {
     const r = this.canvas.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     const lane = clamp(Math.floor(x / this.laneW), 0, LANES - 1);
+    this.pressAt(lane, y, e.pointerId);
+  }
+
+  pressAt(lane, y, pointerId) {
+    const e = { pointerId };
     this.laneFlash[lane] = 1;
     if (this.state === 'ready') {
       // Only the start tile(s) begin the song.
@@ -723,5 +735,7 @@ export class Game {
     c.removeEventListener('pointerup', this.onUp);
     c.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('keyup', this.onKey);
   }
 }
