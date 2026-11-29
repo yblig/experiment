@@ -220,13 +220,34 @@ export class Game {
     this.onDown = (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* ignore */ } this.press(e); };
     this.onUp = (e) => { e.preventDefault(); this.release(e.pointerId); };
     this.onResize = () => this.resize();
-    const KEYS = { d: 0, f: 1, j: 2, k: 3, a: 0, s: 1, l: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    // Hardware keyboards (laptops, iPad keyboards). Match on the physical key (e.code) so
+    // Caps Lock / Shift / other layouts still work, with e.key as a fallback.
+    const CODES = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, KeyA: 0, KeyS: 1, KeyL: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    const KEYS = { d: 0, f: 1, j: 2, k: 3, a: 0, s: 1, l: 3, arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3 };
+    this.keysDown = new Set();
     this.onKey = (e) => {
-      const lane = KEYS[e.key]; if (lane == null || e.repeat || this.opts.autoplay) return;
-      if (e.type === 'keydown') this.pressAt(lane, this.hitY - this.tileH / 2, 'key' + lane); else this.release('key' + lane);
+      if ((e.code === 'Space' || e.code === 'Enter') && e.type === 'keydown' && this.state === 'ready' && !this.opts.autoplay) {
+        // Space / Enter taps the MULAI tile(s)
+        e.preventDefault(); this.keyHint = true;
+        const starters = this.notes.filter(n => !n.hit && !n.skip && Math.abs(n.t - this.songTimeFrozen) < 0.01);
+        if (starters.length) { this.begin(); starters.forEach(n => this.hitNote(n, 0, 'keystart' + n.l)); }
+        return;
+      }
+      const lane = CODES[e.code] ?? KEYS[(e.key || '').toLowerCase()];
+      if (lane == null || this.opts.autoplay) return;
+      e.preventDefault(); e.stopPropagation();
+      const id = 'key' + (e.code || e.key);
+      this.keyHint = true;
+      if (e.type === 'keydown') {
+        if (this.keysDown.has(id)) return;           // ignore auto-repeat (some iPad keyboards don't set e.repeat)
+        this.keysDown.add(id);
+        this.pressAt(lane, this.hitY - this.tileH / 2, id);
+      } else { this.keysDown.delete(id); this.release(id); }
     };
-    window.addEventListener('keydown', this.onKey);
-    window.addEventListener('keyup', this.onKey);
+    this.onBlur = () => { for (const id of this.keysDown) this.release(id); this.keysDown.clear(); };
+    document.addEventListener('keydown', this.onKey, true);
+    document.addEventListener('keyup', this.onKey, true);
+    window.addEventListener('blur', this.onBlur);
     c.addEventListener('pointerdown', this.onDown);
     c.addEventListener('pointerup', this.onUp);
     c.addEventListener('pointercancel', this.onUp);
@@ -781,6 +802,7 @@ export class Game {
       const pulse = 1 + Math.sin(T * 5) * 0.06;
       g.save(); g.translate(x + w / 2, n.d ? yb - this.tileH * 0.95 : yb - h / 2); g.scale(pulse, pulse);
       this.text(g, 'MULAI', 0, 0, Math.min(22, w * 0.2), '#fff', 'center', true);
+      if (this.keyHint) this.text(g, `${'DFJK'[n.l]} / Spasi`, 0, 24, Math.min(13, w * 0.12), 'rgba(255,255,255,0.75)', 'center', true);
       g.restore();
     }
   }
@@ -879,7 +901,8 @@ export class Game {
     c.removeEventListener('pointerup', this.onUp);
     c.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('resize', this.onResize);
-    window.removeEventListener('keydown', this.onKey);
-    window.removeEventListener('keyup', this.onKey);
+    document.removeEventListener('keydown', this.onKey, true);
+    document.removeEventListener('keyup', this.onKey, true);
+    window.removeEventListener('blur', this.onBlur);
   }
 }

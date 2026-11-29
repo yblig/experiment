@@ -11,7 +11,7 @@ import { haptics } from '../lib/haptics.js';
 import { native } from '../lib/native.js';
 import { market } from '../core/api.js';
 
-const TIPS = ['Ketuk tile hitam saat menyentuh garis bawah.', 'Tile panjang? Tahan sampai habis untuk bonus!', 'Dua tile sejajar = ketuk bersamaan.', 'Atur latensi di Pengaturan kalau terasa telat.', 'Dapatkan 3 bintang, lalu kejar mahkota 👑'];
+const TIPS = ['Ketuk tile hitam saat menyentuh garis bawah.', 'Tile panjang? Tahan sampai habis untuk bonus!', 'Dua tile sejajar = ketuk bersamaan.', 'Atur latensi di Pengaturan kalau terasa telat.', 'Dapatkan 3 bintang, lalu kejar mahkota 👑', 'Pakai keyboard? Tombol D F J K, Spasi untuk mulai ⌨️'];
 
 export default function Play({ songId, startAt = 0, autoplay = false, fromEditor = false, songOverride, daily = false }) {
   const app = useApp();
@@ -23,6 +23,9 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
   const [err, setErr] = useState('');
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
   const [runKey, setRunKey] = useState(0);
+  const rootRef = useRef(null);
+  // Keyboard play: make sure no text field keeps focus and the game screen receives key events.
+  const grabFocus = () => { try { if (document.activeElement && document.activeElement !== rootRef.current) document.activeElement.blur?.(); rootRef.current?.focus({ preventScroll: true }); } catch { /* ignore */ } };
 
   useEffect(() => {
     let dead = false;
@@ -51,6 +54,7 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
           }
         });
         window.__game = gameRef.current;
+        grabFocus();
         if (autoplay) gameRef.current.begin();
       } catch (e) {
         if (!dead) { setErr(e.message || String(e)); setPhase('error'); }
@@ -85,7 +89,7 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
 
   const exit = () => { gameRef.current?.destroy(); gameRef.current = null; app.pop(); audio.playMusic('music_menu'); };
   const pause = () => { if (gameRef.current?.pause()) { audio.play('ui_tap'); setPhase('paused'); } };
-  const resume = () => { audio.play('ui_tap'); setPhase('play'); gameRef.current?.resume(); };
+  const resume = () => { audio.play('ui_tap'); setPhase('play'); gameRef.current?.resume(); setTimeout(grabFocus, 0); };
   const restart = () => { audio.play('confirm'); setInfo(null); gameRef.current?.destroy(); gameRef.current = null; setPhase('loading'); setRunKey(k => k + 1); };
   const revive = () => { audio.play('crown'); haptics.medium(); if (gameRef.current?.revive()) setPhase('play'); };
   const giveUp = () => {
@@ -95,7 +99,7 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
 
   if (!song) return null;
   return (
-    <motion.div className="play" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="play" ref={rootRef} tabIndex={-1} onPointerDown={grabFocus} style={{ outline: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <canvas ref={canvasRef} key={runKey} />
       {phase === 'play' && !autoplay && <button className="pause-btn" onClick={pause} aria-label="Jeda"><Pause size={20} fill="#fff" /></button>}
       {autoplay && phase === 'play' && <button className="pause-btn" onClick={exit} aria-label="Tutup"><ChevronLeft size={22} /></button>}
