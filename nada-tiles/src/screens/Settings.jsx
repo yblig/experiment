@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { User, Music, Volume2, Vibrate, Timer, MousePointerClick, Trash2, Info, Gauge, Feather, Palette, Moon, Clock3, BookOpen } from 'lucide-react';
 import { SKINS } from '../core/engine.js';
 import { native } from '../lib/native.js';
-import { HIT_SOUNDS, playHit } from '../core/piano.js';
+import { HIT_SOUNDS, playHit, playChord } from '../core/piano.js';
 import { useApp } from '../store.js';
 import { Btn, Switch, Seg, Logo } from '../components/ui.jsx';
 import { audio } from '../lib/audio.js';
@@ -45,6 +45,8 @@ export default function Settings() {
         <input type="range" min={0} max={1} step={0.05} value={vol.music} onChange={e => setA({ music: +e.target.value })} style={{ marginBottom: 12 }} />
         <Row icon={<Volume2 size={20} />} color="#3fe0ff" title="Efek & piano" sub={`${Math.round(vol.sfx * 100)}%`} />
         <input type="range" min={0} max={1} step={0.05} value={vol.sfx} onChange={e => setA({ sfx: +e.target.value })} onPointerUp={() => audio.play('ui_tap')} style={{ marginBottom: 12 }} />
+        <Row icon={<Music size={20} />} color="#ff9ed2" title="Suara piano" sub={s.pianoSound === 'synth' ? 'Synth ringan' : 'Grand piano asli (rekaman)'} />
+        <div style={{ marginBottom: 12 }}><Seg value={s.pianoSound || 'real'} options={[{ value: 'real', label: '🎹 Piano asli' }, { value: 'synth', label: '🎛️ Synth' }]} onChange={v => { app.updateSettings({ pianoSound: v }); setTimeout(() => playChord([60, 64, 67], { vel: 0.8 }), 50); }} /></div>
         <Row icon={<MousePointerClick size={20} />} color="#ffd23f" title="Suara ketukan di lagu MP3" sub="Bunyi kecil saat tile diketuk">
           <Switch on={s.hitSound} onChange={v => app.updateSettings({ hitSound: v })} />
         </Row>
@@ -103,7 +105,7 @@ export default function Settings() {
       <div className="center" style={{ marginTop: 26, opacity: 0.8 }}>
         <div style={{ display: 'inline-block' }}><Logo size={52} /></div>
         <h3 style={{ marginTop: 8 }}>Nada Tiles</h3>
-        <p className="small muted" style={{ fontWeight: 700 }}>v1.0 · Lagu piano contoh adalah karya klasik domain publik dengan aransemen sendiri. Musik original oleh Nada Studio.</p>
+        <p className="small muted" style={{ fontWeight: 700 }}>v1.0 · Lagu piano contoh adalah karya klasik domain publik dengan aransemen sendiri. Musik original oleh Nada Studio. Suara piano: Salamander Grand Piano oleh Alexander Holm (CC-BY 3.0).</p>
       </div>
     </div>
   );

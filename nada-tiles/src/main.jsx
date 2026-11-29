@@ -22,6 +22,9 @@ async function boot() {
   const { default: App } = await import('./App.jsx');
   await useApp.getState().loadLibrary().catch(() => {});
   window.__nt = useApp;
+  const { setPianoMode, loadPianoSamples } = await import('./core/piano.js');
+  setPianoMode(useApp.getState().settings.pianoSound || 'real');
+  setTimeout(() => loadPianoSamples(), 400);
   audio.load(Object.fromEntries([...SFX.map(k => [k, `audio/${k}.wav`]), ['music_menu', 'audio/music_menu.ogg']]))
     .then(() => {
       const start = () => { if (!useApp.getState().stack.length) audio.playMusic('music_menu'); window.removeEventListener('pointerdown', start, true); };

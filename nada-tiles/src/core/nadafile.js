@@ -14,7 +14,7 @@ function b64ToBuf(b64) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out.buffer;
 }
-const KEEP = ['title', 'artist', 'creator', 'theme', 'mode', 'notes', 'acc', 'bpm', 'offset', 'tileDur', 'duration', 'difficulty', 'audioType', 'emoji'];
+const KEEP = ['title', 'artist', 'creator', 'theme', 'mode', 'notes', 'acc', 'bpm', 'offset', 'tileDur', 'duration', 'difficulty', 'audioType', 'emoji', 'cover'];
 
 export async function exportNada(song) {
   const audioBuf = song.mode === 'audio' ? await rawSongAudio(song) : null;

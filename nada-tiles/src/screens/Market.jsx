@@ -6,6 +6,7 @@ import Comments from '../components/Comments.jsx';
 import { playPiano } from '../core/piano.js';
 import { MessageCircle, Headphones, Square, Flame } from 'lucide-react';
 import { bump } from '../core/progress.js';
+import { urlToDataUrl } from '../core/image.js';
 import { Share } from '@capacitor/share';
 import { useApp, newId, rawSongAudio } from '../store.js';
 import { Btn, Cover, Diff, fmtNum, fmtTime, Avatar, Seg, Confetti } from '../components/ui.jsx';
@@ -122,7 +123,8 @@ export function MarketSheet({ meta: m }) {
       const song = {
         id: newId('mk'), marketId: m.id, source: 'market', title: m.title, artist: m.artist, creator: m.creator, theme: m.theme,
         mode: chart.mode || m.mode, notes: chart.notes, acc: chart.acc, bpm: chart.bpm, offset: chart.offset, tileDur: chart.tileDur || 0.24,
-        duration: m.duration, difficulty: m.difficulty, audioType: m.audioType
+        duration: m.duration, difficulty: m.difficulty, audioType: m.audioType, genre: m.genre, emoji: m.emoji || undefined,
+        cover: m.coverUrl ? await urlToDataUrl(m.coverUrl).catch(() => undefined) : undefined
       };
       const saved = await app.saveSong(song, audioBuf);
       market.stat(m.id, 'download');

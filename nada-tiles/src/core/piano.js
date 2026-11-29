@@ -29,11 +29,51 @@ function ensureBus() {
 const PARTIALS = [[1, 1], [2, 0.42], [3, 0.2], [4, 0.1], [5, 0.05], [6, 0.03]];
 let voices = 0;
 
+// ---- Real piano: Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm),
+// one every minor third from C2 to A7, pitched to the nearest note.
+const SAMPLE_NAMES = [];
+for (let o = 2; o <= 7; o++) for (const [n, k] of [['C', 0], ['Ds', 3], ['Fs', 6], ['A', 9]]) SAMPLE_NAMES.push([`${n}${o}`, 12 * (o + 1) + k]);
+let samples = null, loading = null, mode = 'real';
+export function setPianoMode(m) { mode = m; }
+export function pianoReady() { return !!samples; }
+export function loadPianoSamples() {
+  if (loading) return loading;
+  const ctx = audio.ctx;
+  loading = Promise.all(SAMPLE_NAMES.map(async ([name, midi]) => {
+    try {
+      const r = await fetch(`piano/${name}.mp3`);
+      const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+      return [midi, buf];
+    } catch { return null; }
+  })).then(list => { const ok = list.filter(Boolean); if (ok.length > 10) samples = new Map(ok); return !!samples; });
+  return loading;
+}
+
+function playSample(midi, t, vel, dur, out) {
+  let best = null, bd = 1e9;
+  for (const m of samples.keys()) { const d = Math.abs(m - midi); if (d < bd) { bd = d; best = m; } }
+  const ctx = audio.ctx;
+  const src = ctx.createBufferSource(); src.buffer = samples.get(best);
+  src.playbackRate.value = Math.pow(2, (midi - best) / 12);
+  const g = ctx.createGain();
+  const peak = 0.55 * Math.pow(vel, 1.2);
+  const end = t + Math.max(0.45, dur + 0.3);
+  g.gain.setValueAtTime(peak, t);
+  g.gain.setValueAtTime(peak, end);
+  g.gain.exponentialRampToValueAtTime(0.0005, end + 0.45);
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (pan) { pan.pan.value = Math.max(-0.5, Math.min(0.5, (midi - 64) / 34)); src.connect(g).connect(pan).connect(out); }
+  else src.connect(g).connect(out);
+  src.start(t); src.stop(end + 0.5);
+  voices++; src.onended = () => { voices--; };
+}
+
 export function playPiano(midi, { when = 0, vel = 0.8, dur = 1.2 } = {}) {
   if (audio.settings.muted) return;
   const ctx = audio.ctx;
   const out = ensureBus();
-  if (voices > 28) return; // keep phones happy
+  if (voices > 32) return; // keep phones happy
+  if (samples && mode !== 'synth' && midi >= 24 && midi <= 108) { playSample(midi, Math.max(ctx.currentTime, when || ctx.currentTime), vel, dur, out); return; }
   const t = Math.max(ctx.currentTime, when || ctx.currentTime);
   const f = midiToHz(midi);
   const decay = Math.max(0.6, 3.4 - (midi - 48) * 0.045);

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Play, Pencil, Trash2, UploadCloud, Copy, Gauge, Feather, Music, Timer, Layers, Share2, Heart, Headphones, Square, FileDown, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { startPreview, stopPreview } from '../core/preview.js';
 import { exportNada } from '../core/nadafile.js';
+import { fileToCover } from '../core/image.js';
+import { ImagePlus } from 'lucide-react';
 import Leaderboard from '../components/Leaderboard.jsx';
 import { audio } from '../lib/audio.js';
 import { useApp, getBest, newId, rawSongAudio } from '../store.js';
@@ -116,6 +118,21 @@ export default function SongSheet({ id }) {
             {mods.map(m => <button key={m.k} className={`mod ${s[m.k] ? 'on' : ''}`} onClick={() => { audio.play('toggle'); app.updateSettings({ [m.k]: !s[m.k] }); }}><span>{m.icon}</span>{m.label}</button>)}
           </div>
           <div className="field"><label>❤️ Nyawa (salah ketuk sebelum kalah)</label><Seg value={s.lives} options={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 5, label: '5' }]} onChange={v => app.updateSettings({ lives: v })} /></div>
+        </div>
+      )}
+      {song.source === 'mine' && (
+        <div className="field"><label>Gambar / logo lagu</label>
+          <div className="row" style={{ gap: 8 }}>
+            <label className="btn btn-ghost grow" style={{ minHeight: 46 }}>
+              <ImagePlus size={18} /> {song.cover ? 'Ganti gambar' : 'Pasang gambar'}
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                try { const cover = await fileToCover(f); await app.saveSong({ ...song, cover }); audio.play('confirm'); app.showToast('Gambar terpasang 🖼️', 'success'); }
+                catch (err) { app.showToast(err.message, 'error'); }
+              }} />
+            </label>
+            {song.cover && <Btn kind="ghost" onClick={() => app.saveSong({ ...song, cover: undefined })}>Hapus</Btn>}
+          </div>
         </div>
       )}
       {song.source === 'mine' && (

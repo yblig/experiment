@@ -26,8 +26,9 @@ export function Cover({ song, style, animated = true, className = '' }) {
   return (
     <div className={`cover ${className}`} style={{ background: coverGradient(song.theme), ...style }}>
       <div className="orb" />
+      {(song.cover || song.coverUrl) && <img className="cover-img" src={song.cover || song.coverUrl} alt="" loading="lazy" draggable={false} />}
       {song.emoji && <span className="cover-emoji">{song.emoji}</span>}
-      <div className="tiles-deco">
+      <div className="tiles-deco" style={song.cover || song.coverUrl ? { opacity: 0.35 } : undefined}>
         {cols.map((c, i) => <i key={i} style={{ animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s`, animationPlayState: animated ? 'running' : 'paused' }} />)}
       </div>
     </div>

@@ -37,7 +37,7 @@ export default function Editor({ songId, record: startRecord = false }) {
     E.current = {
       song: { ...orig }, notes: orig.notes.map(n => ({ ...n })), time: 0, pps: 260, snap: orig.mode === 'piano' ? 2 : 4,
       tool: 'add', playing: false, recording: startRecord, sel: -1, undo: [], redo: [], buffer: null, peaks: null,
-      pitch: 72, rate: 1, metro: false, lastBeat: -1, src: null, startCtx: 0, lastPlayT: 0, accIdx: 0, gesture: null, vel: 0, flash: new Map(), recHold: {}
+      pitch: 72, rate: 1, metro: false, lastBeat: -1, src: null, startCtx: 0, lastPlayT: 0, accIdx: 0, gesture: null, vel: 0, flash: new Map(), recHold: {}, kb: false, kbOct: 4, kbHold: {}, lastStepAt: 0, stepT: null
     };
   }
   const S = E.current;
@@ -75,7 +75,7 @@ export default function Editor({ songId, record: startRecord = false }) {
   const geo = () => {
     const c = canvasRef.current; const W = c.clientWidth, H = c.clientHeight;
     const laneW = (W - GUTTER - STRIP) / LANES;
-    return { W, H, laneW, playY: H * (S.recording ? 0.62 : 0.78), x0: GUTTER };
+    return { W, H, laneW, playY: H * (S.recording ? 0.62 : S.kb ? 0.5 : 0.78), x0: GUTTER };
   };
   const yOf = (t, g) => g.playY - (t - S.time) * S.pps;
   const tOf = (y, g) => S.time + (g.playY - y) / S.pps;
@@ -147,7 +147,7 @@ export default function Editor({ songId, record: startRecord = false }) {
           if (n.t > S.time) break;
           if (n.t > S.lastPlayT && n.t <= S.time) {
             S.flash.set(n, performance.now());
-            if (isPiano && n.p != null) playChord(n.p, { vel: 0.85, dur: n.d || 0.5 });
+            if (n.p != null) playChord(n.p, { vel: 0.85, dur: n.d || 0.5 });
             else if (!S.recording) playTick();
           }
         }
@@ -328,6 +328,43 @@ export default function Editor({ songId, record: startRecord = false }) {
   const seekStrip = (y, g) => { const len = songLen(); S.time = clamp((g.H - 8 - y) / (g.H - 16) * len, 0, len); if (S.playing) { stop(); } };
 
   // record pads
+  // ---------- real piano keyboard: play notes into the chart ----------
+  const laneFor = (midi, t) => {
+    const lo = (S.kbOct + 1) * 12, hi = lo + 23;
+    const want = clamp(Math.round((midi - lo) / (hi - lo) * 3), 0, 3);
+    const busy = (l) => S.notes.some(n => n.l === l && Math.abs(n.t - t) < (S.song.tileDur || 0.24) + 0.02);
+    for (const d of [0, 1, -1, 2, -2, 3, -3]) { const l = want + d; if (l >= 0 && l < 4 && !busy(l)) return l; }
+    return want;
+  };
+  const kbDown = (midi) => {
+    playPiano(midi, { vel: 0.85, dur: 0.8 });
+    haptics.light();
+    S.pitch = midi;
+    if (S.playing) {
+      const lat = (app.settings.latency || 0) / 1000 + (audio.ctx.outputLatency || 0);
+      S.kbHold[midi] = { t: S.snap ? snapT(S.time - lat) : Math.max(0, S.time - lat), start: S.time };
+      return;
+    }
+    // Step entry: keys pressed together form a chord; a new press after a pause moves one grid step forward.
+    const now = performance.now();
+    if (S.stepT == null) S.stepT = snapT(S.time);
+    else if (now - S.lastStepAt > 260) S.stepT = +(S.stepT + (sub() || beat())).toFixed(3);
+    S.lastStepAt = now;
+    const t = S.stepT, lane = laneFor(midi, t);
+    const n = { t, l: lane, p: midi };
+    commit(() => S.notes.push(n));
+    S.flash.set(n, performance.now());
+    S.time = t; S.sel = -1;
+  };
+  const kbUp = (midi) => {
+    const r = S.kbHold[midi]; S.kbHold[midi] = null;
+    if (!r) return;
+    const held = S.time - r.start;
+    const d = held > Math.max(0.3, beat() * 0.75) ? +(S.snap ? Math.max(sub(), Math.round(held / sub()) * sub()) : held).toFixed(3) : 0;
+    const n = { t: +r.t.toFixed(3), l: laneFor(midi, r.t), p: midi }; if (d) n.d = d;
+    commit(() => S.notes.push(n)); S.flash.set(n, performance.now());
+  };
+
   const padDown = (lane, e) => {
     e.preventDefault();
     if (!S.playing) { play(); }
@@ -404,12 +441,17 @@ export default function Editor({ songId, record: startRecord = false }) {
               <button className="icon-btn sm" onClick={() => commit(() => { selNote.t = Math.max(0, +(selNote.t - (sub() || 0.05)).toFixed(3)); })}><ChevronDown size={16} /></button>
               <button className="icon-btn sm" onClick={() => commit(() => { selNote.t = +(selNote.t + (sub() || 0.05)).toFixed(3); })}><ChevronUp size={16} /></button>
               <button className="chip" style={{ padding: '8px 10px' }} onClick={() => commit(() => { if (selNote.d) delete selNote.d; else selNote.d = +(beat()).toFixed(3); })}>{selNote.d ? 'Tahan' : 'Ketuk'}</button>
-              {isPiano && <button className="chip on" style={{ padding: '8px 10px' }} onClick={() => setSheet('pitch')}>♪ {(Array.isArray(selNote.p) ? selNote.p : [selNote.p ?? S.pitch]).map(midiToName).join('+')}</button>}
+              <button className="chip on" style={{ padding: '8px 10px' }} onClick={() => setSheet('pitch')}>♪ {selNote.p != null ? (Array.isArray(selNote.p) ? selNote.p : [selNote.p]).map(midiToName).join('+') : 'Nada'}</button>
+              {!isPiano && selNote.p != null && <button className="chip" style={{ padding: '8px 10px' }} onClick={() => commit(() => { delete selNote.p; })}>✕♪</button>}
               <div className="grow" />
               <button className="icon-btn sm" style={{ background: 'rgba(255,59,92,.2)' }} onClick={() => { commit(() => { S.notes.splice(S.sel, 1); S.sel = -1; }); audio.play('ui_back'); }}><Trash2 size={16} color="#ff8da1" /></button>
             </motion.div>
           )}
         </AnimatePresence>
+        {S.kb && !S.recording && (
+          <PianoPanel oct={S.kbOct} playing={S.playing} onOct={(d) => { S.kbOct = clamp(S.kbOct + d, 2, 6); rerender(); }} onDown={kbDown} onUp={kbUp}
+            onReset={() => { S.stepT = null; app.showToast('Langkah mulai dari playhead lagi'); }} />
+        )}
         {S.recording && (
           <>
             <div className="ed-float" style={{ left: 44, right: 50, top: 10, textAlign: 'center', fontWeight: 800, fontSize: 13, textShadow: '0 1px 4px #000' }}>
@@ -428,7 +470,8 @@ export default function Editor({ songId, record: startRecord = false }) {
         {toolBtn('add', <Plus size={20} />, 'Tambah', () => { S.tool = 'add'; rerender(); }, S.tool === 'add' && !S.recording)}
         {toolBtn('erase', <Eraser size={20} />, 'Hapus', () => { S.tool = 'erase'; S.sel = -1; rerender(); }, S.tool === 'erase' && !S.recording)}
         {toolBtn('rec', <Mic2 size={20} />, 'Rekam', () => { S.recording = !S.recording; S.sel = -1; if (!S.recording) stop(); rerender(); }, S.recording)}
-        {isPiano && toolBtn('pitch', <PianoIcon size={20} />, midiToName(S.pitch), () => setSheet('pitch'))}
+        {toolBtn('kb', <PianoIcon size={20} />, 'Piano', () => { S.kb = !S.kb; S.stepT = null; S.recording = false; S.sel = -1; rerender(); }, S.kb)}
+        {isPiano && toolBtn('pitch', <Music size={20} />, midiToName(S.pitch), () => setSheet('pitch'))}
         {toolBtn('snap', <Grid3x3 size={20} />, snapLabel, () => { const i = SNAPS.findIndex(x => x.d === S.snap); S.snap = SNAPS[(i + 1) % SNAPS.length].d; rerender(); })}
         {toolBtn('zin', <ZoomIn size={20} />, 'Zoom +', () => { S.pps = Math.min(900, S.pps * 1.3); rerender(); })}
         {toolBtn('zout', <ZoomOut size={20} />, 'Zoom −', () => { S.pps = Math.max(70, S.pps / 1.3); rerender(); })}
@@ -572,6 +615,30 @@ function PitchSheet({ value, onPick, onClose }) {
         <Btn kind="ghost" className="grow" onClick={() => setOct(o => Math.min(6, o + 1))}>Oktaf +</Btn>
       </div>
       <Btn block style={{ marginTop: 12 }} onClick={onClose}><Check size={18} /> Selesai</Btn>
+    </div>
+  );
+}
+
+// On-screen piano: 2 octaves, multi-touch, press = add tile with that note.
+function PianoPanel({ oct, playing, onOct, onDown, onUp, onReset }) {
+  const [on, setOn] = useState({});
+  const base = (oct + 1) * 12;
+  const whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23];
+  const blacks = [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5], [13, 7], [15, 8], [18, 10], [20, 11], [22, 12]];
+  const down = (m, e) => { e.preventDefault(); try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ } setOn(o => ({ ...o, [m]: 1 })); onDown(m); };
+  const up = (m) => { setOn(o => { if (!o[m]) return o; const c = { ...o }; delete c[m]; return c; }); onUp(m); };
+  return (
+    <div className="kb-panel">
+      <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+        <button className="chip" style={{ padding: '6px 10px' }} onClick={() => onOct(-1)}>◀ Oktaf</button>
+        <b className="grow center small">{playing ? '● Rekam: mainkan piano mengikuti lagu' : 'Ketuk tuts = tambah tile (tekan bareng = akor)'}</b>
+        {!playing && <button className="chip" style={{ padding: '6px 10px' }} onClick={onReset}>↺</button>}
+        <button className="chip" style={{ padding: '6px 10px' }} onClick={() => onOct(1)}>Oktaf ▶</button>
+      </div>
+      <div className="keyboard" style={{ height: 112, margin: 0 }}>
+        {whites.map(w => <button key={w} className={`w ${on[base + w] ? 'on' : ''}`} onPointerDown={(e) => down(base + w, e)} onPointerUp={() => up(base + w)} onPointerLeave={() => up(base + w)} onPointerCancel={() => up(base + w)}>{w % 12 === 0 ? midiToName(base + w) : ''}</button>)}
+        {blacks.map(([b, after]) => <button key={b} className={`b ${on[base + b] ? 'on' : ''}`} style={{ left: `calc(${(after + 1) * (100 / 14)}% - 3.2%)`, width: '6.4%' }} onPointerDown={(e) => down(base + b, e)} onPointerUp={() => up(base + b)} onPointerLeave={() => up(base + b)} onPointerCancel={() => up(base + b)} />)}
+      </div>
     </div>
   );
 }

@@ -31,6 +31,11 @@ export async function POST(request) {
       bpm: +s.bpm || 120, offset: +s.offset || 0, tileDur: +s.tileDur || undefined,
       mode: s.mode === 'piano' ? 'piano' : 'audio'
     };
+    // optional cover image (JPEG data URL, ≤ 300 KB)
+    if (typeof s.cover === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.cover) && s.cover.length < 420000) {
+      const b64 = s.cover.split(',')[1];
+      await put(`songs/${id}/cover.jpg`, Buffer.from(b64, 'base64'), { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'image/jpeg', cacheControlMaxAge: 3600 });
+    }
     await put(`songs/${id}/chart.json`, JSON.stringify(chart), {
       access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60
     });
@@ -42,6 +47,7 @@ export async function POST(request) {
     const m = body.meta || {};
     const blobs = await listAll(`songs/${id}/`);
     const chart = blobs.find(b => b.pathname.endsWith('/chart.json'));
+    const coverBlob = blobs.find(b => b.pathname.endsWith('/cover.jpg'));
     if (!chart) return err('Chart belum diupload');
     const chunks = blobs.filter(b => /\/a\d+\.bin$/.test(b.pathname))
       .sort((a, b) => +a.pathname.match(/a(\d+)\.bin$/)[1] - +b.pathname.match(/a(\d+)\.bin$/)[1]);
@@ -61,6 +67,7 @@ export async function POST(request) {
       bpm: Math.round(+m.bpm || 0),
       audioType: clean(m.audioType, 40) || 'audio/mpeg',
       chartUrl: chart.url,
+      coverUrl: coverBlob ? coverBlob.url : undefined,
       audioUrls: chunks.map(c => c.url),
       createdAt: Date.now()
     };

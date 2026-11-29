@@ -7,10 +7,11 @@ import { haptics } from './lib/haptics.js';
 import { db } from './core/db.js';
 import { exampleSongs } from './core/examples.js';
 import { getFavs, toggleFav as tf } from './core/progress.js';
+import { setPianoMode, loadPianoSamples } from './core/piano.js';
 
 let lastPush = 0, lastPop = 0;
 const DEFAULTS = { name: '', speed: 1, noFail: false, latency: 0, hitSound: false, onboarded: false,
-  rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', hitSoundType: 'tick', bgDim: 0, showTiming: true, sort: 'recent', metronome: false, endless: false, focus: false, autoStart: false, avatar: '😎' };
+  rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', hitSoundType: 'tick', bgDim: 0, showTiming: true, sort: 'recent', metronome: false, endless: false, focus: false, autoStart: false, avatar: '😎', pianoSound: 'real' };
 
 export const useApp = create((set, get) => ({
   tab: 'home',
@@ -44,6 +45,7 @@ export const useApp = create((set, get) => ({
   },
   updateSettings(p) {
     const settings = { ...get().settings, ...p };
+    if (p.pianoSound) setPianoMode(p.pianoSound);
     storage.set('settings', settings);
     set({ settings });
   },

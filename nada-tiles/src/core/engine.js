@@ -66,6 +66,8 @@ export class Game {
     this.starsBg = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.8, r: Math.random() * 1.6 + 0.3, tw: Math.random() * 6 }));
     this.skyline = Array.from({ length: 22 }, (_, i) => ({ w: 0.04 + Math.random() * 0.07, h: 0.06 + Math.random() * 0.2, win: Math.random() }));
     this.eq = new Float32Array(16);
+    const coverSrc = song.cover || song.coverUrl;
+    if (coverSrc) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { this.coverImg = im; }; im.src = coverSrc; }
     this.first = this.notes.length ? this.notes[0].t : 0;
     this.lastEnd = this.notes.reduce((m, n) => Math.max(m, n.t + (n.d || 0)), 0);
     this.songTimeFrozen = 0;
@@ -319,7 +321,7 @@ export class Game {
     const timing = judge === 'perfect' || dt === 0 ? '' : dt < 0 ? 'CEPAT' : 'LAMBAT';
     if (timing === 'CEPAT') this.early = (this.early || 0) + 1; else if (timing === 'LAMBAT') this.late = (this.late || 0) + 1;
     this.judgeAnim = { text: JUDGE_TEXT[judge], color: JUDGE_COLOR[judge], t: performance.now(), combo: this.combo, timing: this.opts.showTiming ? timing : '' };
-    if (this.song.mode === 'piano' && n.p != null) playChord(n.p, { vel: judge === 'perfect' ? 0.95 : 0.8, dur: (n.d || 0.6) / this.rate });
+    if (n.p != null) playChord(n.p, { vel: judge === 'perfect' ? 0.95 : 0.8, dur: (n.d || 0.6) / this.rate });
     else if (this.opts.hitSound) playHit(this.opts.hitSoundType);
     const cx = this.x0 + (n.l + 0.5) * this.laneW;
     this.burst(cx, this.hitY - this.tileH * 0.5, judge === 'perfect' ? 18 : 10, judge);
@@ -657,6 +659,13 @@ export class Game {
     const gr = g.createLinearGradient(0, 0, W * 0.3, H);
     gr.addColorStop(0, this.col('bg', 0)); gr.addColorStop(0.55, this.col('bg', 1)); gr.addColorStop(1, this.col('bg', 2));
     g.fillStyle = gr; g.fillRect(-20, -20, W + 40, H + 40);
+    if (this.coverImg) {
+      // song artwork fills the background (cover-fit), tinted by the theme gradient
+      const im = this.coverImg, s = Math.max(W / im.width, H / im.height) * (1.04 + this.beatPulse * 0.02);
+      g.globalAlpha = 0.6;
+      g.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s);
+      g.globalAlpha = 0.35; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    }
     const scene = THEMES[this.currentPaletteId()].scene;
     const pulse = this.beatPulse + this.energy * 0.8;
     // rays

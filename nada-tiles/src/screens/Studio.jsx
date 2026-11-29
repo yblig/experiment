@@ -4,6 +4,8 @@ import { Upload, Piano, Mic2, Sparkles, FileAudio, Wand2, Pencil, Link2, Mic, Sq
 import { fetchAudioLink } from '../core/api.js';
 import { bump } from '../core/progress.js';
 import { importNada } from '../core/nadafile.js';
+import { fileToCover } from '../core/image.js';
+import { ImagePlus } from 'lucide-react';
 import { useApp, newId } from '../store.js';
 import { Btn, Seg, Switch } from '../components/ui.jsx';
 import { SongRow } from './Home.jsx';
@@ -76,6 +78,7 @@ export function CreateSheet({ mode }) {
   const [diff, setDiff] = useState('normal');
   const [holds, setHolds] = useState(true);
   const [style, setStyle] = useState('melody');
+  const [cover, setCover] = useState(null);
   const [bpm, setBpm] = useState(100);
   const [step, setStep] = useState('form'); // form | decoding | analyzing
   const [prog, setProg] = useState(0);
@@ -144,7 +147,7 @@ export function CreateSheet({ mode }) {
       let song = {
         id, title: title.trim() || 'Lagu Tanpa Judul', artist: artist.trim(), theme, source: 'mine', creator: app.settings.name || '',
         mode: needsAudio ? 'audio' : 'piano', notes: [], bpm: needsAudio ? 120 : bpm, offset: needsAudio ? 0 : 1, tileDur: 0.24,
-        duration: needsAudio ? buffer.duration : 60, difficulty: 1, audioType: file?.type || 'audio/mpeg'
+        duration: needsAudio ? buffer.duration : 60, difficulty: 1, audioType: file?.type || 'audio/mpeg', cover: cover || undefined
       };
       if (needsAudio) {
         setStep('analyzing'); setProg(0);
@@ -213,6 +216,13 @@ export function CreateSheet({ mode }) {
         </>
       )}
       <div className="field"><label>Judul lagu</label><input className="input" value={title} maxLength={60} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Lagu Favoritku" /></div>
+      <div className="field"><label>Gambar / logo lagu (opsional)</label>
+        <label className="card row" style={{ gap: 12, padding: 10, cursor: 'pointer' }}>
+          {cover ? <img src={cover} alt="" style={{ width: 52, height: 52, borderRadius: 14, objectFit: 'cover' }} /> : <span className="set-ico" style={{ background: 'rgba(255,255,255,.08)', width: 52, height: 52 }}><ImagePlus size={22} /></span>}
+          <b className="grow">{cover ? 'Ganti gambar' : 'Pilih gambar dari galeri'}</b>
+          <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; try { setCover(await fileToCover(f)); audio.play('confirm'); } catch (err) { app.showToast(err.message, 'error'); } }} />
+        </label>
+      </div>
       <div className="field"><label>Artis / penyanyi</label><input className="input" value={artist} maxLength={60} onChange={e => setArtist(e.target.value)} placeholder="Opsional" /></div>
       <div className="field">
         <label>Tema visual · {THEMES[theme].name}</label>

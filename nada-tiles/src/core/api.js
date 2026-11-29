@@ -66,7 +66,7 @@ export const market = {
 
   async publish(song, audioBuf, meta, onProgress = () => {}) {
     const key = song.published?.key || randomHex(24);
-    const songPayload = { notes: song.notes, acc: song.acc, bpm: song.bpm, offset: song.offset, tileDur: song.tileDur, mode: song.mode };
+    const songPayload = { notes: song.notes, acc: song.acc, bpm: song.bpm, offset: song.offset, tileDur: song.tileDur, mode: song.mode, cover: song.cover };
     const { id } = await req('/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start', key, song: songPayload }) });
     onProgress(0.08);
     if (audioBuf) {
