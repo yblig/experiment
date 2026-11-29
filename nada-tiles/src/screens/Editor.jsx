@@ -478,7 +478,7 @@ function AutoSheet({ S, onDone }) {
       <div className="field"><label>Bagian</label><Seg value={range} onChange={setRange} options={[{ value: 'all', label: 'Seluruh lagu' }, { value: 'from', label: 'Dari playhead' }, { value: 'next', label: '30 dtk ke depan' }]} /></div>
       <div className="set-row" style={{ borderBottom: 0 }}><div className="t"><b>Tile tahan</b><span>Buat tile panjang di nada berkelanjutan</span></div><Switch on={holds} onChange={setHolds} /></div>
       {busy && <div className="progress" style={{ margin: '6px 0 14px' }}><i style={{ width: `${Math.round(Math.max(0.1, prog) * 100)}%` }} /></div>}
-      <Btn block onClick={run} disabled={busy} sound="confirm"><Wand2 size={18} /> {busy ? 'Menyusun…' : range === 'all' ? 'Ganti semua tile' : 'Isi bagian ini'}</Btn>
+      <div className="sheet-actions"><Btn block onClick={run} disabled={busy} sound="confirm"><Wand2 size={18} /> {busy ? 'Menyusun…' : range === 'all' ? 'Ganti semua tile' : 'Isi bagian ini'}</Btn></div>
     </div>
   );
 }

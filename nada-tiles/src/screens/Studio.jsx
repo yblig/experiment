@@ -155,12 +155,12 @@ export function CreateSheet({ mode }) {
         <div className="field"><label>Tempo · {bpm} BPM</label><input type="range" min={60} max={180} value={bpm} onChange={e => setBpm(+e.target.value)} /></div>
       )}
       {mode === 'audio' ? (
-        <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-          <Btn block disabled={!buffer} onClick={() => create(true)} sound="confirm"><Sparkles size={20} /> Auto Tiling Sekarang</Btn>
+        <div className="sheet-actions">
+          <Btn block disabled={!buffer} onClick={() => create(true)} sound="confirm"><Sparkles size={20} /> {buffer ? 'Auto Tiling Sekarang' : 'Pilih file MP3 dulu'}</Btn>
           <Btn kind="ghost" block disabled={!buffer} onClick={() => create(false)}><Pencil size={18} /> Atur sendiri dari nol</Btn>
         </div>
       ) : (
-        <Btn block disabled={needsAudio && !buffer} onClick={() => create(false)} sound="confirm" style={{ marginTop: 8 }}>{mode === 'record' ? <><Mic2 size={20} /> Mulai Rekam</> : <><Piano size={20} /> Buka Editor</>}</Btn>
+        <div className="sheet-actions"><Btn block disabled={needsAudio && !buffer} onClick={() => create(false)} sound="confirm">{mode === 'record' ? <><Mic2 size={20} /> {buffer ? 'Mulai Rekam' : 'Pilih file MP3 dulu'}</> : <><Piano size={20} /> Buka Editor</>}</Btn></div>
       )}
     </div>
   );

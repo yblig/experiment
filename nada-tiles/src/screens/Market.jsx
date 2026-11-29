@@ -131,14 +131,14 @@ export function MarketSheet({ meta: m }) {
       {prog >= 0 ? (
         <div style={{ margin: '10px 0 4px' }}><div className="progress"><i style={{ width: `${Math.round(Math.max(0.05, prog) * 100)}%` }} /></div><p className="center small muted" style={{ fontWeight: 800 }}>Mengunduh… {Math.round(prog * 100)}%</p></div>
       ) : (
-        <>
+        <div className="sheet-actions">
           <Btn block onClick={() => get(true)} sound="confirm" style={{ minHeight: 58, fontSize: 19 }}><Play size={20} fill="#fff" /> MAIN SEKARANG</Btn>
-          <div className="row" style={{ marginTop: 10 }}>
+          <div className="row">
             <Btn kind="ghost" className="grow" onClick={() => get(false)} disabled={!!existing}>{existing ? <><Check size={18} /> Tersimpan</> : <><Download size={18} /> Simpan</>}</Btn>
             <Btn kind="ghost" onClick={like} sound={null}><Heart size={18} fill={liked ? '#ff4fa3' : 'none'} color={liked ? '#ff4fa3' : '#fff'} /></Btn>
             <Btn kind="ghost" onClick={() => shareSong(m)}><Share2 size={18} /></Btn>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
@@ -208,10 +208,10 @@ export function PublishSheet({ id }) {
       {prog >= 0 ? (
         <div><div className="progress"><i style={{ width: `${Math.round(Math.max(0.04, prog) * 100)}%` }} /></div><p className="center small muted" style={{ fontWeight: 800 }}>Mengunggah… {Math.round(prog * 100)}%</p></div>
       ) : (
-        <>
+        <div className="sheet-actions">
           <Btn block onClick={publish} disabled={tooFew} sound="confirm"><UploadCloud size={18} /> {tooFew ? 'Minimal 4 tile' : song.published ? 'Update sekarang' : 'Publish sekarang'}</Btn>
-          {song.published && <Btn kind="danger" block style={{ marginTop: 10 }} onClick={unpublish}><Trash2 size={18} /> Tarik dari Market</Btn>}
-        </>
+          {song.published && <Btn kind="danger" block onClick={unpublish}><Trash2 size={18} /> Tarik dari Market</Btn>}
+        </div>
       )}
     </div>
   );

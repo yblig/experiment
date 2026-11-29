@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { Star, Crown, Piano, Music2, User, Download } from 'lucide-react';
 import { coverGradient } from '../core/themes.js';
 import { audio } from '../lib/audio.js';
@@ -76,6 +76,7 @@ export function Seg({ value, options, onChange }) {
 
 // Bottom sheet with drag-to-dismiss and Android back support.
 export function Sheet({ open, onClose, children }) {
+  const controls = useDragControls();
   useEffect(() => {
     if (!open) return;
     return native.onBack(() => { onClose(); return true; });
@@ -87,9 +88,9 @@ export function Sheet({ open, onClose, children }) {
           <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div className="sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-            drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
-            onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose(); }}>
-            <div className="grabber" />
+            drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, i) => { if (i.offset.y > 100 || i.velocity.y > 500) onClose(); }}>
+            <div className="grab-zone" onPointerDown={(e) => controls.start(e)}><div className="grabber" /></div>
             {children}
           </motion.div>
         </>

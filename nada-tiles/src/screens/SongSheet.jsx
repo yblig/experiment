@@ -65,9 +65,10 @@ export default function SongSheet({ id }) {
         <Switch on={s.noFail} onChange={(v) => app.updateSettings({ noFail: v })} />
       </div>
 
+      <div className="sheet-actions">
       <Btn block onClick={play} sound="confirm" style={{ minHeight: 60, fontSize: 20 }}><Play size={22} fill="#fff" /> MAIN</Btn>
 
-      <div className="row" style={{ marginTop: 10 }}>
+      <div className="row">
         {song.source === 'mine' ? (
           <>
             <Btn kind="ghost" className="grow" onClick={edit}><Pencil size={18} /> Edit</Btn>
@@ -78,6 +79,7 @@ export default function SongSheet({ id }) {
         )}
         {song.marketId && <Btn kind="ghost" onClick={() => shareSong({ id: song.marketId, title: song.title })}><Share2 size={18} /></Btn>}
         {song.source !== 'example' && <Btn kind="danger" onClick={del}><Trash2 size={18} />{confirmDel ? ' Yakin?' : ''}</Btn>}
+      </div>
       </div>
     </div>
   );

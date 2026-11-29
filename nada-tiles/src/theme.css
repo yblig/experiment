@@ -253,3 +253,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px;
   .tool { height: 46px; }
   .pads { height: 34%; }
 }
+
+/* sheets scroll normally; only the handle drags the sheet down */
+.sheet { touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-top: 0; }
+.grab-zone { position: sticky; top: 0; z-index: 3; margin: 0 -20px 6px; padding: 10px 0 8px; touch-action: none; cursor: grab;
+  background: linear-gradient(180deg, #1d1846 70%, rgba(29,24,70,0)); }
+.grab-zone .grabber { margin: 0 auto; }
+/* main action stays reachable at the bottom of long sheets */
+.sheet-actions { position: sticky; bottom: calc(-22px - var(--safe-bottom)); z-index: 3; margin: 8px -20px calc(-22px - var(--safe-bottom));
+  padding: 14px 20px calc(22px + var(--safe-bottom)); background: linear-gradient(180deg, rgba(18,15,46,0), #120f2e 28%); display: grid; gap: 10px; }
