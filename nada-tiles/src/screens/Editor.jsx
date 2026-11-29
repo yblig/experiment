@@ -129,7 +129,7 @@ export default function Editor({ songId, record: startRecord = false }) {
     const c = canvasRef.current, g2 = c.getContext('2d');
     const frame = (ts) => {
       const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.1e6 / Math.max(1, c.clientWidth * c.clientHeight))));
       if (c.width !== Math.round(c.clientWidth * dpr) || c.height !== Math.round(c.clientHeight * dpr)) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); }
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       const ctx = audio.ctx;
@@ -357,7 +357,9 @@ export default function Editor({ songId, record: startRecord = false }) {
   };
   const exit = async () => { if (dirty) await save(true); stop(); app.pop(); audio.playMusic('music_menu'); };
   const test = async () => {
+    if (S.testing) return;
     if (S.notes.length === 0) { app.showToast('Tambahkan tile dulu ya', 'error'); return; }
+    S.testing = true; setTimeout(() => { S.testing = false; }, 1500);
     const s = await save(true);
     const startAt = Math.max(0, S.time - 0.05);
     app.push({ screen: 'play', songId: s.id, startAt, fromEditor: true });

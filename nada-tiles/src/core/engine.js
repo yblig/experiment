@@ -60,11 +60,17 @@ export class Game {
 
   // ---------- geometry ----------
   resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const r = this.canvas.getBoundingClientRect();
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
+    // Cap the backing store at ~2.1 MP: big tablets at 2x would otherwise push 4 MP per frame.
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.1e6 / (this.W * this.H))));
     this.canvas.width = Math.round(this.W * dpr); this.canvas.height = Math.round(this.H * dpr);
     this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // The soft background is drawn into a half-resolution layer and scaled up: same look, ~4x less fill work.
+    const bs = 0.5;
+    if (!this.bg) { this.bg = document.createElement('canvas'); this.bgCtx = this.bg.getContext('2d'); }
+    this.bg.width = Math.max(1, Math.round(this.W * bs)); this.bg.height = Math.max(1, Math.round(this.H * bs));
+    this.bgCtx.setTransform(bs, 0, 0, bs, 0, 0);
     // Playfield: full width on phones/tablets in portrait, a centred column when very wide.
     this.fieldW = Math.min(this.W, this.H * 1.25);
     this.x0 = (this.W - this.fieldW) / 2;
@@ -466,7 +472,9 @@ export class Game {
     const now = this.songTime();
     g.save();
     if (this.shake > 0) g.translate((Math.random() - 0.5) * 14 * this.shake, (Math.random() - 0.5) * 10 * this.shake);
-    this.drawBackground(g, T, now);
+    this.drawBackground(this.bgCtx, T, now);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.bg, -12, -12, W + 24, H + 24);
     // lanes
     for (let i = 0; i < LANES; i++) {
       if (this.laneFlash[i] > 0) {
@@ -635,8 +643,7 @@ export class Game {
     }
     // shadow glow
     g.save();
-    g.shadowColor = isStart ? this.accentColor() : 'rgba(0,0,0,0.5)';
-    g.shadowBlur = isStart ? 30 + Math.sin(T * 6) * 10 : 12;
+    if (isStart) { g.shadowColor = this.accentColor(); g.shadowBlur = 24 + Math.sin(T * 6) * 8; }
     const body = g.createLinearGradient(0, yt, 0, yb);
     if (this.failNote === n) {
       const blink = Math.floor((performance.now() - this.failAnimStart) / 160) % 2 === 0;
@@ -727,7 +734,7 @@ export class Game {
 
   star(g, x, y, r, color, glow) {
     g.save(); g.translate(x, y);
-    if (glow) { g.shadowColor = color; g.shadowBlur = 14; }
+    if (glow) { g.globalAlpha *= 0.22; g.fillStyle = color; g.beginPath(); g.arc(0, 0, r * 1.1, 0, Math.PI * 2); g.fill(); g.globalAlpha /= 0.22; }
     g.fillStyle = color; g.beginPath();
     for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r; const a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
     g.closePath(); g.fill(); g.restore();

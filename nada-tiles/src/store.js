@@ -7,6 +7,7 @@ import { haptics } from './lib/haptics.js';
 import { db } from './core/db.js';
 import { exampleSongs } from './core/examples.js';
 
+let lastPush = 0, lastPop = 0;
 const DEFAULTS = { name: '', speed: 1, noFail: false, latency: 0, hitSound: false, onboarded: false };
 
 export const useApp = create((set, get) => ({
@@ -21,8 +22,14 @@ export const useApp = create((set, get) => ({
   marketCache: null,
 
   setTab(tab) { if (tab !== get().tab) { audio.play('ui_tap'); haptics.tap(); } set({ tab }); },
-  push(entry) { audio.play('ui_open'); set(s => ({ stack: [...s.stack, entry], sheet: null })); },
-  pop() { audio.play('ui_back'); set(s => ({ stack: s.stack.slice(0, -1) })); },
+  push(entry) {
+    // Ignore double taps: never stack the same screen twice or push twice within 800 ms.
+    const now = Date.now(), top = get().stack[get().stack.length - 1];
+    if (now - lastPush < 800 || (top && top.screen === entry.screen && top.songId === entry.songId)) return;
+    lastPush = now;
+    audio.play('ui_open'); set(s => ({ stack: [...s.stack, entry], sheet: null }));
+  },
+  pop() { if (Date.now() - lastPop < 350) return; lastPop = Date.now(); audio.play('ui_back'); set(s => ({ stack: s.stack.slice(0, -1) })); },
   openSheet(sheet) { audio.play('ui_open'); haptics.tap(); set({ sheet }); },
   closeSheet() { if (get().sheet) audio.play('ui_back'); set({ sheet: null }); },
   showToast(text, kind = 'info') {
