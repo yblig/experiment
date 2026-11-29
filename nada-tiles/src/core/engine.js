@@ -3,7 +3,7 @@
 // pause/countdown, piano playback, and every visual effect.
 import { audio } from '../lib/audio.js';
 import { haptics } from '../lib/haptics.js';
-import { playChord, playPiano, playTick } from './piano.js';
+import { playChord, playPiano, playHit } from './piano.js';
 import { THEMES, JOURNEY, mixHex, hexToRgb } from './themes.js';
 
 const LANES = 4;
@@ -11,6 +11,16 @@ const WIN_PERFECT = 0.075, WIN_GREAT = 0.15, LATE = 0.17;
 const POINTS = { perfect: 3, great: 2, cool: 1 };
 const JUDGE_TEXT = { perfect: 'PERFECT', great: 'GREAT', cool: 'COOL' };
 const JUDGE_COLOR = { perfect: '#ffe66d', great: '#7df9ff', cool: '#ffffff' };
+
+// Tile skins: body gradient stops, edge colour, hold-rail colour.
+export const SKINS = {
+  classic: { name: 'Klasik', body: ['#2a2845', '#0d0c1d', '#05040d'], edge: 'rgba(255,255,255,0.18)' },
+  neon:    { name: 'Neon',   body: ['#3b0d6b', '#1a0638', '#0a0220'], edge: '#3fe0ff', glowEdge: true },
+  candy:   { name: 'Permen', body: ['#ff9ed2', '#c86bff', '#7b2ff7'], edge: 'rgba(255,255,255,0.7)' },
+  glass:   { name: 'Kaca',   body: ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0.28)', 'rgba(255,255,255,0.18)'], edge: 'rgba(255,255,255,0.9)' },
+  gold:    { name: 'Emas',   body: ['#ffe9a0', '#d4a017', '#7a5200'], edge: '#fff4c2' }
+};
+const FEVER_AT = 30;
 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,11 +31,18 @@ export class Game {
     this.ctx2d = canvas.getContext('2d');
     this.song = song;
     this.buffer = buffer;
-    this.opts = { speed: 1, noFail: false, latency: 0, hitSound: false, autoplay: false, startAt: 0, revives: 1, ...opts };
+    this.opts = { speed: 1, noFail: false, latency: 0, hitSound: false, hitSoundType: 'tick', autoplay: false, startAt: 0, revives: 1, rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', bgDim: 0, showTiming: true, ...opts };
+    this.rate = this.opts.rate || 1;
+    this.skin = SKINS[this.opts.skin] || SKINS.classic;
     this.emit = opts.onEvent || (() => {});
     this.actx = audio.ctx;
-    this.notes = song.notes.map((n, i) => ({ ...n, i, hit: false, missed: false, judge: null, holdP: 0, holding: false, hitAt: 0 }))
+    // Lane modifiers: mirror flips the chart, random shuffles lanes for this run.
+    let perm = [0, 1, 2, 3];
+    if (this.opts.random) { do { perm = [0, 1, 2, 3].sort(() => Math.random() - 0.5); } while (perm.every((v, i) => v === i)); }
+    if (this.opts.mirror) perm = perm.map(v => 3 - v);
+    this.notes = song.notes.map((n, i) => ({ ...n, l: perm[n.l] ?? n.l, i, hit: false, missed: false, judge: null, holdP: 0, holding: false, hitAt: 0 }))
       .sort((a, b) => a.t - b.t || a.l - b.l);
+    this.livesLeft = Math.max(1, this.opts.lives | 0); this.fever = false; this.feverT = 0;
     this.acc = (song.acc || []).slice().sort((a, b) => a.t - b.t);
     this.accIdx = 0;
     this.tileDur = song.tileDur || 0.24;
@@ -83,7 +100,7 @@ export class Game {
   // ---------- timing ----------
   latency() { return (this.opts.latency || 0) / 1000 + (this.actx.outputLatency || this.actx.baseLatency || 0); }
   songTime() {
-    if (this.state === 'playing' || this.state === 'ending') return this.actx.currentTime - this.startCtx - this.latency();
+    if (this.state === 'playing' || this.state === 'ending') return (this.actx.currentTime - this.startCtx - this.latency()) * this.rate;
     return this.songTimeFrozen;
   }
 
@@ -105,15 +122,16 @@ export class Game {
     const ctx = this.actx;
     this.stopAudio();
     const lead = 0.06;
-    this.startCtx = ctx.currentTime + lead - at;
+    this.startCtx = ctx.currentTime + lead - at / this.rate;
     if (this.buffer) {
       const src = ctx.createBufferSource();
       src.buffer = this.buffer;
+      src.playbackRate.value = this.rate;
       const g = ctx.createGain(); g.gain.value = 1;
       if (!this.analyser) { this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 64; this.freq = new Uint8Array(this.analyser.frequencyBinCount); }
       src.connect(g); g.connect(audio.musicBus); g.connect(this.analyser);
       const off = Math.max(0, at);
-      src.start(ctx.currentTime + lead + Math.max(0, -at), off);
+      src.start(ctx.currentTime + lead + Math.max(0, -at) / this.rate, off);
       this.src = src; this.srcGain = g;
     }
     this.accIdx = this.acc.findIndex(a => a.t >= at - 0.01);
@@ -126,8 +144,8 @@ export class Game {
       if (fade > 0) {
         const t = ctx.currentTime;
         s.playbackRate.cancelScheduledValues(t);
-        s.playbackRate.setValueAtTime(1, t);
-        s.playbackRate.linearRampToValueAtTime(0.15, t + fade);
+        s.playbackRate.setValueAtTime(this.rate, t);
+        s.playbackRate.linearRampToValueAtTime(0.15 * this.rate, t + fade);
         g.gain.setValueAtTime(g.gain.value, t);
         g.gain.linearRampToValueAtTime(0, t + fade);
         s.stop(t + fade + 0.05);
@@ -163,6 +181,7 @@ export class Game {
   revive() {
     if (this.state !== 'failed' || this.revivesLeft <= 0) return false;
     this.revivesLeft--;
+    this.livesLeft = Math.max(1, this.opts.lives | 0);
     const back = Math.max(this.first, this.failTime - 2.2);
     for (const n of this.notes) if (n.t >= back - 0.001) { n.hit = false; n.missed = false; n.judge = null; n.holdP = 0; n.holding = false; }
     this.wrongFlash = []; this.view = 0; this.failNote = null;
@@ -174,6 +193,7 @@ export class Game {
   restart() {
     for (const n of this.notes) Object.assign(n, { hit: false, missed: false, judge: null, holdP: 0, holding: false });
     this.score = 0; this.combo = 0; this.maxCombo = 0; this.counts = { perfect: 0, great: 0, cool: 0, miss: 0 };
+    this.livesLeft = Math.max(1, this.opts.lives | 0); this.fever = false; this.early = 0; this.late = 0;
     this.revivesLeft = this.opts.revives; this.starsEarned = 0; this.starAnim = [0, 0, 0];
     this.palette = { from: this.journey[0], to: this.journey[0], t: 1 };
     this.particles = []; this.rings = []; this.popups = []; this.wrongFlash = []; this.view = 0; this.failNote = null;
@@ -255,10 +275,17 @@ export class Game {
     n.hit = true; n.judge = judge; n.hitAt = this.state === 'playing' ? this.songTime() : n.t;
     this.counts[judge]++;
     this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
-    this.score += POINTS[judge];
-    this.judgeAnim = { text: JUDGE_TEXT[judge], color: JUDGE_COLOR[judge], t: performance.now(), combo: this.combo };
-    if (this.song.mode === 'piano' && n.p != null) playChord(n.p, { vel: judge === 'perfect' ? 0.95 : 0.8, dur: n.d || 0.6 });
-    else if (this.opts.hitSound) playTick();
+    if (!this.fever && this.combo >= FEVER_AT) {
+      this.fever = true; this.feverT = performance.now();
+      this.popups.push({ text: 'FEVER! x2', x: this.W / 2, y: this.H * 0.4, t: performance.now(), big: true });
+      audio.play('combo', { rate: 1.3 }); haptics.medium();
+    }
+    this.score += POINTS[judge] * (this.fever ? 2 : 1);
+    const timing = judge === 'perfect' || dt === 0 ? '' : dt < 0 ? 'CEPAT' : 'LAMBAT';
+    if (timing === 'CEPAT') this.early = (this.early || 0) + 1; else if (timing === 'LAMBAT') this.late = (this.late || 0) + 1;
+    this.judgeAnim = { text: JUDGE_TEXT[judge], color: JUDGE_COLOR[judge], t: performance.now(), combo: this.combo, timing: this.opts.showTiming ? timing : '' };
+    if (this.song.mode === 'piano' && n.p != null) playChord(n.p, { vel: judge === 'perfect' ? 0.95 : 0.8, dur: (n.d || 0.6) / this.rate });
+    else if (this.opts.hitSound) playHit(this.opts.hitSoundType);
     const cx = this.x0 + (n.l + 0.5) * this.laneW;
     this.burst(cx, this.hitY - this.tileH * 0.5, judge === 'perfect' ? 18 : 10, judge);
     this.rings.push({ x: cx, y: this.hitY - this.tileH * 0.5, t: performance.now(), c: JUDGE_COLOR[judge] });
@@ -287,9 +314,22 @@ export class Game {
     n.holdDone = true;
   }
 
+  loseLife(lane, y) {
+    // With extra lives a mistake costs a heart instead of the run.
+    if (this.livesLeft > 1) {
+      this.livesLeft--; this.combo = 0; this.fever = false; this.counts.miss++;
+      this.wrongFlash.push({ lane, y, t: performance.now() });
+      this.shake = 0.5; this.heartAnim = performance.now();
+      audio.play('error'); haptics.error();
+      return true;
+    }
+    return false;
+  }
+
   wrongTap(lane, y, now) {
+    if (!this.opts.noFail && this.loseLife(lane, y)) return;
     if (this.opts.noFail) {
-      this.combo = 0; this.counts.miss++;
+      this.combo = 0; this.fever = false; this.counts.miss++;
       this.wrongFlash.push({ lane, y, t: performance.now() });
       haptics.light();
       return;
@@ -300,8 +340,9 @@ export class Game {
 
   missNote(n, now) {
     n.missed = true;
+    if (!this.opts.noFail && this.loseLife(n.l, this.hitY)) return;
     if (this.opts.noFail) {
-      this.combo = 0; this.counts.miss++;
+      this.combo = 0; this.fever = false; this.counts.miss++;
       this.wrongFlash.push({ lane: n.l, y: this.hitY, t: performance.now() });
       return;
     }
@@ -319,7 +360,7 @@ export class Game {
     this.shake = 1;
     audio.play('fail');
     haptics.error();
-    this.combo = 0;
+    this.combo = 0; this.fever = false;
   }
 
   // ---------- effects ----------
@@ -348,10 +389,10 @@ export class Game {
     }
     if (this.state === 'playing') {
       // accompaniment scheduler (piano songs)
-      const ahead = now + this.latency() + 0.3;
+      const ahead = now + (this.latency() + 0.3) * this.rate;
       while (this.accIdx < this.acc.length && this.acc[this.accIdx].t <= ahead) {
         const a = this.acc[this.accIdx++];
-        const when = this.startCtx + a.t;
+        const when = this.startCtx + a.t / this.rate;
         if (when >= this.actx.currentTime - 0.02) {
           (Array.isArray(a.p) ? a.p : [a.p]).forEach(p => playPiano(p, { when, vel: a.v ?? 0.3, dur: a.d || 0.5 }));
         }
@@ -434,7 +475,9 @@ export class Game {
     if (this.state === 'done') return;
     this.state = 'done';
     this.stopAudio(0.9);
-    this.emit('done', this.results(true));
+    const r = this.results(true);
+    if (r.fullCombo) { this.popups.push({ text: 'FULL COMBO!', x: this.W / 2, y: this.H * 0.45, t: performance.now(), big: true }); audio.play('crown'); }
+    this.emit('done', r);
   }
 
   results(completed) {
@@ -443,7 +486,8 @@ export class Game {
     const accuracy = total ? (this.counts.perfect * 1 + this.counts.great * 0.75 + this.counts.cool * 0.45) / total : 0;
     let crowns = 0;
     if (completed) crowns = accuracy >= 0.97 && this.counts.miss === 0 ? 3 : accuracy >= 0.9 ? 2 : accuracy >= 0.8 ? 1 : 0;
-    return { score: this.score, ...this.counts, hit, total, maxCombo: this.maxCombo, accuracy, stars: this.starsEarned, crowns, completed };
+    const fullCombo = completed && this.counts.miss === 0 && total > 0;
+    return { score: this.score, ...this.counts, hit, total, maxCombo: this.maxCombo, accuracy, stars: this.starsEarned, crowns, completed, fullCombo, early: this.early || 0, late: this.late || 0, rate: this.rate, played: Math.max(0, this.songTime() - this.first) };
   }
 
   // ---------- render ----------
@@ -475,6 +519,13 @@ export class Game {
     this.drawBackground(this.bgCtx, T, now);
     g.imageSmoothingEnabled = true;
     g.drawImage(this.bg, -12, -12, W + 24, H + 24);
+    if (this.opts.bgDim > 0) { g.fillStyle = `rgba(0,0,0,${this.opts.bgDim})`; g.fillRect(-12, -12, W + 24, H + 24); }
+    if (this.fever) {
+      const fa = 0.18 + 0.12 * Math.sin(T * 8);
+      const fgr = g.createLinearGradient(0, 0, 0, H);
+      fgr.addColorStop(0, `rgba(255,79,163,${fa})`); fgr.addColorStop(0.5, 'rgba(255,79,163,0)'); fgr.addColorStop(1, `rgba(255,210,63,${fa})`);
+      g.fillStyle = fgr; g.fillRect(0, 0, W, H);
+    }
     // lanes
     for (let i = 0; i < LANES; i++) {
       if (this.laneFlash[i] > 0) {
@@ -641,6 +692,11 @@ export class Game {
       this.roundRect(g, x + w * (1 - s) / 2, yt - h * (s - 1) / 2, w * s, h * s, 6); g.fill();
       return;
     }
+    // hidden mode: tiles fade out as they approach the hit line
+    let hideA = 1;
+    if (this.opts.hidden && !isStart && !n.hit) hideA = clamp((this.H * 0.62 - (yb - Math.min(h, this.tileH) / 2)) / (this.H * 0.16), 0, 1);
+    if (hideA <= 0.01) return;
+    g.globalAlpha = hideA;
     // shadow glow
     g.save();
     if (isStart) { g.shadowColor = this.accentColor(); g.shadowBlur = 24 + Math.sin(T * 6) * 8; }
@@ -649,14 +705,14 @@ export class Game {
       const blink = Math.floor((performance.now() - this.failAnimStart) / 160) % 2 === 0;
       body.addColorStop(0, blink ? '#ff3b5c' : '#3a0b16'); body.addColorStop(1, blink ? '#b3002d' : '#1a0509');
     } else {
-      body.addColorStop(0, '#2a2845'); body.addColorStop(0.18, '#0d0c1d'); body.addColorStop(1, '#05040d');
+      const sk = this.skin.body; body.addColorStop(0, sk[0]); body.addColorStop(0.18, sk[1]); body.addColorStop(1, sk[2]);
     }
     g.fillStyle = body;
     this.roundRect(g, x, yt, w, h, 8); g.fill();
     g.restore();
     // edge highlight
-    g.strokeStyle = n.d ? this.accentColor() : 'rgba(255,255,255,0.18)';
-    g.lineWidth = n.d ? 2 : 1.5;
+    g.strokeStyle = n.d ? this.accentColor() : this.skin.edge;
+    g.lineWidth = n.d ? 2 : this.skin.glowEdge ? 3 : 1.5;
     this.roundRect(g, x + 1, yt + 1, w - 2, h - 2, 7); g.stroke();
     g.fillStyle = 'rgba(255,255,255,0.10)'; this.roundRect(g, x + 6, yt + 4, w - 12, Math.min(10, h * 0.12), 4); g.fill();
     if (n.d) {
@@ -677,6 +733,7 @@ export class Game {
       g.beginPath(); g.arc(cx, yb - this.tileH * 0.45, 10, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#05040d'; g.beginPath(); g.arc(cx, yb - this.tileH * 0.45, 4, 0, Math.PI * 2); g.fill();
     }
+    g.globalAlpha = 1;
     if (isStart) {
       const pulse = 1 + Math.sin(T * 5) * 0.06;
       g.save(); g.translate(x + w / 2, n.d ? yb - this.tileH * 0.95 : yb - h / 2); g.scale(pulse, pulse);
@@ -702,6 +759,13 @@ export class Game {
       const s = earned ? 1 + Math.max(0, 1 - el) * 0.9 : 0.85;
       this.star(g, sx, by, 9 * s, earned ? '#ffd23f' : 'rgba(255,255,255,0.45)', earned);
     }
+    // lives
+    if ((this.opts.lives | 0) > 1) {
+      const hb = this.heartAnim ? Math.max(0, 1 - (performance.now() - this.heartAnim) / 400) : 0;
+      for (let i = 0; i < this.opts.lives; i++) this.heart(g, W - 30 - i * 22, top + 38, 8 * (i === this.livesLeft ? 1 + hb : 1), i < this.livesLeft ? '#ff4f7b' : 'rgba(255,255,255,0.25)');
+    }
+    if (this.fever) this.text(g, 'FEVER x2', 30 + 34, top + 38, 13, '#ff9ed2', 'center', true);
+    if (this.rate !== 1) this.text(g, `LATIHAN ${this.rate}x`, W / 2, top + 30, 11, '#a6ffcf', 'center', true);
     // score
     const sc = this.judgeAnim ? 1 + Math.max(0, 1 - (performance.now() - this.judgeAnim.t) / 180) * 0.12 : 1;
     g.save(); g.translate(W / 2, top + 64); g.scale(sc, sc);
@@ -715,7 +779,8 @@ export class Game {
         const s = el < 0.12 ? 0.6 + el / 0.12 * 0.6 : 1.2 - Math.min(0.2, (el - 0.12) * 0.8);
         g.save(); g.globalAlpha = a; g.translate(W / 2, top + 112); g.scale(s, s);
         this.text(g, this.judgeAnim.text, 0, 0, 30, this.judgeAnim.color, 'center', true, true);
-        if (this.judgeAnim.combo > 1) this.text(g, `x${this.judgeAnim.combo}`, 0, 30, 18, '#fff', 'center', true);
+        if (this.judgeAnim.combo > 1) this.text(g, `x${this.judgeAnim.combo}`, 0, 30, 18, this.fever ? '#ff9ed2' : '#fff', 'center', true);
+        if (this.judgeAnim.timing) this.text(g, this.judgeAnim.timing, 0, -26, 13, this.judgeAnim.timing === 'CEPAT' ? '#7df9ff' : '#ffb86b', 'center', true);
         g.restore(); g.globalAlpha = 1;
       }
     }
@@ -730,6 +795,14 @@ export class Game {
     }
     this.popups = this.popups.filter(p => performance.now() - p.t < 1000);
     g.globalAlpha = 1;
+  }
+
+  heart(g, x, y, r, color) {
+    g.save(); g.translate(x, y); g.fillStyle = color; g.beginPath();
+    g.moveTo(0, r * 0.9);
+    g.bezierCurveTo(-r * 1.6, -r * 0.2, -r * 0.7, -r * 1.4, 0, -r * 0.5);
+    g.bezierCurveTo(r * 0.7, -r * 1.4, r * 1.6, -r * 0.2, 0, r * 0.9);
+    g.fill(); g.restore();
   }
 
   star(g, x, y, r, color, glow) {

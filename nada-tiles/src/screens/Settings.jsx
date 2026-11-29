@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Music, Volume2, Vibrate, Timer, MousePointerClick, Trash2, Info, Gauge, Feather } from 'lucide-react';
+import { User, Music, Volume2, Vibrate, Timer, MousePointerClick, Trash2, Info, Gauge, Feather, Palette, Moon, Clock3, BookOpen } from 'lucide-react';
+import { SKINS } from '../core/engine.js';
+import { HIT_SOUNDS, playHit } from '../core/piano.js';
 import { useApp } from '../store.js';
 import { Btn, Switch, Seg, Logo } from '../components/ui.jsx';
 import { audio } from '../lib/audio.js';
@@ -42,9 +44,10 @@ export default function Settings() {
         <input type="range" min={0} max={1} step={0.05} value={vol.music} onChange={e => setA({ music: +e.target.value })} style={{ marginBottom: 12 }} />
         <Row icon={<Volume2 size={20} />} color="#3fe0ff" title="Efek & piano" sub={`${Math.round(vol.sfx * 100)}%`} />
         <input type="range" min={0} max={1} step={0.05} value={vol.sfx} onChange={e => setA({ sfx: +e.target.value })} onPointerUp={() => audio.play('ui_tap')} style={{ marginBottom: 12 }} />
-        <Row icon={<MousePointerClick size={20} />} color="#ffd23f" title="Suara ketukan di lagu MP3" sub="Bunyi 'tik' kecil saat tile diketuk">
+        <Row icon={<MousePointerClick size={20} />} color="#ffd23f" title="Suara ketukan di lagu MP3" sub="Bunyi kecil saat tile diketuk">
           <Switch on={s.hitSound} onChange={v => app.updateSettings({ hitSound: v })} />
         </Row>
+        {s.hitSound && <div style={{ marginBottom: 12 }}><Seg value={s.hitSoundType} options={HIT_SOUNDS.map(h => ({ value: h.id, label: h.name }))} onChange={v => { app.updateSettings({ hitSoundType: v }); playHit(v); }} /></div>}
         <Row icon={<Vibrate size={20} />} color="#3ddc97" title="Getar" sub="Getaran halus saat main">
           <Switch on={hap} onChange={v => { haptics.setEnabled(v); setHap(v); if (v) haptics.medium(); }} />
         </Row>
@@ -57,13 +60,27 @@ export default function Settings() {
         <Row icon={<Feather size={20} />} color="#3ddc97" title="Mode Santai" sub="Tidak kalah saat salah ketuk">
           <Switch on={s.noFail} onChange={v => app.updateSettings({ noFail: v })} />
         </Row>
+        <Row icon={<Palette size={20} />} color="#c77dff" title="Skin tile" sub={SKINS[s.skin]?.name} />
+        <div className="skin-pick">
+          {Object.entries(SKINS).map(([k, v]) => (
+            <button key={k} className={s.skin === k ? 'on' : ''} onClick={() => { audio.play('toggle'); app.updateSettings({ skin: k }); }}>
+              <i style={{ background: `linear-gradient(180deg, ${v.body[0]}, ${v.body[1]} 25%, ${v.body[2]})`, borderColor: v.edge }} /><span>{v.name}</span>
+            </button>
+          ))}
+        </div>
+        <Row icon={<Moon size={20} />} color="#7df9ff" title="Redupkan background" sub={`${Math.round(s.bgDim * 100)}% — biar tile lebih jelas`} />
+        <input type="range" min={0} max={0.7} step={0.05} value={s.bgDim} onChange={e => app.updateSettings({ bgDim: +e.target.value })} />
+        <Row icon={<Clock3 size={20} />} color="#ffb86b" title="Tanda CEPAT / LAMBAT" sub="Tunjukkan kalau ketukanmu terlalu cepat atau lambat">
+          <Switch on={s.showTiming} onChange={v => app.updateSettings({ showTiming: v })} />
+        </Row>
         <Row icon={<Timer size={20} />} color="#ff4fa3" title="Latensi audio" sub={`${s.latency} ms — geser kalau tile terasa tidak pas dengan musik`} />
         <input type="range" min={-150} max={350} step={5} value={s.latency} onChange={e => app.updateSettings({ latency: +e.target.value })} />
         <Btn kind="ghost" block style={{ marginTop: 12 }} onClick={() => app.openSheet({ type: 'calibrate' })}><Timer size={18} /> Kalibrasi otomatis</Btn>
       </div>
 
       <div className="section-title"><h2>Data</h2></div>
-      <div className="card">
+      <div className="card" style={{ display: 'grid', gap: 10 }}>
+        <Btn kind="ghost" block onClick={() => useApp.setState({ onboard: true })}><BookOpen size={18} /> Lihat tutorial lagi</Btn>
         <Btn kind="danger" block onClick={() => {
           if (!cleared) { setCleared(true); return; }
           for (const x of app.allSongs()) storage.remove('best:' + x.id);

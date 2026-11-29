@@ -86,3 +86,28 @@ export function playTick(when) {
   const g = ctx.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
   o.connect(g).connect(out); o.start(t); o.stop(t + 0.08);
 }
+
+// Selectable hit sounds for MP3 songs.
+export const HIT_SOUNDS = [
+  { id: 'tick', name: 'Tik' }, { id: 'clap', name: 'Tepuk' }, { id: 'kick', name: 'Kick' }, { id: 'bell', name: 'Lonceng' }
+];
+export function playHit(type = 'tick', when) {
+  const ctx = audio.ctx; const out = ensureBus();
+  const t = when || ctx.currentTime;
+  if (type === 'tick') return playTick(t);
+  if (type === 'bell') return playPiano(96, { when: t, vel: 0.5, dur: 0.3 });
+  if (type === 'kick') {
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(out); o.start(t); o.stop(t + 0.2); return;
+  }
+  // clap: three quick filtered noise bursts
+  const len = Math.floor(ctx.sampleRate * 0.12);
+  const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) { const ti = i / ctx.sampleRate; const env = (ti < 0.01 ? 1 : ti < 0.02 ? 0.6 : ti < 0.03 ? 0.8 : Math.exp(-(ti - 0.03) * 40)); d[i] = (Math.random() * 2 - 1) * env; }
+  const s = ctx.createBufferSource(); s.buffer = b;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.8;
+  const g = ctx.createGain(); g.gain.value = 0.35;
+  s.connect(f).connect(g).connect(out); s.start(t);
+}

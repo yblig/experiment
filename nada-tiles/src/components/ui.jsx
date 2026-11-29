@@ -26,6 +26,7 @@ export function Cover({ song, style, animated = true, className = '' }) {
   return (
     <div className={`cover ${className}`} style={{ background: coverGradient(song.theme), ...style }}>
       <div className="orb" />
+      {song.emoji && <span className="cover-emoji">{song.emoji}</span>}
       <div className="tiles-deco">
         {cols.map((c, i) => <i key={i} style={{ animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s`, animationPlayState: animated ? 'running' : 'paused' }} />)}
       </div>

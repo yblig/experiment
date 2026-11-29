@@ -14,7 +14,7 @@ export async function POST(request) {
   } else if (type === 'unlike') {
     const blobs = await listAll(`stats/like/${id}/${device}`);
     if (blobs.length) await del(blobs.map(x => x.url));
-  } else if (type === 'play' || type === 'download') {
+  } else if (type === 'play' || type === 'download' || type === 'report') {
     // One count per device per song per kind keeps the numbers honest.
     await put(`stats/${type}/${id}/${device}`, '1', { access: 'public', addRandomSuffix: false, allowOverwrite: true });
   } else return err('Bad type');

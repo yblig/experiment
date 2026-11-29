@@ -6,9 +6,11 @@ import { audio } from './lib/audio.js';
 import { haptics } from './lib/haptics.js';
 import { db } from './core/db.js';
 import { exampleSongs } from './core/examples.js';
+import { getFavs, toggleFav as tf } from './core/progress.js';
 
 let lastPush = 0, lastPop = 0;
-const DEFAULTS = { name: '', speed: 1, noFail: false, latency: 0, hitSound: false, onboarded: false };
+const DEFAULTS = { name: '', speed: 1, noFail: false, latency: 0, hitSound: false, onboarded: false,
+  rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', hitSoundType: 'tick', bgDim: 0, showTiming: true, sort: 'recent', metronome: false };
 
 export const useApp = create((set, get) => ({
   tab: 'home',
@@ -19,6 +21,9 @@ export const useApp = create((set, get) => ({
   userSongs: [],
   settings: { ...DEFAULTS, ...storage.get('settings', {}) },
   liked: storage.get('liked', {}),
+  favs: getFavs(),
+  profileVer: 0,
+  onboard: false,
   marketCache: null,
 
   setTab(tab) { if (tab !== get().tab) { audio.play('ui_tap'); haptics.tap(); } set({ tab }); },
@@ -41,6 +46,13 @@ export const useApp = create((set, get) => ({
     const settings = { ...get().settings, ...p };
     storage.set('settings', settings);
     set({ settings });
+  },
+  toggleFav(id) { const on = tf(id); set({ favs: getFavs() }); return on; },
+  refreshProfile() { set(s => ({ profileVer: s.profileVer + 1 })); },
+  celebrate(list = []) {
+    // Show unlocked achievements one after another.
+    list.filter(Boolean).forEach((a, i) => setTimeout(() => { audio.play('crown'); get().showToast(`🏆 ${a.icon} ${a.name} terbuka!`, 'success'); }, 600 + i * 2800));
+    if (list.length) get().refreshProfile();
   },
   toggleLike(id) {
     const liked = { ...get().liked };

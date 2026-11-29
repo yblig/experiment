@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Play, Sparkles, Clock, Music } from 'lucide-react';
+import { Play, Sparkles, Clock, Music, Search, Flame, Target, Heart, X } from 'lucide-react';
+import { getProfile, levelInfo, dailySong, dailyDoneToday } from '../core/progress.js';
 import { useApp, getBest } from '../store.js';
 import { Cover, Diff, ModeBadge, SourceBadge, StarsRow, fmtTime, Logo, Btn } from '../components/ui.jsx';
 
+const SORTS = [
+  { id: 'recent', label: 'Terbaru' }, { id: 'az', label: 'A–Z' }, { id: 'diff', label: 'Kesulitan' }, { id: 'best', label: 'Skor terbaik' }
+];
 const FILTERS = [
   { id: 'all', label: 'Semua' },
+  { id: 'fav', label: '❤ Favorit' },
   { id: 'example', label: 'Contoh' },
   { id: 'mine', label: 'Buatanku' },
   { id: 'market', label: 'Unduhan' },
@@ -38,10 +43,23 @@ export function SongRow({ song, i = 0, onClick }) {
 }
 
 export default function Home() {
-  const { userSongs, songs, openSheet, setTab, settings } = useApp();
+  const { userSongs, songs, openSheet, setTab, settings, favs, profileVer, updateSettings } = useApp();
   const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
   const all = useMemo(() => [...userSongs, ...songs], [userSongs, songs]);
-  const list = all.filter(s => filter === 'all' || s.source === filter || s.mode === filter);
+  const sort = settings.sort || 'recent';
+  const list = useMemo(() => {
+    let l = all.filter(s => filter === 'all' || (filter === 'fav' ? favs[s.id] : s.source === filter || s.mode === filter));
+    if (q.trim()) { const k = q.toLowerCase(); l = l.filter(s => `${s.title} ${s.artist || ''} ${s.creator || ''}`.toLowerCase().includes(k)); }
+    if (sort === 'az') l = [...l].sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === 'diff') l = [...l].sort((a, b) => (b.difficulty || 0) - (a.difficulty || 0));
+    if (sort === 'best') l = [...l].sort((a, b) => (getBest(b.id)?.score || 0) - (getBest(a.id)?.score || 0));
+    return l;
+  }, [all, filter, q, sort, favs]);
+  const profile = useMemo(() => getProfile(), [profileVer]);
+  const lv = levelInfo(profile.xp);
+  const daily = useMemo(() => dailySong(songs), [songs]);
+  const dailyDone = useMemo(() => dailyDoneToday(), [profileVer]);
   const featured = songs.slice(0, 5);
   const hour = new Date().getHours();
   const greet = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 19 ? 'Selamat sore' : 'Selamat malam';
@@ -57,6 +75,28 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      <motion.button className="card row" style={{ width: '100%', gap: 12, padding: 12, marginBottom: 14, textAlign: 'left' }} onClick={() => openSheet({ type: 'profile' })}
+        initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="lv-badge"><small>LV</small>{lv.level}</div>
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 15 }}>{settings.name || 'Pemain'}</b><span className="small muted" style={{ fontWeight: 800 }}>{lv.into}/{lv.need} XP</span></div>
+          <div className="progress" style={{ height: 8, marginTop: 6 }}><i style={{ width: `${Math.round(lv.pct * 100)}%` }} /></div>
+        </div>
+        <div className="streak"><Flame size={20} color={profile.streak.count ? '#ff9f1c' : 'rgba(255,255,255,.3)'} fill={profile.streak.count ? '#ff9f1c' : 'none'} /><b>{profile.streak.count}</b></div>
+      </motion.button>
+
+      {daily && (
+        <motion.button className="daily-card" onClick={() => openSheet({ type: 'song', id: daily.id, daily: true })} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .1 }}>
+          <Cover song={daily} style={{ width: 58, height: 58, borderRadius: 16 }} />
+          <div className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+            <div className="small" style={{ fontWeight: 900, letterSpacing: 1, color: '#ffd23f' }}><Target size={12} /> TANTANGAN HARIAN</div>
+            <b style={{ display: 'block', fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{daily.title}</b>
+            <span className="small muted" style={{ fontWeight: 700 }}>{dailyDone ? '✓ Selesai hari ini — balik lagi besok!' : 'Selesaikan dengan ≥1★ untuk XP x2'}</span>
+          </div>
+          <span className="play-dot" style={{ background: dailyDone ? 'var(--green)' : undefined }}>{dailyDone ? '✓' : <Play size={18} fill="#fff" />}</span>
+        </motion.button>
+      )}
 
       <div className="featured">
         {featured.map((s, i) => (
@@ -81,6 +121,11 @@ export default function Home() {
       </motion.button>
 
       <div className="section-title"><h2>Daftar Lagu</h2><span>{list.length} lagu</span></div>
+      <div className="search"><Search size={18} /><input className="input" placeholder="Cari lagu di koleksimu…" value={q} onChange={e => setQ(e.target.value)} />
+        {q && <button className="icon-btn sm" style={{ position: 'absolute', right: 6, top: 7 }} onClick={() => setQ('')}><X size={16} /></button>}</div>
+      <div className="chips" style={{ marginBottom: 8 }}>
+        {SORTS.map(o => <button key={o.id} className={`chip ${sort === o.id ? 'on' : ''}`} style={{ padding: '6px 12px', fontSize: 12.5 }} onClick={() => updateSettings({ sort: o.id })}>{o.label}</button>)}
+      </div>
       <div className="chips" style={{ marginBottom: 12 }}>
         {FILTERS.map(f => <button key={f.id} className={`chip ${filter === f.id ? 'on' : ''}`} onClick={() => setFilter(f.id)}>{f.label}</button>)}
       </div>

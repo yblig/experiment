@@ -10,6 +10,7 @@ import SongSheet from './screens/SongSheet.jsx';
 import Play from './screens/Play.jsx';
 import Editor from './screens/Editor.jsx';
 import Onboarding from './screens/Onboarding.jsx';
+import ProfileSheet from './screens/Profile.jsx';
 import { Sheet, Toast, BgNotes } from './components/ui.jsx';
 import { market } from './core/api.js';
 import { native } from './lib/native.js';
@@ -26,6 +27,7 @@ export default function App() {
   const { tab, setTab, stack, sheet, closeSheet, openSheet, settings } = useApp();
   const top = stack[stack.length - 1];
   const [onboard, setOnboard] = useState(!settings.onboarded);
+  const replay = useApp(s => s.onboard);
 
   useEffect(() => {
     native.toast = (m) => useApp.getState().showToast(m === 'Press back again to exit' ? 'Tekan kembali sekali lagi untuk keluar' : m);
@@ -66,6 +68,7 @@ export default function App() {
         {sheet?.type === 'market' && <MarketSheet meta={sheet.meta} />}
         {sheet?.type === 'publish' && <PublishSheet id={sheet.id} />}
         {sheet?.type === 'calibrate' && <CalibrateSheet />}
+        {sheet?.type === 'profile' && <ProfileSheet />}
       </Sheet>
 
       <AnimatePresence>
@@ -73,7 +76,7 @@ export default function App() {
           ? <Editor key={'e' + i + s.songId} {...s} />
           : <Play key={'p' + i + s.songId} {...s} />)}
       </AnimatePresence>
-      <AnimatePresence>{onboard && <Onboarding onDone={() => setOnboard(false)} />}</AnimatePresence>
+      <AnimatePresence>{(onboard || replay) && <Onboarding onDone={() => { setOnboard(false); useApp.setState({ onboard: false }); }} />}</AnimatePresence>
       <Toast />
     </div>
   );

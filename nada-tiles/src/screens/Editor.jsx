@@ -9,7 +9,8 @@ import { Btn, Seg, Switch, Sheet, fmtTime } from '../components/ui.jsx';
 import { THEMES, THEME_IDS, coverGradient } from '../core/themes.js';
 import { autoTile, DIFFICULTIES, rateDifficulty, estimateTempo } from '../core/autotile.js';
 import { getFeatures } from './Studio.jsx';
-import { playChord, playPiano, playTick } from '../core/piano.js';
+import { playChord, playPiano, playTick, playHit } from '../core/piano.js';
+import { Gauge as GaugeIcon, Timer as MetroIcon, AlignVerticalJustifyCenter, FlipHorizontal2 } from 'lucide-react';
 import { midiToName } from '../core/music.js';
 import { audio } from '../lib/audio.js';
 import { haptics } from '../lib/haptics.js';
@@ -36,7 +37,7 @@ export default function Editor({ songId, record: startRecord = false }) {
     E.current = {
       song: { ...orig }, notes: orig.notes.map(n => ({ ...n })), time: 0, pps: 260, snap: orig.mode === 'piano' ? 2 : 4,
       tool: 'add', playing: false, recording: startRecord, sel: -1, undo: [], redo: [], buffer: null, peaks: null,
-      pitch: 72, src: null, startCtx: 0, lastPlayT: 0, accIdx: 0, gesture: null, vel: 0, flash: new Map(), recHold: {}
+      pitch: 72, rate: 1, metro: false, lastBeat: -1, src: null, startCtx: 0, lastPlayT: 0, accIdx: 0, gesture: null, vel: 0, flash: new Map(), recHold: {}
     };
   }
   const S = E.current;
@@ -107,9 +108,9 @@ export default function Editor({ songId, record: startRecord = false }) {
     if (S.playing) return stop();
     const ctx = audio.ctx;
     if (S.time >= songLen() - 0.1) S.time = 0;
-    S.startCtx = ctx.currentTime + 0.05 - S.time;
+    S.startCtx = ctx.currentTime + 0.05 - S.time / S.rate;
     if (S.buffer) {
-      const src = ctx.createBufferSource(); src.buffer = S.buffer; src.connect(audio.musicBus);
+      const src = ctx.createBufferSource(); src.buffer = S.buffer; src.playbackRate.value = S.rate; src.connect(audio.musicBus);
       src.start(ctx.currentTime + 0.05, S.time); S.src = src;
     }
     S.lastPlayT = S.time;
@@ -134,7 +135,12 @@ export default function Editor({ songId, record: startRecord = false }) {
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       const ctx = audio.ctx;
       if (S.playing) {
-        S.time = ctx.currentTime - S.startCtx;
+        S.time = (ctx.currentTime - S.startCtx) * S.rate;
+        if (S.metro) {
+          const bi = Math.floor((S.time - (S.song.offset || 0)) / beat());
+          if (bi !== S.lastBeat && bi >= 0) { if (S.lastBeat >= 0) playHit(bi % 4 === 0 ? 'kick' : 'tick'); }
+          S.lastBeat = bi;
+        }
         const lat = (app.settings.latency || 0) / 1000;
         // tick / piano for notes crossing the playhead
         for (const n of S.notes) {
@@ -147,7 +153,7 @@ export default function Editor({ songId, record: startRecord = false }) {
         }
         const acc = S.song.acc || [];
         while (S.accIdx >= 0 && S.accIdx < acc.length && acc[S.accIdx].t <= S.time + 0.25) {
-          const a = acc[S.accIdx++]; const when = S.startCtx + a.t;
+          const a = acc[S.accIdx++]; const when = S.startCtx + a.t / S.rate;
           if (when >= ctx.currentTime - 0.02) (Array.isArray(a.p) ? a.p : [a.p]).forEach(p => playPiano(p, { when, vel: a.v ?? 0.3, dur: a.d || 0.5 }));
         }
         S.lastPlayT = S.time;
@@ -429,6 +435,8 @@ export default function Editor({ songId, record: startRecord = false }) {
         {toolBtn('undo', <Undo2 size={20} />, 'Undo', undo)}
         {toolBtn('redo', <Redo2 size={20} />, 'Redo', redo)}
         {S.buffer && toolBtn('auto', <Wand2 size={20} />, 'Auto Tile', () => { stop(); setSheet('auto'); })}
+        {toolBtn('metro', <MetroIcon size={20} />, 'Metronom', () => { S.metro = !S.metro; S.lastBeat = -1; rerender(); }, S.metro)}
+        {toolBtn('rate', <GaugeIcon size={20} />, S.rate === 1 ? 'Laju 1x' : `Laju ${S.rate}x`, () => { const was = S.playing; stop(); S.rate = S.rate === 1 ? 0.75 : S.rate === 0.75 ? 0.5 : 1; if (was) play(); rerender(); }, S.rate !== 1)}
         {toolBtn('test', <FlaskConical size={20} />, 'Tes Main', test)}
       </div>
 
@@ -436,7 +444,10 @@ export default function Editor({ songId, record: startRecord = false }) {
         <AutoSheet S={S} onDone={(notes, info) => { commit(() => { S.notes = notes; }); if (info) Object.assign(S.song, info); setSheet(null); }} />
       </Sheet>
       <Sheet open={sheet === 'info'} onClose={() => setSheet(null)}>
-        <InfoSheet S={S} onChange={() => { setDirty(true); rerender(); }} onClear={() => { commit(() => { S.notes = []; S.sel = -1; }); setSheet(null); }} />
+        <InfoSheet S={S} onChange={() => { setDirty(true); rerender(); }} onClear={() => { commit(() => { S.notes = []; S.sel = -1; }); setSheet(null); }}
+          onQuantize={() => { if (!S.snap) { app.showToast('Pilih snap selain "Bebas" dulu', 'error'); return; } commit(() => { const seen = new Set(); S.notes = S.notes.map(n => ({ ...n, t: +snapT(n.t).toFixed(3), ...(n.d ? { d: +Math.max(sub(), Math.round(n.d / sub()) * sub()).toFixed(3) } : {}) })).filter(n => { const k = n.l + ':' + n.t; if (seen.has(k)) return false; seen.add(k); return true; }); S.sel = -1; }); app.showToast('Semua tile dirapikan ke grid ✓', 'success'); setSheet(null); }}
+          onMirror={() => { commit(() => { S.notes.forEach(n => { n.l = 3 - n.l; }); }); app.showToast('Chart dicerminkan 🪞', 'success'); setSheet(null); }}
+          onShift={(dt) => { commit(() => { S.notes = S.notes.map(n => ({ ...n, t: Math.max(0, +(n.t + dt).toFixed(3)) })); }); }} />
       </Sheet>
       <Sheet open={sheet === 'pitch'} onClose={() => setSheet(null)}>
         <PitchSheet value={selNote ? (Array.isArray(selNote.p) ? selNote.p[0] : selNote.p ?? S.pitch) : S.pitch}
@@ -483,7 +494,7 @@ function AutoSheet({ S, onDone }) {
   );
 }
 
-function InfoSheet({ S, onChange, onClear }) {
+function InfoSheet({ S, onChange, onClear, onQuantize, onMirror, onShift }) {
   const [, f] = useState(0); const up = () => { f(x => x + 1); onChange(); };
   const taps = useRef([]);
   const [confirm, setConfirm] = useState(false);
@@ -518,6 +529,15 @@ function InfoSheet({ S, onChange, onClear }) {
           <button className="icon-btn" onClick={() => { S.song.offset = +((S.song.offset || 0) + 0.01).toFixed(3); up(); }}>+</button>
         </div>
         <Btn kind="ghost" block style={{ marginTop: 8 }} onClick={() => { S.song.offset = +S.time.toFixed(3); up(); }}>Jadikan posisi playhead sebagai ketukan</Btn>
+      </div>
+      <div className="field"><label>Alat chart</label>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <Btn kind="ghost" block onClick={onQuantize}><AlignVerticalJustifyCenter size={18} /> Rapikan semua tile ke grid</Btn>
+          <Btn kind="ghost" block onClick={onMirror}><FlipHorizontal2 size={18} /> Cerminkan chart (kiri ↔ kanan)</Btn>
+          <div className="row"><span className="grow small muted" style={{ fontWeight: 800 }}>Geser semua tile</span>
+            {[-0.05, -0.01, 0.01, 0.05].map(d => <button key={d} className="chip" style={{ padding: '8px 10px' }} onClick={() => { audio.play('toggle'); onShift(d); }}>{d > 0 ? '+' : ''}{Math.round(d * 1000)}ms</button>)}
+          </div>
+        </div>
       </div>
       <Btn kind="danger" block onClick={() => { if (!confirm) setConfirm(true); else onClear(); }}><Trash2 size={18} /> {confirm ? 'Yakin hapus semua tile?' : 'Hapus semua tile'}</Btn>
     </div>

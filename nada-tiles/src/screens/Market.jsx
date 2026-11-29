@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Heart, Play, Download, RefreshCw, Globe2, WifiOff, Share2, Check, UploadCloud, Trash2, Music2, Piano } from 'lucide-react';
+import { Search, Heart, Play, Download, RefreshCw, Globe2, WifiOff, Share2, Check, UploadCloud, Trash2, Music2, Piano, Shuffle, Flag, X } from 'lucide-react';
+import Leaderboard from '../components/Leaderboard.jsx';
+import { bump } from '../core/progress.js';
 import { Share } from '@capacitor/share';
 import { useApp, newId, rawSongAudio } from '../store.js';
 import { Btn, Cover, Diff, fmtNum, fmtTime, Avatar, Seg, Confetti } from '../components/ui.jsx';
@@ -46,7 +48,13 @@ export default function Market() {
         <div><h1 style={{ fontSize: 30 }}>Market</h1><div className="muted small" style={{ fontWeight: 700 }}><Globe2 size={12} /> Karya publik dari semua pemain</div></div>
         <button className="icon-btn" onClick={() => { audio.play('ui_tap'); load(); }}><RefreshCw size={20} className={loading ? 'spin' : ''} /></button>
       </div>
-      <div className="search"><Search size={18} /><input className="input" placeholder="Cari judul, artis, kreator…" value={q} onChange={e => setQ(e.target.value)} /></div>
+      <div className="search"><Search size={18} /><input className="input" placeholder="Cari judul, artis, kreator…" value={q} onChange={e => setQ(e.target.value)} />
+        {q && <button className="icon-btn sm" style={{ position: 'absolute', right: 6, top: 7 }} onClick={() => setQ('')}><X size={16} /></button>}</div>
+      {songs?.length > 0 && (
+        <Btn kind="ghost" block style={{ marginBottom: 12 }} onClick={() => { const pool = list.length ? list : songs; app.openSheet({ type: 'market', meta: pool[Math.floor(Math.random() * pool.length)] }); }}>
+          <Shuffle size={18} /> Lagu acak buatku
+        </Btn>
+      )}
       <div style={{ marginBottom: 14 }}><Seg value={sort} onChange={setSort} options={SORTS} /></div>
       {err && !songs && (
         <div className="empty"><WifiOff size={34} /><h3>Market tidak bisa dibuka</h3><p className="small">{err}</p><Btn kind="ghost" onClick={load} style={{ marginTop: 8 }}><RefreshCw size={16} /> Coba lagi</Btn></div>
@@ -57,12 +65,12 @@ export default function Market() {
           {!q && <Btn style={{ marginTop: 10 }} onClick={() => app.setTab('studio')}>Ke Studio</Btn>}
         </div>
       )}
-      <div className="market-list">{list.map((m, i) => <MarketCard key={m.id} m={m} i={i} onClick={() => app.openSheet({ type: 'market', meta: m })} />)}</div>
+      <div className="market-list">{list.map((m, i) => <MarketCard key={m.id} m={m} i={i} onClick={() => app.openSheet({ type: 'market', meta: m })} onCreator={() => setQ(m.creator)} />)}</div>
     </div>
   );
 }
 
-function MarketCard({ m, i, onClick }) {
+function MarketCard({ m, i, onClick, onCreator }) {
   const liked = useApp(s => !!s.liked[m.id]);
   const likes = m.likes - (m.mineLiked ? 1 : 0) + (liked ? 1 : 0);
   return (
@@ -74,7 +82,7 @@ function MarketCard({ m, i, onClick }) {
       </div>
       <div className="body">
         <h3>{m.title}</h3>
-        <div className="row" style={{ gap: 8, marginTop: 6 }}><Avatar name={m.creator} /><span className="small muted" style={{ fontWeight: 800 }}>{m.creator}{m.artist && m.artist !== m.creator ? ` · ${m.artist}` : ''}</span></div>
+        <div className="row" style={{ gap: 8, marginTop: 6 }} onClick={(e) => { e.stopPropagation(); onCreator?.(); }}><Avatar name={m.creator} /><span className="small muted" style={{ fontWeight: 800, textDecoration: 'underline dotted' }}>{m.creator}{m.artist && m.artist !== m.creator ? ` · ${m.artist}` : ''}</span></div>
         <div className="counts">
           <span><Heart size={13} fill={liked ? '#ff4fa3' : 'none'} color={liked ? '#ff4fa3' : 'currentColor'} /> {fmtNum(likes)}</span>
           <span><Play size={13} /> {fmtNum(m.plays)}</span>
@@ -104,12 +112,18 @@ export function MarketSheet({ meta: m }) {
       };
       const saved = await app.saveSong(song, audioBuf);
       market.stat(m.id, 'download');
+      app.celebrate(bump('downloads'));
       audio.play('upload'); haptics.success();
       app.closeSheet();
       app.showToast('Tersimpan di Laguku ✓', 'success');
       if (andPlay) app.push({ screen: 'play', songId: saved.id });
       return saved;
     } catch (e) { setProg(-1); app.showToast('Gagal mengunduh: ' + e.message, 'error'); }
+  };
+  const [reported, setReported] = useState(0);
+  const report = async () => {
+    if (reported === 0) { setReported(1); return; }
+    if (reported === 1) { setReported(2); await market.report(m.id); app.showToast('Terima kasih, laporan terkirim 🙏'); }
   };
   const like = () => {
     const on = app.toggleLike(m.id);
@@ -128,6 +142,10 @@ export function MarketSheet({ meta: m }) {
         <div className="stat"><b>{fmtNum(m.downloads)}</b><span>UNDUH</span></div>
         <div className="stat"><b>{m.noteCount}</b><span>TILE</span></div>
       </div>
+      <Leaderboard marketId={m.id} />
+      <button className="small muted" style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6, margin: '0 auto 8px' }} onClick={report} disabled={reported === 2}>
+        <Flag size={14} /> {reported === 0 ? 'Laporkan lagu ini' : reported === 1 ? 'Ketuk lagi untuk yakin melaporkan' : 'Sudah dilaporkan'}
+      </button>
       {prog >= 0 ? (
         <div style={{ margin: '10px 0 4px' }}><div className="progress"><i style={{ width: `${Math.round(Math.max(0.05, prog) * 100)}%` }} /></div><p className="center small muted" style={{ fontWeight: 800 }}>Mengunduh… {Math.round(prog * 100)}%</p></div>
       ) : (
@@ -166,6 +184,7 @@ export function PublishSheet({ id }) {
       const r = await market.publish({ ...song, published: undefined }, buf, meta, setProg);
       await app.saveSong({ ...song, creator: name.trim(), published: { id: r.id, key: r.key, at: Date.now() }, marketId: r.id });
       audio.play('win'); haptics.success();
+      if (!song.published) app.celebrate(bump('published'));
       setDone(true);
       useApp.setState({ marketCache: null });
       window.dispatchEvent(new Event('market-refresh'));

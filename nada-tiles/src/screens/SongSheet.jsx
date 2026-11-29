@@ -1,22 +1,51 @@
-import React, { useState } from 'react';
-import { Play, Pencil, Trash2, UploadCloud, Copy, Gauge, Feather, Music, Timer, Layers, Share2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Play, Pencil, Trash2, UploadCloud, Copy, Gauge, Feather, Music, Timer, Layers, Share2, Heart, Headphones, Square, FileDown, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { startPreview, stopPreview } from '../core/preview.js';
+import { exportNada } from '../core/nadafile.js';
+import Leaderboard from '../components/Leaderboard.jsx';
+import { audio } from '../lib/audio.js';
 import { useApp, getBest, newId, rawSongAudio } from '../store.js';
 import { Cover, Btn, Seg, Switch, StarsRow, fmtTime, Diff, ModeBadge, SourceBadge } from '../components/ui.jsx';
 import { shareSong } from './Market.jsx';
 
 export const SPEEDS = [{ value: 0.8, label: 'Pelan' }, { value: 1, label: 'Normal' }, { value: 1.3, label: 'Cepat' }, { value: 1.7, label: 'Kilat' }];
 
+export const EMOJIS = ['', '🎹', '🔥', '💜', '🌙', '⭐', '🎧', '🌊', '🍭', '🌸', '⚡', '👑', '🎸', '🥁', '🐱', '🚀', '💎', '🌈'];
+export const RATES = [{ value: 0.5, label: '0.5x' }, { value: 0.75, label: '0.75x' }, { value: 1, label: 'Normal' }];
+
 export default function SongSheet({ id }) {
   const app = useApp();
   const song = app.findSong(id);
+  const fav = useApp(st => !!st.favs[id]);
   const [confirmDel, setConfirmDel] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [showMods, setShowMods] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  useEffect(() => () => { stopPreview(); }, []);
   if (!song) return null;
   const best = getBest(song.id);
   const s = app.settings;
   const holds = song.notes.filter(n => n.d).length;
 
-  const play = () => { app.closeSheet(); app.push({ screen: 'play', songId: song.id }); };
+  const play = () => { stopPreview(); app.closeSheet(); app.push({ screen: 'play', songId: song.id, daily: !!app.sheet?.daily }); };
+  const togglePreview = async () => {
+    if (previewing) { stopPreview(); setPreviewing(false); audio.playMusic('music_menu'); return; }
+    audio.stopMusic(0.3); setPreviewing(true);
+    await startPreview(song, () => { setPreviewing(false); audio.playMusic('music_menu'); });
+  };
+  const doExport = async () => {
+    setExporting(true);
+    try { await exportNada(song); app.showToast('File .nada siap dibagikan ✓', 'success'); }
+    catch (e) { if (!/cancel/i.test(e.message || '')) app.showToast('Gagal ekspor: ' + e.message, 'error'); }
+    setExporting(false);
+  };
+  const mods = [
+    { k: 'mirror', icon: '🪞', label: 'Cermin' },
+    { k: 'random', icon: '🎲', label: 'Acak Lajur' },
+    { k: 'hidden', icon: '🌑', label: 'Gelap' }
+  ];
+  const activeMods = [s.rate !== 1 && `${s.rate}x`, s.mirror && 'Cermin', s.random && 'Acak', s.hidden && 'Gelap', s.lives > 1 && `${s.lives}❤`, s.noFail && 'Santai'].filter(Boolean);
   const edit = () => { app.closeSheet(); app.push({ screen: 'editor', songId: song.id }); };
   const remix = async () => {
     setBusy(true);
@@ -39,7 +68,15 @@ export default function SongSheet({ id }) {
 
   return (
     <div>
-      <Cover song={song} style={{ height: 170, borderRadius: 24, marginBottom: 16 }} />
+      <div style={{ position: 'relative', marginBottom: 16 }}>
+        <Cover song={song} style={{ height: 170, borderRadius: 24 }} />
+        <button className="cover-btn" style={{ right: 12, top: 12 }} onClick={() => { const on = app.toggleFav(song.id); audio.play(on ? 'like' : 'ui_back'); }} aria-label="Favorit">
+          <Heart size={20} fill={fav ? '#ff4fa3' : 'none'} color={fav ? '#ff4fa3' : '#fff'} />
+        </button>
+        <button className="cover-btn" style={{ left: 12, bottom: 12, width: 'auto', padding: '0 14px', borderRadius: 999, gap: 6, display: 'flex', fontWeight: 800, fontSize: 13 }} onClick={togglePreview}>
+          {previewing ? <><Square size={14} fill="#fff" /> Stop</> : <><Headphones size={16} /> Dengar 10 dtk</>}
+        </button>
+      </div>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="grow">
           <h2>{song.title}</h2>
@@ -59,11 +96,31 @@ export default function SongSheet({ id }) {
         <label><Gauge size={12} /> Kecepatan tile</label>
         <Seg value={s.speed} options={SPEEDS} onChange={(v) => app.updateSettings({ speed: v })} />
       </div>
-      <div className="set-row" style={{ borderBottom: 0, padding: '4px 4px 14px' }}>
+      <div className="set-row" style={{ borderBottom: 0, padding: '4px 4px 8px' }}>
         <div className="set-ico" style={{ background: 'rgba(61,220,151,.18)', color: '#3ddc97' }}><Feather size={20} /></div>
         <div className="t"><b>Mode Santai</b><span>Salah ketuk tidak bikin kalah</span></div>
         <Switch on={s.noFail} onChange={(v) => app.updateSettings({ noFail: v })} />
       </div>
+      <button className="card row" style={{ width: '100%', padding: '12px 14px', marginBottom: 10 }} onClick={() => { audio.play('toggle'); setShowMods(v => !v); }}>
+        <SlidersHorizontal size={18} /><b className="grow" style={{ textAlign: 'left' }}>Mode Tambahan</b>
+        <span className="small muted" style={{ fontWeight: 800 }}>{activeMods.join(' · ') || 'Mati'}</span>
+        <ChevronDown size={18} style={{ transform: showMods ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+      </button>
+      {showMods && (
+        <div style={{ marginBottom: 12 }}>
+          <div className="field" style={{ marginTop: 4 }}><label>🐢 Latihan: kecepatan lagu (XP dikurangi)</label><Seg value={s.rate} options={RATES} onChange={v => app.updateSettings({ rate: v })} /></div>
+          <div className="mods">
+            {mods.map(m => <button key={m.k} className={`mod ${s[m.k] ? 'on' : ''}`} onClick={() => { audio.play('toggle'); app.updateSettings({ [m.k]: !s[m.k] }); }}><span>{m.icon}</span>{m.label}</button>)}
+          </div>
+          <div className="field"><label>❤️ Nyawa (salah ketuk sebelum kalah)</label><Seg value={s.lives} options={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 5, label: '5' }]} onChange={v => app.updateSettings({ lives: v })} /></div>
+        </div>
+      )}
+      {song.source === 'mine' && (
+        <div className="field"><label>Stiker cover</label>
+          <div className="emoji-row">{EMOJIS.map(e => <button key={e || 'none'} className={(song.emoji || '') === e ? 'on' : ''} onClick={() => { audio.play('toggle'); app.saveSong({ ...song, emoji: e || undefined }); }}>{e || '∅'}</button>)}</div>
+        </div>
+      )}
+      {song.marketId && <Leaderboard marketId={song.marketId} />}
 
       <div className="sheet-actions">
       <Btn block onClick={play} sound="confirm" style={{ minHeight: 60, fontSize: 20 }}><Play size={22} fill="#fff" /> MAIN</Btn>
@@ -77,6 +134,7 @@ export default function SongSheet({ id }) {
         ) : (
           <Btn kind="ghost" className="grow" onClick={remix} disabled={busy}><Copy size={18} /> {busy ? 'Menyalin…' : 'Remix di Studio'}</Btn>
         )}
+        <Btn kind="ghost" onClick={doExport} disabled={exporting} aria-label="Ekspor .nada"><FileDown size={18} /></Btn>
         {song.marketId && <Btn kind="ghost" onClick={() => shareSong({ id: song.marketId, title: song.title })}><Share2 size={18} /></Btn>}
         {song.source !== 'example' && <Btn kind="danger" onClick={del}><Trash2 size={18} />{confirmDel ? ' Yakin?' : ''}</Btn>}
       </div>

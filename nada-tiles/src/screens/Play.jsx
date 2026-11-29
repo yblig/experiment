@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Pause, Play as PlayIcon, RotateCcw, LogOut, Heart, Star, Crown, ChevronLeft, Zap } from 'lucide-react';
-import { useApp, loadSongAudio, saveBest } from '../store.js';
+import { Pause, Play as PlayIcon, RotateCcw, LogOut, Heart, Star, Crown, ChevronLeft, Zap, Share2, Trophy } from 'lucide-react';
+import { Share } from '@capacitor/share';
+import { recordPlay } from '../core/progress.js';
+import { useApp, loadSongAudio, saveBest, getBest } from '../store.js';
 import { Game } from '../core/engine.js';
 import { Btn, Cover, CountUp, Confetti } from '../components/ui.jsx';
 import { audio } from '../lib/audio.js';
@@ -11,7 +13,7 @@ import { market } from '../core/api.js';
 
 const TIPS = ['Ketuk tile hitam saat menyentuh garis bawah.', 'Tile panjang? Tahan sampai habis untuk bonus!', 'Dua tile sejajar = ketuk bersamaan.', 'Atur latensi di Pengaturan kalau terasa telat.', 'Dapatkan 3 bintang, lalu kejar mahkota 👑'];
 
-export default function Play({ songId, startAt = 0, autoplay = false, fromEditor = false, songOverride }) {
+export default function Play({ songId, startAt = 0, autoplay = false, fromEditor = false, songOverride, daily = false }) {
   const app = useApp();
   const song = songOverride || app.findSong(songId);
   const canvasRef = useRef(null);
@@ -34,13 +36,14 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
         const s = app.settings;
         const safeTop = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top')) || 0;
         gameRef.current = new Game(canvasRef.current, song, buf, {
-          speed: s.speed, noFail: s.noFail || autoplay, latency: s.latency, hitSound: s.hitSound, autoplay, startAt, safeTop,
+          speed: s.speed, noFail: s.noFail || autoplay, latency: s.latency, hitSound: s.hitSound, hitSoundType: s.hitSoundType, autoplay, startAt, safeTop,
+          rate: fromEditor ? 1 : s.rate, mirror: s.mirror, random: s.random, hidden: s.hidden, lives: s.lives, skin: s.skin, bgDim: s.bgDim, showTiming: s.showTiming,
           onEvent: (type, data) => {
             if (type === 'start' && song.marketId) market.stat(song.marketId, 'play');
             if (type === 'failed') { setInfo(data); setPhase('failed'); }
             if (type === 'done') {
-              const newBest = !autoplay && !fromEditor ? saveBest(song.id, data) : false;
-              setInfo({ results: data, newBest });
+              const extra = finishRun(data);
+              setInfo({ results: data, ...extra });
               setPhase('done');
               if (data.stars >= 3) { audio.play('win'); haptics.success(); }
               else audio.play('confirm');
@@ -67,6 +70,19 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
     return () => { offBack(); window.removeEventListener('nt-pause', onPause); };
   }, [phase]);
 
+  // Save best, XP, achievements, global leaderboard. Returns extra info for the results screen.
+  const finishRun = (data) => {
+    if (autoplay || fromEditor) return { newBest: false };
+    const prev = getBest(song.id);
+    const newBest = saveBest(song.id, data);
+    const prog = recordPlay(song, data, { daily });
+    app.celebrate(prog.achievements);
+    if (song.marketId && data.completed && (!prev || data.score > prev.score) && (app.settings.rate || 1) === 1) {
+      market.submitScore(song.marketId, app.settings.name || 'Pemain', data);
+    }
+    return { newBest, prog };
+  };
+
   const exit = () => { gameRef.current?.destroy(); gameRef.current = null; app.pop(); audio.playMusic('music_menu'); };
   const pause = () => { if (gameRef.current?.pause()) { audio.play('ui_tap'); setPhase('paused'); } };
   const resume = () => { audio.play('ui_tap'); setPhase('play'); gameRef.current?.resume(); };
@@ -74,8 +90,7 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
   const revive = () => { audio.play('crown'); haptics.medium(); if (gameRef.current?.revive()) setPhase('play'); };
   const giveUp = () => {
     const results = info?.results || gameRef.current?.results(false);
-    const newBest = !autoplay && !fromEditor ? saveBest(song.id, results) : false;
-    setInfo({ results, newBest }); setPhase('done');
+    setInfo({ results, ...finishRun(results) }); setPhase('done');
   };
 
   if (!song) return null;
@@ -167,7 +182,7 @@ function Results({ song, info, onRestart, onExit, fromEditor }) {
   }, []);
   return (
     <Over>
-      {r.stars >= 3 && <Confetti />}
+      {(r.stars >= 3 || r.fullCombo) && <Confetti n={r.fullCombo ? 120 : 60} />}
       <motion.p className="muted" style={{ fontWeight: 800, letterSpacing: 2, margin: 0 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{r.completed ? 'LAGU SELESAI' : 'GAME OVER'}</motion.p>
       <h2 className="center" style={{ fontSize: 24, margin: '6px 0 10px' }}>{song.title}</h2>
       <div className="result-stars">
@@ -183,7 +198,12 @@ function Results({ song, info, onRestart, onExit, fromEditor }) {
         ))}
       </div>
       <div className="big-score"><CountUp to={r.score} delay={300} /></div>
-      {info.newBest && <motion.div className="new-best" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.4, type: 'spring' }} style={{ marginTop: 10 }}>REKOR BARU!</motion.div>}
+      <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {r.fullCombo && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#7df9ff,#c77dff)', color: '#1b1440' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.2, type: 'spring' }}>💎 FULL COMBO</motion.div>}
+        {info.newBest && <motion.div className="new-best" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.4, type: 'spring' }}>REKOR BARU!</motion.div>}
+        {info.prog && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#3ddc97,#3fe0ff)', color: '#05301f' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.6, type: 'spring' }}>+{info.prog.xp} XP{info.prog.daily ? ' · HARIAN x2' : ''}</motion.div>}
+        {info.prog?.levelUp > 0 && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#ff4fa3,#8b5cff)', color: '#fff' }} initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 1.9 }}>⬆ LEVEL {info.prog.levelUp}!</motion.div>}
+      </div>
       <div className="stat-grid" style={{ width: '100%', maxWidth: 340, margin: '18px 0', gridTemplateColumns: 'repeat(4,1fr)' }}>
         <div className="stat"><b style={{ color: '#ffe66d' }}>{r.perfect}</b><span>PERFECT</span></div>
         <div className="stat"><b style={{ color: '#7df9ff' }}>{r.great}</b><span>GREAT</span></div>
@@ -194,10 +214,20 @@ function Results({ song, info, onRestart, onExit, fromEditor }) {
         <span><Zap size={14} color="#ffd23f" /> Combo {r.maxCombo}</span>
         <span>🎯 Akurasi {Math.round(r.accuracy * 100)}%</span>
       </div>
+      {(r.early > 0 || r.late > 0) && <p className="small muted" style={{ fontWeight: 800, marginTop: -12, marginBottom: 16 }}>⏪ Cepat {r.early} · Lambat {r.late} ⏩ {r.early > r.late * 2 && r.early > 5 ? '— coba atur latensi lebih kecil' : r.late > r.early * 2 && r.late > 5 ? '— coba atur latensi lebih besar' : ''}</p>}
       <div style={{ display: 'grid', gap: 10, width: '100%', maxWidth: 320 }}>
-        <Btn onClick={onRestart} sound={null}><RotateCcw size={18} /> Main lagi</Btn>
+        <div className="row">
+          <Btn className="grow" onClick={onRestart} sound={null}><RotateCcw size={18} /> Main lagi</Btn>
+          <Btn kind="ghost" onClick={() => shareScore(song, r)}><Share2 size={18} /></Btn>
+        </div>
         <Btn kind="ghost" onClick={onExit}>{fromEditor ? 'Kembali ke Editor' : 'Pilih lagu lain'}</Btn>
       </div>
     </Over>
   );
+}
+
+async function shareScore(song, r) {
+  const text = `Aku dapet ${'⭐'.repeat(r.stars)}${'👑'.repeat(r.crowns)} ${r.score} poin${r.fullCombo ? ' FULL COMBO 💎' : ''} di "${song.title}" — Nada Tiles 🎹${song.marketId ? `\nhttps://nada-tiles.vercel.app/#lagu=${song.marketId}` : '\nhttps://nada-tiles.vercel.app'}`;
+  try { await Share.share({ title: 'Skor Nada Tiles', text }); }
+  catch { try { await navigator.clipboard.writeText(text); useApp.getState().showToast('Skor disalin 📋', 'success'); } catch { /* ignore */ } }
 }

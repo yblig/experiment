@@ -1,6 +1,6 @@
 // Marketplace client. The same code runs in the APK (talks to the deployed
 // Vercel app) and on the web build (same origin).
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { storage } from '../lib/storage.js';
 
 export const WEB_ORIGIN = 'https://nada-tiles.vercel.app';
@@ -85,7 +85,67 @@ export const market = {
 
   async remove(id, key) { return req(`/song?id=${id}&key=${key}`, { method: 'DELETE' }); },
 
+  async scores(id) { return req(`/score?id=${id}&device=${deviceId()}`); },
+  submitScore(id, name, r) {
+    return req('/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, device: deviceId(), name, score: r.score, stars: r.stars, crowns: r.crowns, acc: r.accuracy }) }).catch(() => {});
+  },
+  report(id) { return this.stat(id, 'report'); },
+
   stat(id, type) {
     return req('/stat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, type, device: deviceId() }) }).catch(() => {});
   }
 };
+
+// ---------- import audio from a link ----------
+const BLOCKED = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|spotify\.com|soundcloud\.com|tiktok\.com|instagram\.com|facebook\.com|joox\.com|deezer\.com|music\.apple\.com)$/i;
+
+// Turn share links from Drive / Dropbox / OneDrive into direct downloads.
+export function normalizeAudioLink(input) {
+  let u;
+  try { u = new URL(input.trim()); } catch { throw new Error('Link tidak valid'); }
+  if (BLOCKED.test(u.hostname)) throw new Error('Link YouTube/Spotify/TikTok tidak didukung. Pakai file audio milikmu sendiri (Drive, Dropbox, atau link .mp3).');
+  const h = u.hostname;
+  if (/drive\.google\.com$/.test(h)) {
+    const id = (u.pathname.match(/\/d\/([\w-]+)/) || [])[1] || u.searchParams.get('id');
+    if (!id) throw new Error('Link Google Drive tidak dikenali');
+    return `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`;
+  }
+  if (/dropbox\.com$/.test(h)) { u.searchParams.set('dl', '1'); return u.toString(); }
+  if (/1drv\.ms$|onedrive\.live\.com$/.test(h)) { u.searchParams.set('download', '1'); return u.toString(); }
+  return u.toString();
+}
+
+function b64ToBuf(b64) {
+  const bin = atob(b64); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+export async function fetchAudioLink(input, onStatus = () => {}) {
+  const url = normalizeAudioLink(input);
+  const looksAudio = (buf, type) => buf && buf.byteLength > 1000 && !/text\/html/.test(type || '');
+  // 1) native HTTP (APK): no CORS limits
+  if (Capacitor.isNativePlatform()) {
+    try {
+      onStatus('Mengunduh…');
+      const r = await CapacitorHttp.request({ url, method: 'GET', responseType: 'arraybuffer', connectTimeout: 20000, readTimeout: 60000 });
+      const type = r.headers?.['Content-Type'] || r.headers?.['content-type'] || '';
+      const buf = typeof r.data === 'string' ? b64ToBuf(r.data) : r.data;
+      if (r.status < 400 && looksAudio(buf, type)) return { buf, name: guessName(url) };
+    } catch { /* try next */ }
+  }
+  // 2) direct fetch (works for CORS-enabled hosts)
+  try {
+    const r = await fetch(url);
+    if (r.ok) { const buf = await r.arrayBuffer(); if (looksAudio(buf, r.headers.get('content-type'))) return { buf, name: guessName(url) }; }
+  } catch { /* try proxy */ }
+  // 3) our proxy
+  onStatus('Mengunduh lewat server…');
+  const buf = await req('/fetch?u=' + encodeURIComponent(url), {}, 90000);
+  if (!(buf instanceof ArrayBuffer) || buf.byteLength < 1000) throw new Error('File kosong / bukan audio');
+  return { buf, name: guessName(url) };
+}
+
+function guessName(url) {
+  try { const p = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); return /\.(mp3|m4a|ogg|wav|aac|flac)$/i.test(p) ? p : ''; } catch { return ''; }
+}
