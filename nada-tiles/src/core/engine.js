@@ -52,7 +52,7 @@ export class Game {
     this.raf = 0; this.lastFrame = performance.now();
     this.destroyed = false;
     this.resize();
-    this.prepareStart(this.opts.startAt || 0);
+    this.prepareStart(this.opts.startAt || 0, true);
     this.bind();
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
@@ -65,7 +65,10 @@ export class Game {
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
     this.canvas.width = Math.round(this.W * dpr); this.canvas.height = Math.round(this.H * dpr);
     this.ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.laneW = this.W / LANES;
+    // Playfield: full width on phones/tablets in portrait, a centred column when very wide.
+    this.fieldW = Math.min(this.W, this.H * 1.25);
+    this.x0 = (this.W - this.fieldW) / 2;
+    this.laneW = this.fieldW / LANES;
     this.hitY = this.H * 0.8;
     this.pps = this.H * 0.92 * this.opts.speed;
     this.tileH = Math.max(this.tileDur * this.pps, this.H * 0.12);
@@ -78,9 +81,15 @@ export class Game {
     return this.songTimeFrozen;
   }
 
-  prepareStart(fromTime) {
+  prepareStart(fromTime, skipBefore = false) {
     // Freeze so that the first upcoming tile rests on the hit line, waiting for a tap.
-    const next = this.notes.find(n => !n.hit && n.t >= fromTime - 0.001);
+    // When starting mid-song (editor "Tes Main"), earlier tiles are skipped, not missed.
+    if (skipBefore) {
+      for (const n of this.notes) n.skip = n.t < fromTime - 0.001;
+      const firstPlay = this.notes.find(n => !n.skip);
+      this.first = firstPlay ? firstPlay.t : this.first;
+    }
+    const next = this.notes.find(n => !n.hit && !n.skip && n.t >= fromTime - 0.001);
     this.startNote = next || null;
     this.songTimeFrozen = next ? next.t : fromTime;
     this.state = next ? 'ready' : 'done';
@@ -163,7 +172,7 @@ export class Game {
     this.palette = { from: this.journey[0], to: this.journey[0], t: 1 };
     this.particles = []; this.rings = []; this.popups = []; this.wrongFlash = []; this.view = 0; this.failNote = null;
     this.stopAudio();
-    this.prepareStart(this.opts.startAt || 0);
+    this.prepareStart(this.opts.startAt || 0, true);
   }
 
   // ---------- input ----------
@@ -190,7 +199,8 @@ export class Game {
     if (this.opts.autoplay) return;
     const r = this.canvas.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
-    const lane = clamp(Math.floor(x / this.laneW), 0, LANES - 1);
+    if (x < this.x0 - 10 || x > this.x0 + this.fieldW + 10) return;
+    const lane = clamp(Math.floor((x - this.x0) / this.laneW), 0, LANES - 1);
     this.pressAt(lane, y, e.pointerId);
   }
 
@@ -199,7 +209,7 @@ export class Game {
     this.laneFlash[lane] = 1;
     if (this.state === 'ready') {
       // Only the start tile(s) begin the song.
-      const starters = this.notes.filter(n => !n.hit && Math.abs(n.t - this.songTimeFrozen) < 0.01);
+      const starters = this.notes.filter(n => !n.hit && !n.skip && Math.abs(n.t - this.songTimeFrozen) < 0.01);
       const s = starters.find(n => n.l === lane);
       if (s) { this.begin(); this.hitNote(s, 0, e.pointerId); }
       return;
@@ -209,7 +219,7 @@ export class Game {
     let best = null;
     for (const n of this.notes) {
       if (n.t - now > 0.7) break;
-      if (n.l !== lane || n.hit || n.missed) continue;
+      if (n.l !== lane || n.hit || n.missed || n.skip) continue;
       const dt = now - n.t;
       const yb = this.yFor(n.t, now), yt = yb - this.noteHeight(n);
       const inRect = y >= yt - 24 && y <= yb + 30;
@@ -218,7 +228,7 @@ export class Game {
     if (best) { this.hitNote(best, now - best.t, e.pointerId); return; }
     // Forgiveness: taps on a lane that was just hit / is holding, or with a tile close by, don't count.
     const recent = this.notes.some(n => n.l === lane && ((n.hit && now - n.hitAt < 0.14) || n.holding));
-    const soon = this.notes.some(n => n.l === lane && !n.hit && n.t - now > 0 && n.t - now < 0.8);
+    const soon = this.notes.some(n => n.l === lane && !n.hit && !n.skip && n.t - now > 0 && n.t - now < 0.8);
     if (recent || soon) return;
     this.wrongTap(lane, y, now);
   }
@@ -243,7 +253,7 @@ export class Game {
     this.judgeAnim = { text: JUDGE_TEXT[judge], color: JUDGE_COLOR[judge], t: performance.now(), combo: this.combo };
     if (this.song.mode === 'piano' && n.p != null) playChord(n.p, { vel: judge === 'perfect' ? 0.95 : 0.8, dur: n.d || 0.6 });
     else if (this.opts.hitSound) playTick();
-    const cx = (n.l + 0.5) * this.laneW;
+    const cx = this.x0 + (n.l + 0.5) * this.laneW;
     this.burst(cx, this.hitY - this.tileH * 0.5, judge === 'perfect' ? 18 : 10, judge);
     this.rings.push({ x: cx, y: this.hitY - this.tileH * 0.5, t: performance.now(), c: JUDGE_COLOR[judge] });
     this.beatPulse = Math.min(1, this.beatPulse + 0.35);
@@ -266,8 +276,8 @@ export class Game {
     if (complete) n.holdP = 1;
     const bonus = Math.round(n.holdP * Math.max(1, n.d * 4));
     this.score += bonus;
-    if (bonus > 0) this.popups.push({ text: `+${bonus}`, x: (n.l + 0.5) * this.laneW, y: this.hitY - this.tileH - 10, t: performance.now() });
-    if (complete) { haptics.medium(); this.burst((n.l + 0.5) * this.laneW, this.hitY - this.tileH * 0.6, 22, 'perfect'); }
+    if (bonus > 0) this.popups.push({ text: `+${bonus}`, x: this.x0 + (n.l + 0.5) * this.laneW, y: this.hitY - this.tileH - 10, t: performance.now() });
+    if (complete) { haptics.medium(); this.burst(this.x0 + (n.l + 0.5) * this.laneW, this.hitY - this.tileH * 0.6, 22, 'perfect'); }
     n.holdDone = true;
   }
 
@@ -342,6 +352,7 @@ export class Game {
       }
       for (const n of this.notes) {
         if (n.t > now + 0.2) break;
+        if (n.skip) continue;
         if (this.opts.autoplay && !n.hit && !n.missed && n.t <= now) this.hitNote(n, 0, null);
         if (!n.hit && !n.missed) {
           const missAt = n.t + Math.max(LATE, (this.H - this.hitY) / this.pps * 0.85);
@@ -353,7 +364,7 @@ export class Game {
         if (n.holding) {
           n.holdP = clamp((now - n.t) / n.d, 0, 1);
           if (Math.random() < 0.5) {
-            const cx = (n.l + 0.5) * this.laneW;
+            const cx = this.x0 + (n.l + 0.5) * this.laneW;
             this.particles.push({ x: cx + (Math.random() - 0.5) * this.laneW * 0.5, y: this.hitY - this.tileH * 0.5, vx: (Math.random() - 0.5) * 60, vy: -160 - Math.random() * 200, life: 0, max: 0.5, r: 2 + Math.random() * 3, c: this.accentColor(), sq: false });
           }
           if (n.holdP >= 1) { n.holding = false; this.finishHold(n, true); for (const [k, p] of this.pointers) if (p.hold === n) this.pointers.delete(k); }
@@ -371,7 +382,7 @@ export class Game {
         this.palette = { from: this.currentPaletteId(), to: nextP, t: 0 };
         this.popups.push({ text: '★', x: this.W / 2, y: this.H * 0.35, t: performance.now(), big: true, star: true });
       }
-      const allDone = this.notes.every(n => n.hit || n.missed) && !this.notes.some(n => n.holding);
+      const allDone = this.notes.every(n => n.hit || n.missed || n.skip) && !this.notes.some(n => n.holding);
       if (allDone && now > this.lastEnd + 0.8) this.finish();
     }
     if (this.state === 'failing') {
@@ -421,7 +432,7 @@ export class Game {
   }
 
   results(completed) {
-    const total = this.notes.length;
+    const total = this.notes.filter(n => !n.skip).length;
     const hit = this.counts.perfect + this.counts.great + this.counts.cool;
     const accuracy = total ? (this.counts.perfect * 1 + this.counts.great * 0.75 + this.counts.cool * 0.45) / total : 0;
     let crowns = 0;
@@ -462,11 +473,18 @@ export class Game {
         const gr = g.createLinearGradient(0, H, 0, H * 0.3);
         gr.addColorStop(0, `rgba(255,255,255,${0.28 * this.laneFlash[i]})`);
         gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = gr; g.fillRect(i * this.laneW, H * 0.3, this.laneW, H * 0.7);
+        g.fillStyle = gr; g.fillRect(this.x0 + i * this.laneW, H * 0.3, this.laneW, H * 0.7);
       }
     }
+    if (this.x0 > 1) {
+      // side panels outside the playfield on wide screens
+      g.fillStyle = 'rgba(5,3,20,0.45)';
+      g.fillRect(0, 0, this.x0, H); g.fillRect(this.x0 + this.fieldW, 0, this.W - this.x0 - this.fieldW, H);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      g.fillRect(Math.round(this.x0) - 1, 0, 2, H); g.fillRect(Math.round(this.x0 + this.fieldW) - 1, 0, 2, H);
+    }
     g.fillStyle = 'rgba(255,255,255,0.28)';
-    for (let i = 1; i < LANES; i++) g.fillRect(Math.round(i * this.laneW) - 0.5, 0, 1, H);
+    for (let i = 1; i < LANES; i++) g.fillRect(Math.round(this.x0 + i * this.laneW) - 0.5, 0, 1, H);
     // hit line
     const hl = g.createLinearGradient(0, 0, W, 0);
     hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(0.5, `rgba(255,255,255,${0.25 + this.beatPulse * 0.3})`); hl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -476,6 +494,7 @@ export class Game {
     const visTop = now + this.view + (this.hitY + this.tileH) / this.pps;
     for (const n of this.notes) {
       if (n.t > visTop + 0.1) break;
+      if (n.skip) continue;
       const h = this.noteHeight(n);
       const yb = this.yFor(n.t, now);
       if (yb - h > H + 40 && !n.d) continue;
@@ -489,7 +508,7 @@ export class Game {
       const blink = w.stay ? (Math.floor(el * 6) % 2 === 0 ? 1 : 0.35) : 1 - el / 0.5;
       g.fillStyle = `rgba(255,59,92,${0.85 * blink})`;
       const yy = clamp(w.y - this.tileH / 2, 0, H - this.tileH);
-      this.roundRect(g, w.lane * this.laneW + 3, yy, this.laneW - 6, this.tileH, 8); g.fill();
+      this.roundRect(g, this.x0 + w.lane * this.laneW + 3, yy, this.laneW - 6, this.tileH, 8); g.fill();
     }
     // rings
     for (const r of this.rings) {
@@ -599,7 +618,7 @@ export class Game {
   }
 
   drawTile(g, n, yb, h, now, T) {
-    const x = n.l * this.laneW + 2, w = this.laneW - 4;
+    const x = this.x0 + n.l * this.laneW + 2, w = this.laneW - 4;
     const yt = yb - h;
     const isStart = this.state === 'ready' && this.startNote && Math.abs(n.t - this.songTimeFrozen) < 0.01 && !n.hit;
     if (n.hit && !n.d) {

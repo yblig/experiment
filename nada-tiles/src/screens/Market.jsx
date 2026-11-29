@@ -57,7 +57,7 @@ export default function Market() {
           {!q && <Btn style={{ marginTop: 10 }} onClick={() => app.setTab('studio')}>Ke Studio</Btn>}
         </div>
       )}
-      {list.map((m, i) => <MarketCard key={m.id} m={m} i={i} onClick={() => app.openSheet({ type: 'market', meta: m })} />)}
+      <div className="market-list">{list.map((m, i) => <MarketCard key={m.id} m={m} i={i} onClick={() => app.openSheet({ type: 'market', meta: m })} />)}</div>
     </div>
   );
 }

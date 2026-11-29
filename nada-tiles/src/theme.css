@@ -221,3 +221,35 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px;
 @keyframes spin { to { transform: rotate(360deg); } }
 .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.12), rgba(255,255,255,.05)); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 22px; height: 190px; margin-bottom: 12px; }
 @keyframes sk { to { background-position: -200% 0; } }
+
+/* ---------- tablets & landscape ---------- */
+.overlay { overflow-y: auto; justify-content: safe center; }
+.song-list, .market-list, .create-grid { display: grid; grid-template-columns: 1fr; column-gap: 12px; }
+@media (min-width: 640px) {
+  .screen { padding-left: max(24px, calc((100% - 980px) / 2)); padding-right: max(24px, calc((100% - 980px) / 2)); }
+  .chips, .featured { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+  .feat-card { width: 340px; height: 210px; }
+  .song-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .create-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .create-card { min-height: 190px; }
+  .tabbar { left: max(12px, calc(50% - 300px)); right: max(12px, calc(50% - 300px)); }
+  .sheet { left: max(0px, calc(50% - 320px)); right: max(0px, calc(50% - 320px)); }
+  .toast { max-width: 520px; }
+}
+@media (min-width: 980px) {
+  .market-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .song-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* short landscape phones: tighter sheets, compact tab bar */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sheet { max-height: 96%; }
+  .tabbar { height: 58px; bottom: calc(var(--safe-bottom) + 6px); }
+  .tab-plus { width: 48px; height: 48px; margin-top: -14px; }
+  .screen { padding-bottom: calc(var(--safe-bottom) + 84px); }
+  .big-score { font-size: 44px; }
+  .result-stars svg { transform: scale(.75); }
+  .ed-tools { padding-top: 4px; padding-bottom: calc(var(--safe-bottom) + 4px); }
+  .tool { height: 46px; }
+  .pads { height: 34%; }
+}

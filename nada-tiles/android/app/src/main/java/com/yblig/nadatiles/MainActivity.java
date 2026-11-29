@@ -9,7 +9,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private static final boolean IMMERSIVE = false;
-    private static final boolean KEEP_AWAKE = false;
+    private static final boolean KEEP_AWAKE = true;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

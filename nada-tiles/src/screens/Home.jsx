@@ -84,7 +84,7 @@ export default function Home() {
       <div className="chips" style={{ marginBottom: 12 }}>
         {FILTERS.map(f => <button key={f.id} className={`chip ${filter === f.id ? 'on' : ''}`} onClick={() => setFilter(f.id)}>{f.label}</button>)}
       </div>
-      {list.map((s, i) => <SongRow key={s.id} song={s} i={i} onClick={() => openSheet({ type: 'song', id: s.id })} />)}
+      <div className="song-list">{list.map((s, i) => <SongRow key={s.id} song={s} i={i} onClick={() => openSheet({ type: 'song', id: s.id })} />)}</div>
       {list.length === 0 && (
         <div className="empty">
           <Music size={36} />

@@ -30,6 +30,7 @@ export default function Studio() {
       <div className="topbar">
         <div><h1 style={{ fontSize: 30 }}>Studio</h1><div className="muted small" style={{ fontWeight: 700 }}>Bikin chart lagumu sendiri 🎛️</div></div>
       </div>
+      <div className="create-grid">
       {cards.map((c, i) => (
         <motion.button key={c.mode} className="create-card" style={{ background: c.bg }} onClick={() => openSheet({ type: 'create', mode: c.mode })}
           initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08, type: 'spring', damping: 20 }}>
@@ -38,8 +39,9 @@ export default function Studio() {
           <p>{c.desc}</p>
         </motion.button>
       ))}
+      </div>
       <div className="section-title"><h2>Karyaku</h2><span>{mine.length} lagu</span></div>
-      {mine.map((s, i) => <SongRow key={s.id} song={s} i={i} onClick={() => openSheet({ type: 'song', id: s.id })} />)}
+      <div className="song-list">{mine.map((s, i) => <SongRow key={s.id} song={s} i={i} onClick={() => openSheet({ type: 'song', id: s.id })} />)}</div>
       {mine.length === 0 && (
         <div className="empty"><Sparkles size={34} /><h3>Belum ada karya</h3><p className="small">Lagu yang kamu buat akan muncul di sini, siap dimainkan dan di-publish ke Market.</p></div>
       )}
