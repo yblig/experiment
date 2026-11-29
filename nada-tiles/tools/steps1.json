@@ -1,0 +1,19 @@
+[
+  {"wait": 1200, "name": "onboard1"},
+  {"tap": [0.5, 0.94], "name": "onboard2"},
+  {"tap": [0.5, 0.94]},
+  {"tap": [0.5, 0.94], "name": "onboard-name"},
+  {"tap": [0.5, 0.94]},
+  {"wait": 900, "name": "home"},
+  {"swipe": [0.5, 0.8, 0.5, 0.2]},
+  {"wait": 600, "name": "home-scrolled"},
+  {"eval": "window.__nt.getState().openSheet({type:'song', id:'ex-neon'})"},
+  {"wait": 700, "name": "song-sheet"},
+  {"eval": "window.__nt.getState().closeSheet(); window.__nt.getState().push({screen:'play', songId:'ex-neon', autoplay:true})"},
+  {"wait": 2500, "name": "play-1"},
+  {"wait": 2500, "name": "play-2"},
+  {"wait": 9000, "name": "play-3"},
+  {"eval": "window.__nt.getState().pop()"},
+  {"eval": "window.__nt.getState().push({screen:'play', songId:'ex-ode'})"},
+  {"wait": 1800, "name": "ready"}
+]
