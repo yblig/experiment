@@ -130,7 +130,10 @@ export function estimateTempo(flux, fps) {
 }
 
 // Assign lanes to note times so that patterns follow the melody and stay playable.
-export function assignLanes(events, { tileDur = 0.24, seed = 7, lanes = 4 } = {}) {
+export const PATTERNS = [{ id: 'melody', name: 'Melodi' }, { id: 'stairs', name: 'Tangga' }, { id: 'zigzag', name: 'Zigzag' }, { id: 'random', name: 'Acak' }];
+
+export function assignLanes(events, { tileDur = 0.24, seed = 7, lanes = 4, style = 'melody' } = {}) {
+  let k = 0;
   const r = rng(seed);
   const busyUntil = new Array(lanes).fill(-1);
   let last = -1, lastP = null, lastT = -9, dir = 1;
@@ -152,6 +155,11 @@ export function assignLanes(events, { tileDur = 0.24, seed = 7, lanes = 4 } = {}
         if (ev.p != null && gap > 0.6) target = Math.round(ev.p * (lanes - 1) * 0.8 + r() * 0.8);
         if (target < 0) { target = 1 + Math.floor(r() * 2); dir = 1; }
         if (target >= lanes) { target = lanes - 2 - Math.floor(r() * 2); dir = -1; }
+        // pattern styles override the melody contour
+        if (style === 'stairs') target = last < 0 ? 0 : (last + (Math.floor(k / 8) % 2 ? lanes - 1 : 1)) % lanes;
+        else if (style === 'zigzag') target = [0, 3, 1, 2][k % 4];
+        else if (style === 'random') target = Math.floor(r() * lanes);
+        k++;
       } else {
         // chord partner: far side from first tile
         target = chosen[0] < lanes / 2 ? lanes - 1 - Math.floor(r() * 2) : Math.floor(r() * 2);
@@ -178,7 +186,7 @@ export function assignLanes(events, { tileDur = 0.24, seed = 7, lanes = 4 } = {}
 }
 
 // Full auto tile: analysis → notes. range = [start, end] seconds to fill (optional).
-export async function autoTile(features, { difficulty = 'normal', holds = true, seed = 7, range = null, bpm: forcedBpm, offset: forcedOffset, tileDur = 0.24 } = {}) {
+export async function autoTile(features, { difficulty = 'normal', holds = true, seed = 7, range = null, bpm: forcedBpm, offset: forcedOffset, tileDur = 0.24, style = 'melody' } = {}) {
   const D = DIFFICULTIES.find(d => d.id === difficulty) || DIFFICULTIES[1];
   const { flux, centroid, rms, fps, duration } = features;
   const nf = normalizeArr(Float32Array.from(flux));
@@ -267,7 +275,7 @@ export async function autoTile(features, { difficulty = 'normal', holds = true, 
     }
     return ev;
   });
-  const notes = assignLanes(events, { tileDur, seed });
+  const notes = assignLanes(events, { tileDur, seed, style });
   return { notes, bpm: tempo.bpm, offset: +tempo.offset.toFixed(3), duration };
 }
 

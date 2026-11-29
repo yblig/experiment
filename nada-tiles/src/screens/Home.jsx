@@ -86,6 +86,10 @@ export default function Home() {
         <div className="streak"><Flame size={20} color={profile.streak.count ? '#ff9f1c' : 'rgba(255,255,255,.3)'} fill={profile.streak.count ? '#ff9f1c' : 'none'} /><b>{profile.streak.count}</b></div>
       </motion.button>
 
+      {(() => { const h = profile.history.find(x => all.some(s => s.id === x.id)); const s = h && all.find(x => x.id === h.id); return s ? (
+        <button className="chip on" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, padding: '8px 14px' }} onClick={() => openSheet({ type: 'song', id: s.id })}>
+          <Play size={14} fill="#1b1440" /> Lanjut main: <b style={{ maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</b>
+        </button>) : null; })()}
       {daily && (
         <motion.button className="daily-card" onClick={() => openSheet({ type: 'song', id: daily.id, daily: true })} initial={{ opacity: 0, scale: .95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .1 }}>
           <Cover song={daily} style={{ width: 58, height: 58, borderRadius: 16 }} />

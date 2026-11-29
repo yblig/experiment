@@ -43,9 +43,12 @@ export default function SongSheet({ id }) {
   const mods = [
     { k: 'mirror', icon: '🪞', label: 'Cermin' },
     { k: 'random', icon: '🎲', label: 'Acak Lajur' },
-    { k: 'hidden', icon: '🌑', label: 'Gelap' }
+    { k: 'hidden', icon: '🌑', label: 'Gelap' },
+    { k: 'endless', icon: '♾️', label: 'Tanpa Akhir' },
+    { k: 'focus', icon: '🎯', label: 'Fokus' },
+    { k: 'autoStart', icon: '⏱️', label: 'Mulai Otomatis' }
   ];
-  const activeMods = [s.rate !== 1 && `${s.rate}x`, s.mirror && 'Cermin', s.random && 'Acak', s.hidden && 'Gelap', s.lives > 1 && `${s.lives}❤`, s.noFail && 'Santai'].filter(Boolean);
+  const activeMods = [s.rate !== 1 && `${s.rate}x`, s.mirror && 'Cermin', s.random && 'Acak', s.hidden && 'Gelap', s.endless && '♾️', s.focus && 'Fokus', s.autoStart && 'Auto', s.lives > 1 && `${s.lives}❤`, s.noFail && 'Santai'].filter(Boolean);
   const edit = () => { app.closeSheet(); app.push({ screen: 'editor', songId: song.id }); };
   const remix = async () => {
     setBusy(true);
@@ -83,7 +86,7 @@ export default function SongSheet({ id }) {
           <div className="muted small" style={{ fontWeight: 700, marginTop: 2 }}>{song.artist || 'Tanpa artis'}{song.creator ? ` · oleh ${song.creator}` : ''}</div>
           <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}><ModeBadge song={song} /><SourceBadge song={song} /><Diff n={song.difficulty || 1} /></div>
         </div>
-        {best && <div className="center"><StarsRow stars={best.stars} crowns={best.crowns} size={16} /><div className="small muted" style={{ fontWeight: 800, marginTop: 4 }}>Terbaik {best.score}</div></div>}
+        {best && <div className="center"><StarsRow stars={best.stars} crowns={best.crowns} size={16} /><div className="small muted" style={{ fontWeight: 800, marginTop: 4 }}>Terbaik {best.score}</div><div className="small muted" style={{ fontWeight: 700 }}>{best.plays || 0}× main · {Math.round((best.accuracy || 0) * 100)}%</div></div>}
       </div>
 
       <div className="stat-grid" style={{ margin: '16px 0' }}>

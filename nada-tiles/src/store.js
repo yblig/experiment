@@ -10,7 +10,7 @@ import { getFavs, toggleFav as tf } from './core/progress.js';
 
 let lastPush = 0, lastPop = 0;
 const DEFAULTS = { name: '', speed: 1, noFail: false, latency: 0, hitSound: false, onboarded: false,
-  rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', hitSoundType: 'tick', bgDim: 0, showTiming: true, sort: 'recent', metronome: false };
+  rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', hitSoundType: 'tick', bgDim: 0, showTiming: true, sort: 'recent', metronome: false, endless: false, focus: false, autoStart: false, avatar: '😎' };
 
 export const useApp = create((set, get) => ({
   tab: 'home',

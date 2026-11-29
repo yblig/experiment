@@ -37,7 +37,7 @@ export default function Play({ songId, startAt = 0, autoplay = false, fromEditor
         const safeTop = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top')) || 0;
         gameRef.current = new Game(canvasRef.current, song, buf, {
           speed: s.speed, noFail: s.noFail || autoplay, latency: s.latency, hitSound: s.hitSound, hitSoundType: s.hitSoundType, autoplay, startAt, safeTop,
-          rate: fromEditor ? 1 : s.rate, mirror: s.mirror, random: s.random, hidden: s.hidden, lives: s.lives, skin: s.skin, bgDim: s.bgDim, showTiming: s.showTiming,
+          rate: fromEditor ? 1 : s.rate, endless: !fromEditor && s.endless, focus: s.focus, autoStart: s.autoStart, mirror: s.mirror, random: s.random, hidden: s.hidden, lives: s.lives, skin: s.skin, bgDim: s.bgDim, showTiming: s.showTiming,
           onEvent: (type, data) => {
             if (type === 'start' && song.marketId) market.stat(song.marketId, 'play');
             if (type === 'failed') { setInfo(data); setPhase('failed'); }
@@ -201,7 +201,7 @@ function Results({ song, info, onRestart, onExit, fromEditor }) {
       <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         {r.fullCombo && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#7df9ff,#c77dff)', color: '#1b1440' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.2, type: 'spring' }}>💎 FULL COMBO</motion.div>}
         {info.newBest && <motion.div className="new-best" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.4, type: 'spring' }}>REKOR BARU!</motion.div>}
-        {info.prog && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#3ddc97,#3fe0ff)', color: '#05301f' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.6, type: 'spring' }}>+{info.prog.xp} XP{info.prog.daily ? ' · HARIAN x2' : ''}</motion.div>}
+        {info.prog && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#3ddc97,#3fe0ff)', color: '#05301f' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.6, type: 'spring' }}>+{info.prog.xp} XP{info.prog.daily ? ' · HARIAN x2' : ''}{info.prog.bonus ? ' · 🎁 bonus hari ini' : ''}</motion.div>}
         {info.prog?.levelUp > 0 && <motion.div className="new-best" style={{ background: 'linear-gradient(120deg,#ff4fa3,#8b5cff)', color: '#fff' }} initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 1.9 }}>⬆ LEVEL {info.prog.levelUp}!</motion.div>}
       </div>
       <div className="stat-grid" style={{ width: '100%', maxWidth: 340, margin: '18px 0', gridTemplateColumns: 'repeat(4,1fr)' }}>
@@ -214,6 +214,8 @@ function Results({ song, info, onRestart, onExit, fromEditor }) {
         <span><Zap size={14} color="#ffd23f" /> Combo {r.maxCombo}</span>
         <span>🎯 Akurasi {Math.round(r.accuracy * 100)}%</span>
       </div>
+      {r.laps > 1 && <p style={{ fontWeight: 900, color: '#ffd23f', margin: '-10px 0 12px' }}>♾️ Bertahan {r.laps - 1} lap!</p>}
+      {r.log?.length > 4 && <TimingGraph log={r.log} span={r.span} />}
       {(r.early > 0 || r.late > 0) && <p className="small muted" style={{ fontWeight: 800, marginTop: -12, marginBottom: 16 }}>⏪ Cepat {r.early} · Lambat {r.late} ⏩ {r.early > r.late * 2 && r.early > 5 ? '— coba atur latensi lebih kecil' : r.late > r.early * 2 && r.late > 5 ? '— coba atur latensi lebih besar' : ''}</p>}
       <div style={{ display: 'grid', gap: 10, width: '100%', maxWidth: 320 }}>
         <div className="row">
@@ -230,4 +232,31 @@ async function shareScore(song, r) {
   const text = `Aku dapet ${'⭐'.repeat(r.stars)}${'👑'.repeat(r.crowns)} ${r.score} poin${r.fullCombo ? ' FULL COMBO 💎' : ''} di "${song.title}" — Nada Tiles 🎹${song.marketId ? `\nhttps://nada-tiles.vercel.app/#lagu=${song.marketId}` : '\nhttps://nada-tiles.vercel.app'}`;
   try { await Share.share({ title: 'Skor Nada Tiles', text }); }
   catch { try { await navigator.clipboard.writeText(text); useApp.getState().showToast('Skor disalin 📋', 'success'); } catch { /* ignore */ } }
+}
+
+// Each dot is one tile: above the line = late, below = early. Red bars = misses.
+function TimingGraph({ log, span }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const [t0, t1] = span || [log[0].t, log[log.length - 1].t];
+    const x = (t) => 6 + (W - 12) * Math.max(0, Math.min(1, (t - t0) / Math.max(0.1, t1 - t0)));
+    const y = (dt) => H / 2 + Math.max(-1, Math.min(1, dt / 0.18)) * (H / 2 - 6);
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, H / 2 - (0.075 / 0.18) * (H / 2 - 6), W, (0.15 / 0.18) * (H / 2 - 6));
+    g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, H / 2, W, 1);
+    const col = { p: '#ffe66d', g: '#7df9ff', c: '#ffffff' };
+    for (const e of log) {
+      if (e.m) { g.fillStyle = 'rgba(255,59,92,.8)'; g.fillRect(x(e.t) - 1, 4, 2, H - 8); continue; }
+      g.fillStyle = col[e.j] || '#fff'; g.beginPath(); g.arc(x(e.t), y(e.dt), 2, 0, Math.PI * 2); g.fill();
+    }
+  }, [log]);
+  return (
+    <div style={{ width: '100%', maxWidth: 340, marginBottom: 14 }}>
+      <div className="row small muted" style={{ justifyContent: 'space-between', fontWeight: 800, marginBottom: 4 }}><span>⏩ lambat</span><span>Grafik ketukan</span><span>cepat ⏪</span></div>
+      <canvas ref={ref} className="tgraph" style={{ width: '100%', height: 70, borderRadius: 12, background: 'rgba(0,0,0,.25)', display: 'block' }} />
+    </div>
+  );
 }

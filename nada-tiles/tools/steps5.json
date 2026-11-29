@@ -1,0 +1,22 @@
+[
+  {"eval": "window.__nt.getState().updateSettings({onboarded:true, name:'Yoga', skin:'rainbow', autoStart:true, lives:1}); location.reload()"},
+  {"wait": 1500, "name": "home"},
+  {"eval": "const st=window.__nt.getState(); st.saveSong({...st.findSong('ex-elise'), id:'my-sak', source:'mine', title:'Sakura Test', theme:'sakura'}).then(()=>st.push({screen:'play', songId:'my-sak'}))"},
+  {"wait": 2600, "name": "autostart-countdown"},
+  {"eval": "const g=window.__game; const keys=['d','f','j','k']; const fired=new Set(); window.__bot=setInterval(()=>{const now=g.songTime(); if(g.state!=='playing')return; for(const n of g.notes){ if(n.t>now+0.05)break; if(!n.hit&&!n.missed&&!fired.has(n)&&n.t-now<0.012){fired.add(n); window.dispatchEvent(new KeyboardEvent('keydown',{key:keys[n.l]})); setTimeout(()=>window.dispatchEvent(new KeyboardEvent('keyup',{key:keys[n.l]})), n.d? n.d*1000+30:50);}}},4)"},
+  {"wait": 5000, "name": "sakura-rainbow"},
+  {"eval": "clearInterval(window.__bot); window.__game.finish()"},
+  {"wait": 2500, "name": "results-graph"},
+  {"eval": "window.__nt.getState().pop()"},
+  {"wait": 800},
+  {"eval": "const st=window.__nt.getState(); st.saveSong({...st.findSong('ex-neon'), id:'my-cy', source:'mine', title:'Cyber Test', theme:'cyber', audioUrl:'songs/neon-rush.ogg'}).then(()=>st.push({screen:'play', songId:'my-cy', autoplay:true}))"},
+  {"wait": 4000, "name": "cyber"},
+  {"eval": "window.__nt.getState().pop()"},
+  {"wait": 800},
+  {"eval": "window.__nt.getState().setTab('market')"},
+  {"wait": 3500, "name": "market"},
+  {"eval": "const s=window.__nt.getState(); s.openSheet({type:'market', meta: s.marketCache[0]})"},
+  {"wait": 2500},
+  {"eval": "document.querySelector('.sheet').scrollTop = 900"},
+  {"wait": 700, "name": "market-comments"}
+]

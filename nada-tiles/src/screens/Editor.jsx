@@ -7,10 +7,10 @@ import {
 import { useApp, loadSongAudio } from '../store.js';
 import { Btn, Seg, Switch, Sheet, fmtTime } from '../components/ui.jsx';
 import { THEMES, THEME_IDS, coverGradient } from '../core/themes.js';
-import { autoTile, DIFFICULTIES, rateDifficulty, estimateTempo } from '../core/autotile.js';
+import { autoTile, DIFFICULTIES, PATTERNS, rateDifficulty, estimateTempo } from '../core/autotile.js';
 import { getFeatures } from './Studio.jsx';
 import { playChord, playPiano, playTick, playHit } from '../core/piano.js';
-import { Gauge as GaugeIcon, Timer as MetroIcon, AlignVerticalJustifyCenter, FlipHorizontal2 } from 'lucide-react';
+import { Copy, Gauge as GaugeIcon, Timer as MetroIcon, AlignVerticalJustifyCenter, FlipHorizontal2 } from 'lucide-react';
 import { midiToName } from '../core/music.js';
 import { audio } from '../lib/audio.js';
 import { haptics } from '../lib/haptics.js';
@@ -435,6 +435,13 @@ export default function Editor({ songId, record: startRecord = false }) {
         {toolBtn('undo', <Undo2 size={20} />, 'Undo', undo)}
         {toolBtn('redo', <Redo2 size={20} />, 'Redo', redo)}
         {S.buffer && toolBtn('auto', <Wand2 size={20} />, 'Auto Tile', () => { stop(); setSheet('auto'); })}
+        {toolBtn('repeat', <Copy size={20} />, 'Ulangi Bar', () => {
+          const bar = beat() * 4, t1 = snapT(S.time), t0 = t1 - bar;
+          const src = S.notes.filter(n => n.t >= t0 - 0.001 && n.t < t1 - 0.001);
+          if (!src.length) { app.showToast('Tidak ada tile di 1 bar sebelum playhead', 'error'); return; }
+          commit(() => { for (const n of src) if (!S.notes.some(m => m.l === n.l && Math.abs(m.t - (n.t + bar)) < 0.02)) S.notes.push({ ...n, t: +(n.t + bar).toFixed(3) }); });
+          S.time = t1 + bar; app.showToast(`${src.length} tile diulang ✓`, 'success');
+        })}
         {toolBtn('metro', <MetroIcon size={20} />, 'Metronom', () => { S.metro = !S.metro; S.lastBeat = -1; rerender(); }, S.metro)}
         {toolBtn('rate', <GaugeIcon size={20} />, S.rate === 1 ? 'Laju 1x' : `Laju ${S.rate}x`, () => { const was = S.playing; stop(); S.rate = S.rate === 1 ? 0.75 : S.rate === 0.75 ? 0.5 : 1; if (was) play(); rerender(); }, S.rate !== 1)}
         {toolBtn('test', <FlaskConical size={20} />, 'Tes Main', test)}
@@ -466,6 +473,7 @@ function AutoSheet({ S, onDone }) {
   const [diff, setDiff] = useState('normal');
   const [holds, setHolds] = useState(true);
   const [range, setRange] = useState('all');
+  const [style, setStyle] = useState('melody');
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState(0);
   const run = async () => {
@@ -475,7 +483,7 @@ function AutoSheet({ S, onDone }) {
       const len = S.buffer.duration;
       const r0 = range === 'all' ? 0.4 : S.time, r1 = range === 'next' ? Math.min(len - 0.5, S.time + 30) : len - 0.6;
       const keepBpm = range !== 'all';
-      const r = await autoTile(f, { difficulty: diff, holds, range: [r0, r1], seed: Math.floor(Math.random() * 1000), bpm: keepBpm ? S.song.bpm : undefined, offset: keepBpm ? S.song.offset : undefined });
+      const r = await autoTile(f, { difficulty: diff, holds, style, range: [r0, r1], seed: Math.floor(Math.random() * 1000), bpm: keepBpm ? S.song.bpm : undefined, offset: keepBpm ? S.song.offset : undefined });
       const kept = S.notes.filter(n => n.t < r0 - 0.01 || n.t > r1 + 0.01);
       audio.play('upload'); haptics.success();
       onDone([...kept, ...r.notes].sort((a, b) => a.t - b.t), range === 'all' ? { bpm: r.bpm, offset: r.offset } : null);
@@ -486,6 +494,7 @@ function AutoSheet({ S, onDone }) {
       <h2><Wand2 size={20} /> Auto Tiling</h2>
       <p className="muted small" style={{ fontWeight: 700 }}>Menganalisis beat, melodi, dan nada panjang dari audio, lalu menyusun tile yang enak dimainkan.</p>
       <div className="field"><label>Kesulitan</label><Seg value={diff} onChange={setDiff} options={DIFFICULTIES.map(d => ({ value: d.id, label: d.name }))} /></div>
+      <div className="field"><label>Gaya pola</label><Seg value={style} onChange={setStyle} options={PATTERNS.map(p => ({ value: p.id, label: p.name }))} /></div>
       <div className="field"><label>Bagian</label><Seg value={range} onChange={setRange} options={[{ value: 'all', label: 'Seluruh lagu' }, { value: 'from', label: 'Dari playhead' }, { value: 'next', label: '30 dtk ke depan' }]} /></div>
       <div className="set-row" style={{ borderBottom: 0 }}><div className="t"><b>Tile tahan</b><span>Buat tile panjang di nada berkelanjutan</span></div><Switch on={holds} onChange={setHolds} /></div>
       {busy && <div className="progress" style={{ margin: '6px 0 14px' }}><i style={{ width: `${Math.round(Math.max(0.1, prog) * 100)}%` }} /></div>}

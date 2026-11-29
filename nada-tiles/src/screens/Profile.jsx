@@ -5,6 +5,7 @@ import { useApp } from '../store.js';
 import { getProfile, levelInfo, ACHIEVEMENTS } from '../core/progress.js';
 import { Seg, Cover, StarsRow } from '../components/ui.jsx';
 
+const AVATARS = ['😎', '🙂', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦄', '👾', '🤖', '👻', '🎃', '🌟', '🔥', '🎹', '🎧', '🍓'];
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'baru saja' : m < 60 ? `${m} mnt lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`; };
 
 export default function ProfileSheet() {
@@ -25,10 +26,13 @@ export default function ProfileSheet() {
       <div className="row" style={{ gap: 14 }}>
         <motion.div className="lv-badge" style={{ width: 72, height: 72, fontSize: 32, borderRadius: 22 }} initial={{ rotate: -12, scale: .6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring' }}><small>LEVEL</small>{lv.level}</motion.div>
         <div className="grow">
-          <h2>{app.settings.name || 'Pemain'}</h2>
+          <h2>{app.settings.avatar || '😎'} {app.settings.name || 'Pemain'}</h2>
           <div className="small muted" style={{ fontWeight: 800 }}>{p.xp} XP total · {lv.need - lv.into} XP lagi ke level {lv.level + 1}</div>
           <div className="progress" style={{ marginTop: 8 }}><i style={{ width: `${Math.round(lv.pct * 100)}%` }} /></div>
         </div>
+      </div>
+      <div className="field" style={{ marginBottom: 0 }}><label>Avatar (tampil di komentar)</label>
+        <div className="emoji-row">{AVATARS.map(a => <button key={a} className={(app.settings.avatar || '😎') === a ? 'on' : ''} onClick={() => app.updateSettings({ avatar: a })}>{a}</button>)}</div>
       </div>
       <div className="row card" style={{ margin: '14px 0', padding: 12, gap: 12 }}>
         <Flame size={30} color="#ff9f1c" fill={p.streak.count ? '#ff9f1c' : 'none'} />

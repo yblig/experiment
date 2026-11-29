@@ -90,6 +90,16 @@ export const market = {
     return req('/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, device: deviceId(), name, score: r.score, stars: r.stars, crowns: r.crowns, acc: r.accuracy }) }).catch(() => {});
   },
   report(id) { return this.stat(id, 'report'); },
+  async comments(id) { return req(`/comment?id=${id}&t=${Math.floor(Date.now() / 5000)}`); },
+  async postComment(id, name, avatar, text) {
+    return req('/comment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, device: deviceId(), name, avatar, text }) });
+  },
+  // First audio chunk is enough to preview an MP3 song before downloading it all.
+  async previewBuffer(meta) {
+    if (!meta.audioUrls?.length) return null;
+    return await this.fetchBlob(meta.audioUrls[0]);
+  },
+  async chart(meta) { return JSON.parse(new TextDecoder().decode(await this.fetchBlob(meta.chartUrl))); },
 
   stat(id, type) {
     return req('/stat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, type, device: deviceId() }) }).catch(() => {});

@@ -7,7 +7,9 @@ export const THEMES = {
   ocean:  { name: 'Samudra',  bg: ['#0a9396', '#005f73', '#001d3d'], accent: '#94fbff', glow: '#7df9ff', scene: 'waves' },
   galaxy: { name: 'Galaksi',  bg: ['#5a189a', '#240046', '#06011a'], accent: '#ffd166', glow: '#b8a1ff', scene: 'stars' },
   candy:  { name: 'Permen',   bg: ['#ffafcc', '#ff70a6', '#9d4edd'], accent: '#fff3b0', glow: '#ffd6ff', scene: 'bubbles' },
-  forest: { name: 'Hutan',    bg: ['#b7e4c7', '#2d6a4f', '#081c15'], accent: '#e9ff70', glow: '#95d5b2', scene: 'mountains' }
+  forest: { name: 'Hutan',    bg: ['#b7e4c7', '#2d6a4f', '#081c15'], accent: '#e9ff70', glow: '#95d5b2', scene: 'mountains' },
+  sakura: { name: 'Sakura',   bg: ['#ffe5ec', '#ffb3c6', '#c9184a'], accent: '#ffffff', glow: '#ffc8dd', scene: 'petals' },
+  cyber:  { name: 'Cyber',    bg: ['#0f3d3e', '#071a1b', '#000000'], accent: '#39ff14', glow: '#00f5d4', scene: 'grid' }
 };
 export const THEME_IDS = Object.keys(THEMES);
 export const JOURNEY = {
@@ -16,7 +18,9 @@ export const JOURNEY = {
   ocean: ['ocean', 'forest', 'galaxy', 'neon'],
   galaxy: ['galaxy', 'neon', 'sunset', 'candy'],
   candy: ['candy', 'sunset', 'neon', 'galaxy'],
-  forest: ['forest', 'ocean', 'sunset', 'neon']
+  forest: ['forest', 'ocean', 'sunset', 'neon'],
+  sakura: ['sakura', 'candy', 'sunset', 'galaxy'],
+  cyber: ['cyber', 'neon', 'galaxy', 'ocean']
 };
 export function coverGradient(id) {
   const t = THEMES[id] || THEMES.neon;

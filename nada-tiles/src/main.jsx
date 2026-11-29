@@ -31,7 +31,11 @@ async function boot() {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     if (native.isNative) { await StatusBar.setStyle({ style: Style.Dark }); await StatusBar.setBackgroundColor?.({ color: '#0b0920' }); }
   } catch { /* web */ }
-  createRoot(document.getElementById('app')).render(<App />);
+  // Web: offline support + installable app (not inside the Android APK).
+  if (!native.isNative && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; });
+  const root = document.getElementById('app'); root.innerHTML = '';
+  createRoot(root).render(<App />);
   setTimeout(() => native.hideSplash(), 150);
 }
 boot();

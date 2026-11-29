@@ -71,6 +71,10 @@ export function recordPlay(song, r, { daily = false } = {}) {
   if (r.rate && r.rate < 1) xp = Math.round(xp * 0.5);
   const isDaily = daily && r.completed && r.stars >= 1 && p.dailyDone !== today();
   if (isDaily) { xp *= 2; p.dailyDone = today(); unlock(p, 'daily', got); }
+  // first play of the day: login bonus
+  let bonus = 0;
+  if (p.lastBonus !== today()) { bonus = 25; p.lastBonus = today(); }
+  xp += bonus;
   p.xp += Math.max(1, xp);
   touchStreak(p);
   if (r.completed) p.completes++;
@@ -89,7 +93,7 @@ export function recordPlay(song, r, { daily = false } = {}) {
   if (r.maxCombo >= 30) unlock(p, 'fever', got);
   save(p);
   const after = levelInfo(p.xp).level;
-  return { xp: Math.max(1, xp), daily: isDaily, levelUp: after > before ? after : 0, achievements: got };
+  return { xp: Math.max(1, xp), bonus, daily: isDaily, levelUp: after > before ? after : 0, achievements: got };
 }
 
 export function bump(kind) {

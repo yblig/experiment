@@ -8,7 +8,7 @@ import { useApp, newId } from '../store.js';
 import { Btn, Seg, Switch } from '../components/ui.jsx';
 import { SongRow } from './Home.jsx';
 import { THEMES, THEME_IDS, coverGradient } from '../core/themes.js';
-import { analyze, autoTile, toMono, DIFFICULTIES, rateDifficulty } from '../core/autotile.js';
+import { analyze, autoTile, toMono, DIFFICULTIES, PATTERNS, rateDifficulty } from '../core/autotile.js';
 import { audio } from '../lib/audio.js';
 import { haptics } from '../lib/haptics.js';
 
@@ -75,6 +75,7 @@ export function CreateSheet({ mode }) {
   const [theme, setTheme] = useState(THEME_IDS[Math.floor(Math.random() * THEME_IDS.length)]);
   const [diff, setDiff] = useState('normal');
   const [holds, setHolds] = useState(true);
+  const [style, setStyle] = useState('melody');
   const [bpm, setBpm] = useState(100);
   const [step, setStep] = useState('form'); // form | decoding | analyzing
   const [prog, setProg] = useState(0);
@@ -148,7 +149,7 @@ export function CreateSheet({ mode }) {
       if (needsAudio) {
         setStep('analyzing'); setProg(0);
         const f = await getFeatures(id, buffer, (p) => setProg(p));
-        const r = await autoTile(f, { difficulty: diff, holds });
+        const r = await autoTile(f, { difficulty: diff, holds, style });
         setProg(1);
         song.bpm = r.bpm; song.offset = r.offset;
         if (auto) { song.notes = r.notes; song.difficulty = rateDifficulty(r.notes, r.duration); }
@@ -221,6 +222,9 @@ export function CreateSheet({ mode }) {
         <>
           <div className="field"><label>Kesulitan Auto Tiling</label>
             <Seg value={diff} onChange={setDiff} options={DIFFICULTIES.map(d => ({ value: d.id, label: d.name }))} />
+          </div>
+          <div className="field"><label>Gaya pola tile</label>
+            <Seg value={style} onChange={setStyle} options={PATTERNS.map(p => ({ value: p.id, label: p.name }))} />
           </div>
           <div className="set-row" style={{ borderBottom: 0, padding: '2px 4px 10px' }}>
             <div className="t"><b>Tile tahan (hold)</b><span>Tile panjang di nada yang berkelanjutan</span></div>

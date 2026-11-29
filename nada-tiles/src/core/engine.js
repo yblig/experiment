@@ -18,7 +18,9 @@ export const SKINS = {
   neon:    { name: 'Neon',   body: ['#3b0d6b', '#1a0638', '#0a0220'], edge: '#3fe0ff', glowEdge: true },
   candy:   { name: 'Permen', body: ['#ff9ed2', '#c86bff', '#7b2ff7'], edge: 'rgba(255,255,255,0.7)' },
   glass:   { name: 'Kaca',   body: ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0.28)', 'rgba(255,255,255,0.18)'], edge: 'rgba(255,255,255,0.9)' },
-  gold:    { name: 'Emas',   body: ['#ffe9a0', '#d4a017', '#7a5200'], edge: '#fff4c2' }
+  gold:    { name: 'Emas',   body: ['#ffe9a0', '#d4a017', '#7a5200'], edge: '#fff4c2' },
+  rainbow: { name: 'Pelangi', body: ['#ff6b9a', '#b5179e', '#3a0ca3'], edge: 'rgba(255,255,255,0.6)',
+    lanes: [['#ff8fab', '#e5383b', '#660708'], ['#ffd166', '#f77f00', '#6a3500'], ['#80ffdb', '#06d6a0', '#03543f'], ['#a0c4ff', '#4361ee', '#10002b']] }
 };
 const FEVER_AT = 30;
 
@@ -31,7 +33,9 @@ export class Game {
     this.ctx2d = canvas.getContext('2d');
     this.song = song;
     this.buffer = buffer;
-    this.opts = { speed: 1, noFail: false, latency: 0, hitSound: false, hitSoundType: 'tick', autoplay: false, startAt: 0, revives: 1, rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', bgDim: 0, showTiming: true, ...opts };
+    this.opts = { speed: 1, noFail: false, latency: 0, hitSound: false, hitSoundType: 'tick', autoplay: false, startAt: 0, revives: 1, rate: 1, mirror: false, random: false, hidden: false, lives: 1, skin: 'classic', bgDim: 0, showTiming: true, endless: false, focus: false, autoStart: false, ...opts };
+    this.lap = 1; this.log = [];
+    this.keyHint = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
     this.rate = this.opts.rate || 1;
     this.skin = SKINS[this.opts.skin] || SKINS.classic;
     this.emit = opts.onEvent || (() => {});
@@ -116,6 +120,15 @@ export class Game {
     this.startNote = next || null;
     this.songTimeFrozen = next ? next.t : fromTime;
     this.state = next ? 'ready' : 'done';
+    if (next && this.opts.autoStart && !this.opts.autoplay) this.startCountdown(next.t - 1.6);
+  }
+
+  startCountdown(at) {
+    this.songTimeFrozen = at;
+    this.state = 'countdown';
+    this.countStart = performance.now();
+    this.lastCount = -1;
+    audio.play('count');
   }
 
   startAudio(at) {
@@ -159,7 +172,7 @@ export class Game {
     const at = this.songTimeFrozen;
     this.state = 'playing';
     this.startAudio(at);
-    this.emit('start');
+    if (!this.started) { this.started = true; this.emit('start'); }
   }
 
   pause() {
@@ -274,6 +287,7 @@ export class Game {
     const judge = adt <= WIN_PERFECT ? 'perfect' : adt <= WIN_GREAT ? 'great' : 'cool';
     n.hit = true; n.judge = judge; n.hitAt = this.state === 'playing' ? this.songTime() : n.t;
     this.counts[judge]++;
+    if (this.log.length < 3000) this.log.push({ t: n.t, dt: +dt.toFixed(3), j: judge[0] });
     this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
     if (!this.fever && this.combo >= FEVER_AT) {
       this.fever = true; this.feverT = performance.now();
@@ -317,6 +331,7 @@ export class Game {
   loseLife(lane, y) {
     // With extra lives a mistake costs a heart instead of the run.
     if (this.livesLeft > 1) {
+      this.log.push({ t: this.songTime(), m: 1 });
       this.livesLeft--; this.combo = 0; this.fever = false; this.counts.miss++;
       this.wrongFlash.push({ lane, y, t: performance.now() });
       this.shake = 0.5; this.heartAnim = performance.now();
@@ -351,6 +366,7 @@ export class Game {
 
   fail(now, note) {
     this.counts.miss++;
+    this.log.push({ t: now, m: 1 });
     this.failTime = now; this.failNote = note;
     this.songTimeFrozen = now;
     this.state = 'failing';
@@ -385,6 +401,7 @@ export class Game {
         this.state = 'playing';
         audio.play('go');
         this.startAudio(this.songTimeFrozen);
+        if (!this.started) { this.started = true; this.emit('start'); }
       }
     }
     if (this.state === 'playing') {
@@ -471,7 +488,21 @@ export class Game {
     return clamp((now - this.first) / span, 0, 1);
   }
 
+  nextLap() {
+    // Endless: same song again, 12% faster each lap. Score and combo carry on.
+    this.lap++;
+    this.opts.speed *= 1.12;
+    this.resize();
+    for (const n of this.notes) if (!n.skip) Object.assign(n, { hit: false, missed: false, judge: null, holdP: 0, holding: false, holdDone: false });
+    this.particles = []; this.wrongFlash = [];
+    this.stopAudio(0.4);
+    this.popups.push({ text: `LAP ${this.lap} · LEBIH CEPAT!`, x: this.W / 2, y: this.H * 0.42, t: performance.now(), big: true });
+    audio.play('crown'); haptics.success();
+    this.startCountdown(this.first - 1.6);
+  }
+
   finish() {
+    if (this.opts.endless && this.state === 'playing' && !this.opts.autoplay) { this.nextLap(); return; }
     if (this.state === 'done') return;
     this.state = 'done';
     this.stopAudio(0.9);
@@ -486,8 +517,8 @@ export class Game {
     const accuracy = total ? (this.counts.perfect * 1 + this.counts.great * 0.75 + this.counts.cool * 0.45) / total : 0;
     let crowns = 0;
     if (completed) crowns = accuracy >= 0.97 && this.counts.miss === 0 ? 3 : accuracy >= 0.9 ? 2 : accuracy >= 0.8 ? 1 : 0;
-    const fullCombo = completed && this.counts.miss === 0 && total > 0;
-    return { score: this.score, ...this.counts, hit, total, maxCombo: this.maxCombo, accuracy, stars: this.starsEarned, crowns, completed, fullCombo, early: this.early || 0, late: this.late || 0, rate: this.rate, played: Math.max(0, this.songTime() - this.first) };
+    const fullCombo = completed && this.counts.miss === 0 && total > 0 && hit >= total;
+    return { score: this.score, ...this.counts, hit, total, maxCombo: this.maxCombo, accuracy, stars: this.starsEarned, crowns, completed, fullCombo, early: this.early || 0, late: this.late || 0, rate: this.rate, played: Math.max(0, this.songTime() - this.first), laps: this.lap, log: this.log, span: [this.first, this.lastEnd] };
   }
 
   // ---------- render ----------
@@ -659,6 +690,18 @@ export class Game {
     } else if (scene === 'bubbles') {
       g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2;
       for (let i = 0; i < 6; i++) { const r = 30 + i * 18 + pulse * 10; g.beginPath(); g.arc(W * ((i * 0.23) % 1), H * (0.2 + (i * 0.13) % 0.6), r, 0, Math.PI * 2); g.stroke(); }
+    } else if (scene === 'petals') {
+      for (const b of this.bokeh) {
+        const x = b.x * W + Math.sin(T * 0.8 + b.r) * 20, y = ((b.y + T * 0.04 * (0.5 + b.s * 10)) % 1.1) * H;
+        g.save(); g.translate(x, y); g.rotate(T + b.r); g.fillStyle = `rgba(255,255,255,${0.35 + b.a})`;
+        g.beginPath(); g.ellipse(0, 0, b.r * 0.35 + 3, b.r * 0.2 + 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    } else if (scene === 'grid') {
+      g.strokeStyle = `rgba(57,255,20,${0.25 + pulse * 0.2})`; g.lineWidth = 1.5;
+      const hz = H * 0.6;
+      for (let i = -10; i <= 10; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * 0.04, hz); g.lineTo(W / 2 + i * W * 0.3, H); g.stroke(); }
+      const off = (T * 0.6) % 1;
+      for (let k = 0; k < 10; k++) { const z = Math.pow((k + off) / 10, 2); const y = hz + (H - hz) * z; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     } else if (scene === 'stars') {
       g.fillStyle = 'rgba(255,255,255,0.08)';
       g.beginPath(); g.ellipse(W / 2, H * 0.34, W * 0.55, W * 0.12, -0.3, 0, Math.PI * 2); g.fill();
@@ -705,7 +748,7 @@ export class Game {
       const blink = Math.floor((performance.now() - this.failAnimStart) / 160) % 2 === 0;
       body.addColorStop(0, blink ? '#ff3b5c' : '#3a0b16'); body.addColorStop(1, blink ? '#b3002d' : '#1a0509');
     } else {
-      const sk = this.skin.body; body.addColorStop(0, sk[0]); body.addColorStop(0.18, sk[1]); body.addColorStop(1, sk[2]);
+      const sk = this.skin.lanes ? this.skin.lanes[n.l] : this.skin.body; body.addColorStop(0, sk[0]); body.addColorStop(0.18, sk[1]); body.addColorStop(1, sk[2]);
     }
     g.fillStyle = body;
     this.roundRect(g, x, yt, w, h, 8); g.fill();
@@ -766,13 +809,15 @@ export class Game {
     }
     if (this.fever) this.text(g, 'FEVER x2', 30 + 34, top + 38, 13, '#ff9ed2', 'center', true);
     if (this.rate !== 1) this.text(g, `LATIHAN ${this.rate}x`, W / 2, top + 30, 11, '#a6ffcf', 'center', true);
+    if (this.opts.endless) this.text(g, `LAP ${this.lap}`, W - 40, top + 62, 13, '#ffd23f', 'center', true);
+    if (this.keyHint && this.state === 'ready') ['D', 'F', 'J', 'K'].forEach((k, i) => this.text(g, k, this.x0 + (i + 0.5) * this.laneW, this.H - 34, 18, 'rgba(255,255,255,0.75)', 'center', true));
     // score
     const sc = this.judgeAnim ? 1 + Math.max(0, 1 - (performance.now() - this.judgeAnim.t) / 180) * 0.12 : 1;
     g.save(); g.translate(W / 2, top + 64); g.scale(sc, sc);
     this.text(g, String(this.score), 0, 0, 46, '#fff', 'center', true);
     g.restore();
     // judgement
-    if (this.judgeAnim) {
+    if (this.judgeAnim && !this.opts.focus) {
       const el = (performance.now() - this.judgeAnim.t) / 1000;
       if (el < 0.9) {
         const a = el < 0.6 ? 1 : 1 - (el - 0.6) / 0.3;
@@ -786,7 +831,7 @@ export class Game {
     }
     for (const p of this.popups) {
       const el = (performance.now() - p.t) / 1000;
-      if (el > 1) continue;
+      if (el > 1 || (this.opts.focus && !p.big)) continue;
       g.save(); g.globalAlpha = 1 - el; g.translate(p.x, p.y - el * 60);
       const s = p.big ? 1 + easeOut(Math.min(1, el * 4)) * 0.5 : 1; g.scale(s, s);
       if (p.star) this.star(g, 0, 0, 40, '#ffd23f', true);

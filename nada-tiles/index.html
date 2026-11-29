@@ -4,19 +4,76 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0920" />
+  <title>Nada Tiles — Game Piano Tiles &amp; Bikin Lagu Tiles Sendiri</title>
+  <meta name="description" content="Nada Tiles: game piano tiles gratis di browser & Android. Upload MP3, Auto Tiling menyusun not otomatis, edit chart sendiri, lalu bagikan lagumu di Market untuk dimainkan semua orang." />
+  <meta name="keywords" content="piano tiles, magic tiles, game piano, game ritme, bikin lagu tiles, auto tiling, rhythm game indonesia, nada tiles" />
+  <meta name="author" content="Gilby" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://nada-tiles.vercel.app/" />
   <link rel="icon" href="./icon.png" />
-  <link rel="apple-touch-icon" href="./icon.png" />
-  <meta name="description" content="Main piano tiles, bikin lagu sendiri dari MP3 dengan Auto Tiling, dan bagikan di Market." />
-  <title>Nada Tiles — Main &amp; Bikin Lagu Tiles</title>
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nada Tiles" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Nada Tiles" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:url" content="https://nada-tiles.vercel.app/" />
+  <meta property="og:title" content="Nada Tiles — Main & Bikin Lagu Tiles Sendiri" />
+  <meta property="og:description" content="Game piano tiles gratis. Upload MP3, Auto Tiling menyusun not otomatis, dan bagikan karyamu di Market." />
+  <meta property="og:image" content="https://nada-tiles.vercel.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Nada Tiles — Main & Bikin Lagu Tiles Sendiri" />
+  <meta name="twitter:description" content="Game piano tiles gratis dengan Auto Tiling dari MP3 dan Market lagu publik." />
+  <meta name="twitter:image" content="https://nada-tiles.vercel.app/og.png" />
+  <!-- Google Search Console: paste the verification meta tag here -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Nada Tiles",
+    "url": "https://nada-tiles.vercel.app/",
+    "image": "https://nada-tiles.vercel.app/og.png",
+    "description": "Game piano tiles: main lagu, bikin chart sendiri dari MP3 dengan Auto Tiling, dan bagikan di Market publik.",
+    "inLanguage": "id",
+    "genre": ["Rhythm game", "Music game"],
+    "gamePlatform": ["Web browser", "Android"],
+    "applicationCategory": "Game",
+    "operatingSystem": "Android, iOS, Windows, macOS",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
+    "author": { "@type": "Person", "name": "Gilby", "url": "https://gilby-dev.vercel.app/" }
+  }
+  </script>
   <style>
     html, body { margin: 0; height: 100%; background: #0b0920; overflow: hidden;
       overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none;
       -webkit-tap-highlight-color: transparent; }
     #app { position: fixed; inset: 0; }
+    .seo { color: #f4f1ff; font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 48px 24px; line-height: 1.6; }
+    .seo h1 { font-size: 34px; margin: 0 0 8px; } .seo a { color: #3fe0ff; }
   </style>
 </head>
 <body>
-  <div id="app"></div>
+  <!-- Static content for search engines and slow connections; replaced when the app starts. -->
+  <div id="app">
+    <main class="seo">
+      <h1>Nada Tiles</h1>
+      <p><strong>Game piano tiles gratis</strong> yang bisa dimainkan langsung di browser (HP, iPad, laptop) dan di Android.</p>
+      <h2>Fitur</h2>
+      <ul>
+        <li>Main lagu piano klasik dan musik original: ketuk tile hitam, tahan tile panjang, kejar 3 bintang dan mahkota.</li>
+        <li><strong>Auto Tiling</strong>: upload MP3 milikmu, not tersusun otomatis mengikuti beat dan melodi.</li>
+        <li>Editor chart: atur not sendiri, rekam ketukan, metronom, snap grid.</li>
+        <li><strong>Market</strong> publik: publish lagumu, main dan unduh karya orang lain, papan skor dunia, komentar.</li>
+        <li>Mode Latihan, Cermin, Acak, Gelap, Tanpa Akhir, nyawa, FEVER, skin tile, level &amp; pencapaian.</li>
+      </ul>
+      <p>Dibuat oleh <a href="https://gilby-dev.vercel.app/">Gilby</a>.</p>
+    </main>
+  </div>
   <script type="module" src="./src/main.jsx"></script>
 </body>
 </html>

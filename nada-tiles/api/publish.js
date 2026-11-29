@@ -5,7 +5,8 @@ import { put } from '@vercel/blob';
 import { json, err, options, idFromKey, owns, clean, listAll } from './_lib.js';
 
 export const OPTIONS = options;
-const THEMES = ['sunset', 'neon', 'ocean', 'galaxy', 'candy', 'forest'];
+const THEMES = ['sunset', 'neon', 'ocean', 'galaxy', 'candy', 'forest', 'sakura', 'cyber'];
+const GENRES = ['pop', 'dangdut', 'rock', 'edm', 'klasik', 'anime', 'game', 'lainnya'];
 
 export async function POST(request) {
   let body;
@@ -52,6 +53,8 @@ export async function POST(request) {
       description: clean(m.description, 300),
       theme: THEMES.includes(m.theme) ? m.theme : 'neon',
       mode: m.mode === 'piano' ? 'piano' : 'audio',
+      genre: GENRES.includes(m.genre) ? m.genre : 'lainnya',
+      emoji: clean(m.emoji, 8),
       difficulty: Math.max(1, Math.min(5, m.difficulty | 0 || 2)),
       duration: Math.max(0, Math.min(3600, +m.duration || 0)),
       noteCount: Math.max(0, m.noteCount | 0),

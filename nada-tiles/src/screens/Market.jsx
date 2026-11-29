@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search, Heart, Play, Download, RefreshCw, Globe2, WifiOff, Share2, Check, UploadCloud, Trash2, Music2, Piano, Shuffle, Flag, X } from 'lucide-react';
 import Leaderboard from '../components/Leaderboard.jsx';
+import Comments from '../components/Comments.jsx';
+import { playPiano } from '../core/piano.js';
+import { MessageCircle, Headphones, Square, Flame } from 'lucide-react';
 import { bump } from '../core/progress.js';
 import { Share } from '@capacitor/share';
 import { useApp, newId, rawSongAudio } from '../store.js';
@@ -16,7 +19,8 @@ export async function shareSong(m) {
   catch { try { await navigator.clipboard.writeText(url); useApp.getState().showToast('Link disalin 📋', 'success'); } catch { /* ignore */ } }
 }
 
-const SORTS = [{ value: 'new', label: 'Terbaru' }, { value: 'hot', label: 'Populer' }, { value: 'likes', label: 'Disukai' }];
+const SORTS = [{ value: 'new', label: 'Terbaru' }, { value: 'trend', label: '🔥 Tren' }, { value: 'hot', label: 'Populer' }, { value: 'likes', label: 'Disukai' }, { value: 'diff', label: 'Sulit' }];
+export const GENRES = [{ id: 'pop', name: 'Pop' }, { id: 'dangdut', name: 'Dangdut' }, { id: 'rock', name: 'Rock' }, { id: 'edm', name: 'EDM' }, { id: 'klasik', name: 'Klasik' }, { id: 'anime', name: 'Anime' }, { id: 'game', name: 'Game' }, { id: 'lainnya', name: 'Lainnya' }];
 
 export default function Market() {
   const app = useApp();
@@ -24,6 +28,7 @@ export default function Market() {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('new');
+  const [genre, setGenre] = useState('all');
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
@@ -36,11 +41,13 @@ export default function Market() {
   useEffect(() => { const h = () => load(); window.addEventListener('market-refresh', h); return () => window.removeEventListener('market-refresh', h); }, []);
 
   const list = useMemo(() => {
-    let l = (songs || []).filter(s => !q || `${s.title} ${s.artist} ${s.creator}`.toLowerCase().includes(q.toLowerCase()));
+    let l = (songs || []).filter(s => (genre === 'all' || (s.genre || 'lainnya') === genre) && (!q || `${s.title} ${s.artist} ${s.creator}`.toLowerCase().includes(q.toLowerCase())));
+    if (sort === 'trend') l = [...l].sort((a, b) => (b.week || 0) * 3 + b.likes - ((a.week || 0) * 3 + a.likes));
+    if (sort === 'diff') l = [...l].sort((a, b) => b.difficulty - a.difficulty);
     if (sort === 'hot') l = [...l].sort((a, b) => (b.plays + b.downloads * 2 + b.likes * 3) - (a.plays + a.downloads * 2 + a.likes * 3));
     if (sort === 'likes') l = [...l].sort((a, b) => b.likes - a.likes);
     return l;
-  }, [songs, q, sort]);
+  }, [songs, q, sort, genre]);
 
   return (
     <div className="screen">
@@ -55,7 +62,11 @@ export default function Market() {
           <Shuffle size={18} /> Lagu acak buatku
         </Btn>
       )}
-      <div style={{ marginBottom: 14 }}><Seg value={sort} onChange={setSort} options={SORTS} /></div>
+      <div className="chips" style={{ marginBottom: 8 }}>{SORTS.map(o => <button key={o.value} className={`chip ${sort === o.value ? 'on' : ''}`} onClick={() => setSort(o.value)}>{o.label}</button>)}</div>
+      <div className="chips" style={{ marginBottom: 14 }}>
+        <button className={`chip ${genre === 'all' ? 'on' : ''}`} style={{ padding: '6px 12px', fontSize: 12.5 }} onClick={() => setGenre('all')}>Semua genre</button>
+        {GENRES.map(g => <button key={g.id} className={`chip ${genre === g.id ? 'on' : ''}`} style={{ padding: '6px 12px', fontSize: 12.5 }} onClick={() => setGenre(g.id)}>{g.name}</button>)}
+      </div>
       {err && !songs && (
         <div className="empty"><WifiOff size={34} /><h3>Market tidak bisa dibuka</h3><p className="small">{err}</p><Btn kind="ghost" onClick={load} style={{ marginTop: 8 }}><RefreshCw size={16} /> Coba lagi</Btn></div>
       )}
@@ -77,7 +88,7 @@ function MarketCard({ m, i, onClick, onCreator }) {
     <motion.button className="market-card" onClick={onClick} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.05 }}>
       <div style={{ position: 'relative' }}>
         <Cover song={m} />
-        <span className="feat-tag" style={{ left: 12, top: 12 }}>{m.mode === 'piano' ? <><Piano size={11} /> Piano</> : <><Music2 size={11} /> Musik</>} · {fmtTime(m.duration)}</span>
+        <span className="feat-tag" style={{ left: 12, top: 12 }}>{m.mode === 'piano' ? <><Piano size={11} /> Piano</> : <><Music2 size={11} /> Musik</>} · {fmtTime(m.duration)}{m.genre && m.genre !== 'lainnya' ? ` · ${GENRES.find(g => g.id === m.genre)?.name}` : ''}</span>
         <span className="feat-play" style={{ width: 46, height: 46, right: 12, bottom: -20 }}><Play size={20} fill="#1b1440" /></span>
       </div>
       <div className="body">
@@ -87,6 +98,8 @@ function MarketCard({ m, i, onClick, onCreator }) {
           <span><Heart size={13} fill={liked ? '#ff4fa3' : 'none'} color={liked ? '#ff4fa3' : 'currentColor'} /> {fmtNum(likes)}</span>
           <span><Play size={13} /> {fmtNum(m.plays)}</span>
           <span><Download size={13} /> {fmtNum(m.downloads)}</span>
+          {m.comments > 0 && <span><MessageCircle size={13} /> {m.comments}</span>}
+          {m.week > 0 && <span style={{ color: '#ff9f1c' }}><Flame size={13} /> {m.week}</span>}
           <span style={{ marginLeft: 'auto' }}><Diff n={m.difficulty} /></span>
         </div>
       </div>
@@ -101,6 +114,7 @@ export function MarketSheet({ meta: m }) {
   const existing = app.userSongs.find(s => s.marketId === m.id);
 
   const get = async (andPlay) => {
+    stopPv();
     if (existing) { app.closeSheet(); if (andPlay) app.push({ screen: 'play', songId: existing.id }); return existing; }
     setProg(0);
     try {
@@ -121,6 +135,33 @@ export function MarketSheet({ meta: m }) {
     } catch (e) { setProg(-1); app.showToast('Gagal mengunduh: ' + e.message, 'error'); }
   };
   const [reported, setReported] = useState(0);
+  const [pv, setPv] = useState(0); // 0 idle, 1 loading, 2 playing
+  const pvRef = React.useRef(null);
+  React.useEffect(() => () => stopPv(), []);
+  const stopPv = () => { const r = pvRef.current; pvRef.current = null; try { r?.src?.stop(); } catch { /* ignore */ } r?.tm && clearTimeout(r.tm); setPv(0); };
+  const preview = async () => {
+    if (pv) { stopPv(); audio.playMusic('music_menu'); return; }
+    setPv(1); audio.stopMusic(0.3);
+    try {
+      const ctx = audio.ctx, t0 = ctx.currentTime + 0.1, me = {};
+      pvRef.current = me;
+      if (m.mode === 'audio') {
+        const buf = await ctx.decodeAudioData(await market.previewBuffer(m));
+        if (pvRef.current !== me) return;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.5); g.gain.setValueAtTime(1, t0 + 9.3); g.gain.linearRampToValueAtTime(0, t0 + 10);
+        src.connect(g).connect(audio.musicBus); src.start(t0, Math.min(buf.duration * 0.3, Math.max(0, buf.duration - 11))); src.stop(t0 + 10); me.src = src;
+      } else {
+        const ch = await market.chart(m);
+        if (pvRef.current !== me) return;
+        const st = ch.notes[0]?.t || 0;
+        for (const n of ch.notes) if (n.t - st < 10 && n.p != null) (Array.isArray(n.p) ? n.p : [n.p]).forEach(p => playPiano(p, { when: t0 + n.t - st, vel: 0.8 }));
+        for (const a of ch.acc || []) if (a.t >= st && a.t - st < 10) (Array.isArray(a.p) ? a.p : [a.p]).forEach(p => playPiano(p, { when: t0 + a.t - st, vel: a.v ?? 0.3 }));
+      }
+      setPv(2);
+      me.tm = setTimeout(() => { if (pvRef.current === me) { stopPv(); audio.playMusic('music_menu'); } }, 10300);
+    } catch (e) { setPv(0); app.showToast('Preview gagal: ' + e.message, 'error'); }
+  };
   const report = async () => {
     if (reported === 0) { setReported(1); return; }
     if (reported === 1) { setReported(2); await market.report(m.id); app.showToast('Terima kasih, laporan terkirim 🙏'); }
@@ -132,7 +173,12 @@ export function MarketSheet({ meta: m }) {
   };
   return (
     <div>
-      <Cover song={m} style={{ height: 180, borderRadius: 24, marginBottom: 16 }} />
+      <div style={{ position: 'relative', marginBottom: 16 }}>
+        <Cover song={m} style={{ height: 180, borderRadius: 24 }} />
+        <button className="cover-btn" style={{ left: 12, bottom: 12, width: 'auto', padding: '0 14px', borderRadius: 999, gap: 6, display: 'flex', fontWeight: 800, fontSize: 13 }} onClick={preview}>
+          {pv === 2 ? <><Square size={14} fill="#fff" /> Stop</> : pv === 1 ? 'Memuat…' : <><Headphones size={16} /> Dengar 10 dtk</>}
+        </button>
+      </div>
       <h2>{m.title}</h2>
       <div className="row" style={{ gap: 8, margin: '8px 0' }}><Avatar name={m.creator} /><span className="muted" style={{ fontWeight: 800 }}>oleh {m.creator}{m.artist && m.artist !== m.creator ? ` · ${m.artist}` : ''}</span></div>
       {m.description && <p style={{ fontWeight: 600, lineHeight: 1.5, margin: '10px 0', userSelect: 'text' }}>{m.description}</p>}
@@ -143,6 +189,7 @@ export function MarketSheet({ meta: m }) {
         <div className="stat"><b>{m.noteCount}</b><span>TILE</span></div>
       </div>
       <Leaderboard marketId={m.id} />
+      <Comments marketId={m.id} />
       <button className="small muted" style={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6, margin: '0 auto 8px' }} onClick={report} disabled={reported === 2}>
         <Flag size={14} /> {reported === 0 ? 'Laporkan lagu ini' : reported === 1 ? 'Ketuk lagi untuk yakin melaporkan' : 'Sudah dilaporkan'}
       </button>
@@ -167,6 +214,7 @@ export function PublishSheet({ id }) {
   const song = app.findSong(id);
   const [name, setName] = useState(app.settings.name || '');
   const [desc, setDesc] = useState('');
+  const [genre, setGenre] = useState(song?.genre || 'pop');
   const [prog, setProg] = useState(-1);
   const [done, setDone] = useState(false);
   if (!song) return null;
@@ -180,7 +228,7 @@ export function PublishSheet({ id }) {
       if (song.published) { await market.remove(song.published.id, song.published.key).catch(() => {}); }
       const buf = song.mode === 'audio' ? await rawSongAudio(song) : null;
       if (buf && buf.byteLength > 25 * 1024 * 1024) throw new Error('Audio maksimal 25 MB');
-      const meta = { title: song.title, artist: song.artist, creator: name.trim(), description: desc.trim(), theme: song.theme, mode: song.mode, difficulty: song.difficulty, duration: song.duration, noteCount: song.notes.length, bpm: song.bpm, audioType: song.audioType || 'audio/mpeg' };
+      const meta = { title: song.title, artist: song.artist, creator: name.trim(), description: desc.trim(), theme: song.theme, genre, emoji: song.emoji, mode: song.mode, difficulty: song.difficulty, duration: song.duration, noteCount: song.notes.length, bpm: song.bpm, audioType: song.audioType || 'audio/mpeg' };
       const r = await market.publish({ ...song, published: undefined }, buf, meta, setProg);
       await app.saveSong({ ...song, creator: name.trim(), published: { id: r.id, key: r.key, at: Date.now() }, marketId: r.id });
       audio.play('win'); haptics.success();
@@ -222,6 +270,9 @@ export function PublishSheet({ id }) {
         <div className="grow"><b>{song.title}</b><div className="small muted" style={{ fontWeight: 700 }}>{song.notes.length} tile · {fmtTime(song.duration)}</div></div>
       </div>
       <div className="field"><label>Nama kreator</label><input className="input" value={name} maxLength={32} onChange={e => setName(e.target.value)} placeholder="Nama kamu" /></div>
+      <div className="field"><label>Genre</label>
+        <div className="chips" style={{ margin: 0, padding: 0, flexWrap: 'wrap' }}>{GENRES.map(g => <button key={g.id} className={`chip ${genre === g.id ? 'on' : ''}`} onClick={() => { audio.play('toggle'); setGenre(g.id); }}>{g.name}</button>)}</div>
+      </div>
       <div className="field"><label>Deskripsi</label><textarea className="input" value={desc} maxLength={300} onChange={e => setDesc(e.target.value)} placeholder="Ceritakan lagumu… (opsional)" /></div>
       <p className="small muted" style={{ fontWeight: 600 }}>Pastikan kamu punya hak untuk membagikan audio ini.</p>
       {prog >= 0 ? (

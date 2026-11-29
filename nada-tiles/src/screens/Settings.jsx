@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { User, Music, Volume2, Vibrate, Timer, MousePointerClick, Trash2, Info, Gauge, Feather, Palette, Moon, Clock3, BookOpen } from 'lucide-react';
 import { SKINS } from '../core/engine.js';
+import { native } from '../lib/native.js';
 import { HIT_SOUNDS, playHit } from '../core/piano.js';
 import { useApp } from '../store.js';
 import { Btn, Switch, Seg, Logo } from '../components/ui.jsx';
@@ -78,6 +79,17 @@ export default function Settings() {
         <Btn kind="ghost" block style={{ marginTop: 12 }} onClick={() => app.openSheet({ type: 'calibrate' })}><Timer size={18} /> Kalibrasi otomatis</Btn>
       </div>
 
+      {!native.isNative && (
+        <>
+          <div className="section-title"><h2>Pasang Aplikasi</h2></div>
+          <div className="card">
+            <p className="small" style={{ fontWeight: 700, marginTop: 0 }}>Pasang Nada Tiles di layar utama biar bisa dibuka kayak app dan tetap jalan offline.</p>
+            {window.__installPrompt
+              ? <Btn block onClick={async () => { const p = window.__installPrompt; p.prompt(); await p.userChoice.catch(() => {}); window.__installPrompt = null; }}>📲 Pasang sekarang</Btn>
+              : <p className="small muted" style={{ fontWeight: 700, margin: 0 }}>iPad/iPhone: buka di Safari → tombol Bagikan → <b>Tambah ke Layar Utama</b>. Android: menu ⋮ Chrome → <b>Instal aplikasi</b>.</p>}
+          </div>
+        </>
+      )}
       <div className="section-title"><h2>Data</h2></div>
       <div className="card" style={{ display: 'grid', gap: 10 }}>
         <Btn kind="ghost" block onClick={() => useApp.setState({ onboard: true })}><BookOpen size={18} /> Lihat tutorial lagi</Btn>
