@@ -104,7 +104,8 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
     <span id="plTools"></span>
     <div class="tool">
       <input type="search" id="q" placeholder="Cari lagu, artis, atau lirik" aria-label="Cari">
-      <select id="sort" aria-label="Urutkan"><option value="custom">Urutan list</option><option value="added">Terbaru</option><option value="title">Judul A-Z</option><option value="artist">Artis A-Z</option><option value="plays">Paling sering</option><option value="dur">Durasi</option></select>
+      <button type="button" class="sortb" id="sortBtn" aria-haspopup="menu"><span>Urutan list</span><svg class="i" style="width:18px"><use href="#i-down"/></svg></button>
+      <select id="sort" aria-label="Urutkan" hidden><option value="custom">Urutan list</option><option value="added">Terbaru</option><option value="title">Judul A-Z</option><option value="artist">Artis A-Z</option><option value="plays">Paling sering</option><option value="dur">Durasi</option></select>
     </div>
   </div>
 
@@ -258,6 +259,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
     <button class="cb tb" id="fAb" aria-label="Loop A-B">A-B</button>
     <button class="cb" id="fSl" aria-label="Sleep timer"><svg class="i"><use href="#i-moon"/></svg><span class="bdg" id="fSlBdg"></span></button>
     <button class="cb tb" id="fRate" aria-label="Kecepatan">1x</button>
+    <button class="cb tb" id="fNs" aria-label="Mode nonstop" aria-pressed="true">∞</button>
     <button class="cb" id="fQ" aria-label="Antrean"><svg class="i"><use href="#i-q"/></svg></button>
   </div>
   <p class="prevn" id="fPrevNote">Preview 30 detik dari Deezer <button class="chip" id="fFull">Dengerin full ↗</button></p>
@@ -383,6 +385,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
   <div class="sw2"><div>Kecepatan putar</div><div class="chips" id="rateC"></div></div>
   <h3>Tampilan</h3>
   <div class="chips" id="themeC"></div>
+  <div class="sw2"><div>Mode nonstop<small>Musik gak berhenti sendiri walau layar mati, ada suara dari app lain, atau list nya abis (lanjut ke lagu mirip)</small></div><input type="checkbox" class="swc" id="nsSw"></div>
   <div class="sw2"><div>Sembunyiin lagu explicit<small>Lagu yang ada kata kasarnya gak ditampilin</small></div><input type="checkbox" class="swc" id="expSw"></div>
   <div class="sw2"><div>Hemat data<small>Cover kecil dan lirik gak dicari otomatis</small></div><input type="checkbox" class="swc" id="saverSw"></div>
   <div class="sw2"><div>Getar pas nyentuh tombol</div><input type="checkbox" class="swc" id="hapSw"></div>
@@ -471,6 +474,54 @@ button:active{transform:scale(.97)}
   .sheet{place-items:end center;padding:0}.sheetb{border-radius:18px 18px 0 0;width:100%;padding-bottom:max(22px,env(safe-area-inset-bottom))}
   .queue,.lyr{bottom:140px}.selbar{bottom:142px}.toast{bottom:150px}
 }
+</style>
+<style>
+/* no blue tap / selection highlight anywhere */
+*{-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+::selection{background:#ff4f7b55;color:inherit}
+:focus{outline:none}:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+.sortb{display:flex;align-items:center;gap:8px;background:var(--row);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;font-size:15px}
+.pop button.cur{color:var(--acc);font-weight:700}
+/* motion */
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sup{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes zin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes sin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes beat{0%{transform:scale(1)}30%{transform:scale(1.35)}60%{transform:scale(.9)}100%{transform:scale(1)}}
+@keyframes bop{0%{transform:translateY(0)}40%{transform:translateY(-5px) scale(1.12)}100%{transform:none}}
+@keyframes eqb{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 #ff4f7b00}50%{box-shadow:0 0 22px 2px #ff4f7b55}}
+.vin .hero>*{animation:fu .45s cubic-bezier(.2,.8,.2,1) both}
+.vin .hero>*:nth-child(2){animation-delay:.06s}
+.vin .acts{animation:fu .45s .08s cubic-bezier(.2,.8,.2,1) both}
+.vin .tr{animation:fu .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0ms) + 120ms)}
+.vin .hs,.vin .libl>*,.vin .grid2>*,.vin .stats>*,.vin .grid>*{animation:fu .45s cubic-bezier(.2,.8,.2,1) both}
+.vin .hs:nth-child(2){animation-delay:.07s}.vin .hs:nth-child(3){animation-delay:.14s}.vin .hs:nth-child(4){animation-delay:.21s}.vin .hs:nth-child(n+5){animation-delay:.28s}
+.full.on{animation:sup .42s cubic-bezier(.2,.8,.2,1)}
+.full .cv{transition:transform .55s cubic-bezier(.3,1.5,.5,1),box-shadow .55s}
+.full.paused #fCv{transform:scale(.86);box-shadow:0 8px 24px #0007}
+.lyr.on,.queue.on{animation:sup .38s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:701px){.queue.on{animation:sin .32s cubic-bezier(.2,.8,.2,1)}}
+.lt{transform-origin:left center;transition:color .25s,transform .35s cubic-bezier(.2,.8,.2,1)}.lt.now{transform:scale(1.04)}
+.sheet.on .sheetb{animation:sup .34s cubic-bezier(.2,.8,.2,1)}
+.dlg.on form,.set.on .setp{animation:zin .24s cubic-bezier(.2,.8,.2,1)}
+.pop.on{animation:zin .16s ease-out;transform-origin:top right}
+.toast{transform:translateX(-50%) translateY(16px);transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1)}.toast.on{transform:translateX(-50%)}
+.beat{animation:beat .45s ease}
+.bnav button[aria-current=true] svg{animation:bop .4s ease}
+.tc .cv,.gt,.qk,.card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.tc:hover .cv{transform:translateY(-4px)}.gt:hover,.qk:hover{transform:translateY(-2px)}
+.gt:active,.tc:active .cv{transform:scale(.95)}
+.bigplay,.pp{transition:transform .18s}.bigplay:hover{transform:scale(1.06)}.bigplay:active,.pp:active{transform:scale(.92)}
+.pb.playing .np .cv{animation:glow 2.4s ease-in-out infinite}
+.tr{transition:background .2s,transform .12s}
+.eqa{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.eqa i{width:3px;height:14px;background:var(--acc);border-radius:1px;transform-origin:bottom;animation:eqb .9s ease-in-out infinite}.eqa i:nth-child(2){animation-delay:.25s}.eqa i:nth-child(3){animation-delay:.5s}
+.nv{transition:background .2s,transform .15s}.nv:active{transform:scale(.97)}
+.chip{transition:background .2s,border-color .2s,transform .15s}
+.hero .cv img,.tc .cv img{transition:transform .5s}
 </style>
 <div class="toast" id="toast" role="status"></div>
 <audio id="au" preload="auto"></audio>
