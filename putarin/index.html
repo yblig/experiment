@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0d10">
+<title>Putarin</title>
+<style>
+/* VOICE: a polished streaming app, calm and dark, music first
+   IDEA: your own record shelf with a player deck docked at the bottom
+   PICTURE: the library table with cover art and a big coloured header per list
+   COLOUR and TYPE: warm charcoal, one coral accent for play and hearts; Figtree
+   LAYOUT: sidebar, main list, docked player; phone: chips on top, mini player, full-screen player */
+:root{color-scheme:dark;--bg:#0e0d10;--pane:#18161b;--row:#221f26;--line:#2c2932;--ink:#f4f1f6;--dim:#a39fab;--acc:#ff4f7b;--acc2:#ffb347}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:currentColor;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l8.5 6L6 18zM16 6h2v12h-2z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6l-8.5 6L18 18zM6 6h2v12H6z"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path d="M14.8 4H20v5.2l-1.9-1.9-3.4 3.4-1.4-1.4 3.4-3.4zM4 5.4 5.4 4l14.6 14.6V14.8l-1.9 1.9 1.9 1.9L18.6 20 14.8 20l1.9-1.9-3.4-3.4 1.4-1.4 3.4 3.4zM4 18.6l6.1-6.1 1.4 1.4L5.4 20z"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></symbol>
+<symbol id="i-heart-o" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21zm0-2.4c2.4-1.6 6.2-4.6 7.6-7.6.9-2.1-.3-4.5-2.6-4.5-1.5 0-2.5.9-3 2.4h-4c-.5-1.5-1.5-2.4-3-2.4-2.3 0-3.5 2.4-2.6 4.5 1.4 3 5.2 6 7.6 7.6z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12.6.2 1.4-1.4 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.2 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2z"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><path d="M3 6h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm12 0 6-3.5v7z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7z"/></symbol>
+<symbol id="i-lyr" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13-1.5a2.5 2.5 0 1 0 2.5 2.5V10H22V8h-4.5v7.9a2.5 2.5 0 0 0-.5-.4z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.5 3a8 8 0 1 0 6.5 12.6A8.5 8.5 0 0 1 14.5 3z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 3 10.5V21h6.5v-6h5v6H21V10.5z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 6 12l4.7 4.7-1.5 1.5-4.7-4.7A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm4.6.6 1.9-.7 6 16.9-1.9.7z"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M10 4h9v3h-7v10a3 3 0 1 1-2-2.8z"/></symbol>
+</svg>
+
+<style>
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100%;gap:8px;padding:8px}
+.side{background:var(--pane);border-radius:12px;display:flex;flex-direction:column;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 8px;font-weight:800;font-size:20px}
+.brand span{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--acc),var(--acc2),var(--acc));display:grid;place-items:center;color:#1a0d12}
+.nav{padding:6px 8px;display:grid;gap:2px}
+.nv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;min-height:52px;color:var(--dim)}
+.nv:hover{background:var(--row);color:var(--ink)}
+.nv[aria-current=true]{background:var(--row);color:var(--ink)}
+.nv .cv{width:40px;height:40px;border-radius:6px}
+.nv b{display:block;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv small{font-size:13px}
+.libh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 4px;color:var(--dim);font-weight:700}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
+.ib:hover{color:var(--ink);background:var(--row)}
+.pls{flex:none;padding-bottom:10px;align-content:start}
+.cv{background:#333;display:grid;place-items:center;overflow:hidden;flex:none}
+.cv img{width:100%;height:100%;object-fit:cover}
+.cv svg{width:50%;height:50%;fill:#ffffffb0}
+</style>
+<div class="app">
+<aside class="side" aria-label="Pustaka">
+  <div class="brand"><span><svg class="i" style="width:16px;height:16px"><use href="#i-note"/></svg></span>Putarin<button class="ib" id="setBtn" aria-label="Pengaturan" style="margin-left:auto"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <nav class="nav" id="nav1"></nav>
+  <div class="libh">Playlist kamu <button class="ib" id="newPl" aria-label="Bikin playlist"><svg class="i"><use href="#i-plus"/></svg></button></div>
+  <nav class="pls nav" id="nav2"></nav>
+</aside>
+
+<style>
+.main{background:var(--pane);border-radius:12px;overflow-y:auto;position:relative}
+.hero{display:flex;gap:24px;align-items:flex-end;padding:56px 28px 24px;background:linear-gradient(180deg,var(--hc,#5a2a3a) 0%,transparent 100%)}
+.hero .cv{width:clamp(120px,18vw,200px);aspect-ratio:1;border-radius:8px;box-shadow:0 12px 40px #0008}
+.hero p{margin:0;font-size:13px;font-weight:600}
+.hero h1{margin:6px 0 10px;font-size:clamp(32px,6vw,64px);line-height:1.02;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}
+.hero .meta{color:#ffffffcc;font-size:14px}
+.acts{display:flex;align-items:center;gap:14px;padding:16px 28px;flex-wrap:wrap}
+.bigplay{width:56px;height:56px;border-radius:50%;background:var(--acc);color:#1a0d12;display:grid;place-items:center;box-shadow:0 6px 18px #ff4f7b55}
+.bigplay svg{width:28px;height:28px}
+.bigplay:disabled{opacity:.4}
+.upl{position:relative;overflow:hidden;border:1px solid #ffffff40;border-radius:999px;padding:9px 18px;font-weight:700;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.tool{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.tool input,.tool select{background:var(--row);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;font-size:16px}
+.tool input{width:200px}
+.ghostb{border:1px solid #ffffff40;border-radius:999px;padding:9px 16px;font-weight:600;min-height:44px}
+</style>
+<main class="main" id="main">
+  <header class="hero" id="hero"></header>
+  <div class="acts">
+    <button class="bigplay" id="playList" aria-label="Putar list ini"><svg class="i"><use href="#i-play"/></svg></button>
+    <label class="upl"><svg class="i" style="width:18px;height:18px"><use href="#i-plus"/></svg>Upload MP3<input type="file" id="fIn" accept="audio/mpeg,audio/*,.mp3" multiple></label>
+    <button class="ghostb" id="selBtn">Pilih</button>
+    <span id="plTools"></span>
+    <div class="tool">
+      <input type="search" id="q" placeholder="Cari lagu, artis, atau lirik" aria-label="Cari">
+      <select id="sort" aria-label="Urutkan"><option value="custom">Urutan list</option><option value="added">Terbaru</option><option value="title">Judul A-Z</option><option value="artist">Artis A-Z</option><option value="plays">Paling sering</option><option value="dur">Durasi</option></select>
+    </div>
+  </div>
+
+<style>
+.tbl{padding:0 16px 30px}
+.th,.tr{display:grid;grid-template-columns:40px minmax(0,4fr) minmax(0,2.4fr) 44px 64px 44px;gap:12px;align-items:center;padding:0 12px}
+.th{color:var(--dim);font-size:13px;border-bottom:1px solid var(--line);height:40px;margin-bottom:8px}
+.th span:nth-child(5){text-align:right}
+.tr{height:60px;border-radius:6px;color:var(--dim)}
+.tr:hover,.tr.sel{background:var(--row)}
+.tr .n{text-align:center;font-variant-numeric:tabular-nums}
+.tr .n .pi{display:none}
+.tr:hover .n .num{display:none}.tr:hover .n .pi{display:inline-grid}
+.tr.on .t b,.tr.on .n{color:var(--acc)}
+.t{display:flex;gap:12px;align-items:center;cursor:pointer}
+.t .cv{width:42px;height:42px;border-radius:4px}
+.t b{display:block;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t small,.al{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.d{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{width:44px;height:44px;display:grid;place-items:center;color:var(--dim);opacity:.7}
+.hb.lk{color:var(--acc);opacity:1}
+.tr:hover .hb{opacity:1}
+.empty{text-align:center;padding:60px 20px;color:var(--dim)}
+.empty h2{color:var(--ink);font-size:24px;margin:0 0 8px}
+.drop{position:fixed;inset:0;background:#ff4f7b33;border:3px dashed var(--acc);display:none;place-items:center;font-size:26px;font-weight:800;z-index:50}
+.drop.on{display:grid}
+.note{font-size:13px;color:var(--dim);padding:0 28px 24px}
+@media(max-width:860px){.th,.tr{grid-template-columns:32px minmax(0,1fr) 44px 56px 44px}.th .al,.tr .al{display:none}}
+</style>
+  <div id="alt"></div>
+  <div class="tbl" id="tbl" role="table" aria-label="Daftar lagu">
+    <div class="th" role="row"><span>#</span><span>Judul</span><span class="al">Album</span><span></span><span>Durasi</span><span></span></div>
+    <div id="rows"></div>
+  </div>
+  <div id="alt2"></div>
+  <p class="note" id="store">Lagu kesimpen di browser ini aja, gak ke-upload ke mana-mana.</p>
+</main>
+
+<style>
+.pb{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:16px;padding:8px 12px 6px;min-height:84px}
+.np{display:flex;align-items:center;gap:12px}
+.np .cv{width:56px;height:56px;border-radius:6px;cursor:pointer}
+.np b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np small{color:var(--dim);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctr{display:grid;gap:4px;justify-items:center}
+.btns{display:flex;align-items:center;gap:10px}
+.cb{width:44px;height:44px;display:grid;place-items:center;color:var(--dim);position:relative}
+.cb:hover{color:var(--ink)}
+.cb.on{color:var(--acc)}
+.cb.on::after{content:"";position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--acc)}
+.cb .one{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;background:var(--acc);color:#1a0d12;border-radius:6px;padding:0 4px;display:none}
+.cb.one1 .one{display:block}
+.pp{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#111;display:grid;place-items:center}
+.seek{display:flex;align-items:center;gap:10px;width:100%;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.rng{flex:1;height:24px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.rng::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--v,0%),#4a4650 var(--v,0%))}
+.rng::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--v,0%),#4a4650 var(--v,0%))}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;margin-top:-4.5px}
+.rng::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:0}
+.rng:hover{--ink:var(--acc)}
+.rt{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.rt .rng{max-width:120px}
+</style>
+<footer class="pb" id="pb" aria-label="Pemutar">
+  <div class="np"><div class="cv" id="npCv" role="button" tabindex="0" aria-label="Buka layar pemutar"></div><div><b id="npT">Belum ada lagu</b><small id="npA">Upload MP3 buat mulai</small></div><button class="hb" id="npLk" aria-label="Suka"><svg class="i"><use href="#i-heart-o"/></svg></button></div>
+  <div class="ctr">
+    <div class="btns">
+      <button class="cb" id="shuf" aria-label="Acak" aria-pressed="false"><svg class="i" style="width:20px"><use href="#i-shuf"/></svg></button>
+      <button class="cb" id="prev" aria-label="Sebelumnya"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="pp" id="pp" aria-label="Putar"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="cb" id="next" aria-label="Berikutnya"><svg class="i"><use href="#i-next"/></svg></button>
+      <button class="cb" id="rep" aria-label="Ulangi: mati"><svg class="i" style="width:20px"><use href="#i-rep"/></svg><span class="one">1</span></button>
+    </div>
+    <div class="seek"><span id="cur">0:00</span><input type="range" class="rng" id="pos" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="tot">0:00</span></div>
+  </div>
+  <div class="rt">
+    <button class="cb tb" id="abBtn" aria-label="Loop A-B">A-B</button>
+    <button class="cb" id="slBtn" aria-label="Sleep timer"><svg class="i" style="width:19px"><use href="#i-moon"/></svg><span class="bdg" id="slBdg"></span></button>
+    <button class="cb" id="lyrBtn" aria-label="Lirik"><svg class="i" style="width:20px"><use href="#i-lyr"/></svg></button>
+    <button class="cb" id="qBtn" aria-label="Antrean"><svg class="i" style="width:20px"><use href="#i-q"/></svg></button>
+    <button class="cb" id="mute" aria-label="Bisukan"><svg class="i" style="width:20px"><use href="#i-vol"/></svg></button>
+    <input type="range" class="rng" id="vol" min="0" max="100" value="80" aria-label="Volume">
+  </div>
+</footer>
+<nav class="bnav" id="bnav" aria-label="Navigasi"><button data-b="home" aria-current="true"><svg class="i"><use href="#i-home"/></svg>Beranda</button><button data-b="search"><svg class="i"><use href="#i-search"/></svg>Cari</button><button data-b="lib"><svg class="i"><use href="#i-lib"/></svg>Pustaka</button></nav>
+</div>
+<div class="drop" id="drop">Lepas MP3 di sini</div>
+
+<style>
+.full{position:fixed;inset:0;z-index:40;background:linear-gradient(180deg,var(--hc,#5a2a3a),#0e0d10 75%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px max(6vw,20px)}
+.full.on{display:flex}
+.full .cv{width:min(68vw,52vh,420px);aspect-ratio:1;border-radius:10px;box-shadow:0 20px 60px #000a}
+.full h2{margin:0;font-size:clamp(22px,3.4vw,32px);text-align:center;line-height:1.1}
+.full p{margin:0;color:var(--dim);text-align:center}
+.full .seek,.full .btns{max-width:560px;justify-content:center}
+.full .pp{width:64px;height:64px}
+.close{position:absolute;top:14px;left:14px}
+.pop{position:fixed;z-index:60;background:#2a2730;border-radius:8px;box-shadow:0 12px 40px #000c;padding:4px;min-width:220px;max-height:70vh;overflow:auto;display:none}
+.pop.on{display:block}
+.pop button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:4px;min-height:44px}
+.pop button:hover{background:#3a3640}
+.pop hr{border:0;border-top:1px solid #3a3640;margin:4px 0}
+.dlg{position:fixed;inset:0;z-index:70;background:#000a;display:none;place-items:center;padding:20px}
+.dlg.on{display:grid}
+.dlg form{background:#232026;border-radius:12px;padding:22px;width:min(420px,100%);display:grid;gap:14px}
+.dlg h3{margin:0;font-size:20px}
+.dlg input{background:#3a3640;border:0;border-radius:6px;padding:12px;font-size:16px}
+.dlg .bt{display:flex;gap:10px;justify-content:flex-end}
+.pill{border-radius:999px;padding:10px 20px;font-weight:700;min-height:44px}
+.pill.pr{background:var(--acc);color:#1a0d12}
+.queue{position:fixed;right:8px;top:8px;bottom:100px;width:min(360px,calc(100% - 16px));background:var(--pane);border-radius:12px;z-index:30;display:none;flex-direction:column;box-shadow:0 10px 40px #000a}
+.queue.on{display:flex}
+.queue h3{margin:0;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
+.queue .ql{overflow:auto;padding:0 8px 12px}
+.queue h4{margin:10px 10px 6px;color:var(--dim);font-size:13px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 18px;border-radius:8px;font-weight:600;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:700px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding:6px;gap:6px}
+  .side{border-radius:10px}.brand{padding:10px 12px 4px;font-size:18px}
+  .side .nav,.side .pls{display:flex;overflow-x:auto;padding:4px 8px 10px;gap:8px;flex:none}
+  .side .nv{flex:none;width:auto;min-height:44px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--row)}
+  .side .nv .cv{width:32px;height:32px;border-radius:50%}.side .nv small{display:none}
+  .libh{padding:2px 12px 0;font-size:14px}.side{flex-direction:column}
+  .side .pls::before{content:none}
+  .hero{padding:28px 16px 16px;gap:14px}.acts{padding:12px 16px}.tbl{padding:0 4px 20px}
+  .tool{margin-left:0;width:100%}.tool input{flex:1;width:auto}
+  .pb{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px;min-height:64px;background:#2a2730;border-radius:10px}
+  .pb .ctr .seek,.pb .rt,.pb #shuf,.pb #rep,.pb #prev{display:none}
+  .lyr{inset:6px 6px 80px}.lyr .lt{font-size:26px}
+  .np .cv{width:44px;height:44px}
+  .th{display:none}.tr{grid-template-columns:minmax(0,1fr) 44px 44px;padding:0 6px}.tr .n,.tr .d{display:none}
+}
+</style>
+<section class="full" id="full" aria-label="Layar pemutar">
+  <button class="ib close" id="fClose" aria-label="Tutup"><svg class="i"><use href="#i-down"/></svg></button>
+  <canvas id="fViz" aria-hidden="true"></canvas>
+  <div class="cv" id="fCv"></div>
+  <div><h2 id="fT"></h2><p id="fA"></p></div>
+  <div class="seek" style="width:100%"><span id="fCur">0:00</span><input type="range" class="rng" id="fPos" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="fTot">0:00</span></div>
+  <div class="btns">
+    <button class="cb" id="fShuf" aria-label="Acak"><svg class="i"><use href="#i-shuf"/></svg></button>
+    <button class="cb" id="fPrev" aria-label="Sebelumnya"><svg class="i"><use href="#i-prev"/></svg></button>
+    <button class="pp" id="fPp" aria-label="Putar"><svg class="i"><use href="#i-play"/></svg></button>
+    <button class="cb" id="fNext" aria-label="Berikutnya"><svg class="i"><use href="#i-next"/></svg></button>
+    <button class="cb" id="fRep" aria-label="Ulangi"><svg class="i"><use href="#i-rep"/></svg><span class="one">1</span></button>
+    <button class="cb" id="fLyr" aria-label="Lirik"><svg class="i"><use href="#i-lyr"/></svg></button>
+    <button class="hb" id="fLk" aria-label="Suka"><svg class="i"><use href="#i-heart-o"/></svg></button>
+  </div>
+  <div class="btns">
+    <button class="cb tb" id="fAb" aria-label="Loop A-B">A-B</button>
+    <button class="cb" id="fSl" aria-label="Sleep timer"><svg class="i"><use href="#i-moon"/></svg><span class="bdg" id="fSlBdg"></span></button>
+    <button class="cb tb" id="fRate" aria-label="Kecepatan">1x</button>
+    <button class="cb" id="fQ" aria-label="Antrean"><svg class="i"><use href="#i-q"/></svg></button>
+  </div>
+  <p class="prevn" id="fPrevNote">Preview 30 detik dari Deezer <button class="chip" id="fFull">Dengerin full ↗</button></p>
+  <p class="note" style="padding:0;font-size:12px">Geser cover ke kiri/kanan buat ganti lagu, ke bawah buat nutup</p>
+</section>
+<div class="pop" id="pop" role="menu"></div>
+<div class="dlg" id="dlg"><form id="dlgF"><h3 id="dlgH"></h3><p id="dlgP" style="margin:0;color:var(--dim)"></p><input id="dlgI" maxlength="60" aria-label="Nama"><div class="bt"><button type="button" class="pill" id="dlgNo">Batal</button><button class="pill pr" id="dlgOk">Simpan</button></div></form></div>
+<aside class="queue" id="queue" aria-label="Antrean"><h3>Antrean <button class="ib" id="qClose" aria-label="Tutup antrean"><svg class="i"><use href="#i-down"/></svg></button></h3><div class="chips" id="qTools" style="padding:0 16px 8px"></div><div class="ql" id="ql"></div></aside>
+<style>
+.lyr{position:fixed;inset:8px 8px 100px;z-index:35;border-radius:12px;background:linear-gradient(180deg,var(--lc,#6b2a44),#1a1418 85%);display:none;flex-direction:column;overflow:hidden;box-shadow:0 10px 50px #000b}
+.lyr.on{display:flex}
+.lh{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap}
+.lh .ttl{flex:1;min-width:160px}.lh .ttl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lh .ttl small{color:#ffffffaa}
+.lh select{background:#00000040;border:1px solid #ffffff30;border-radius:999px;padding:8px 12px;min-height:44px;font-size:15px}
+.lb{flex:1;overflow-y:auto;padding:10px clamp(16px,5vw,64px) 40vh;scroll-behavior:smooth}
+.lt{font-size:clamp(26px,3.6vw,40px);font-weight:800;line-height:1.25;margin:0 0 18px;color:#ffffff59;cursor:pointer;transition:color .2s;text-wrap:balance}
+.lt.past{color:#ffffffb3}.lt.now{color:#fff}.lt:hover{color:#ffffffd9}
+.lb.static .lt{color:#fff;cursor:default}
+.lempty{display:grid;place-items:center;text-align:center;gap:10px;padding:40px 20px;color:#ffffffcc}
+.lempty h3{margin:0;font-size:24px;color:#fff}
+.lprog{height:6px;border-radius:3px;background:#ffffff30;overflow:hidden;width:min(360px,80vw)}.lprog i{display:block;height:100%;width:0;background:var(--acc2)}
+.led{flex:1;display:none;flex-direction:column;gap:10px;padding:0 14px 14px}
+.lyr.edit .led{display:flex}.lyr.edit .lb{display:none}
+.led textarea{flex:1;min-height:200px;background:#00000055;border:1px solid #ffffff30;border-radius:10px;padding:12px;font:15px/1.6 ui-monospace,Menlo,monospace;color:#fff;resize:none}
+.led .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.led .hint{font-size:13px;color:#ffffffaa;flex:1;min-width:200px}
+.tap{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center}
+.lyr.tapm .tap{display:flex}.lyr.tapm .lb,.lyr.tapm .led{display:none}
+.tap .cur2{font-size:clamp(26px,4vw,44px);font-weight:800;line-height:1.2;max-width:900px}
+.tap .nx{color:#ffffff99;font-size:18px}
+.tapbtn{width:min(320px,80vw);min-height:96px;border-radius:20px;background:var(--acc);color:#1a0d12;font-size:24px;font-weight:800}
+</style>
+<section class="lyr" id="lyr" aria-label="Lirik">
+  <div class="lh">
+    <div class="ttl"><b id="lT">Lirik</b><small id="lA"></small></div>
+    <select id="lLang" aria-label="Bahasa lagu"><option value="">Bahasa: otomatis</option><option value="indonesian">Indonesia</option><option value="english">Inggris</option><option value="japanese">Jepang</option><option value="korean">Korea</option><option value="spanish">Spanyol</option><option value="portuguese">Portugis</option><option value="malay">Melayu</option></select>
+    <button class="ghostb" id="lNet">Cari online</button>
+    <button class="ghostb" id="lAuto">Deteksi otomatis</button>
+    <button class="ghostb" id="lEdit">Edit</button>
+    <button class="ib" id="lClose" aria-label="Tutup lirik"><svg class="i"><use href="#i-down"/></svg></button>
+  </div>
+  <div class="lb" id="lb"></div>
+  <div class="led">
+    <textarea id="lTxt" spellcheck="false" aria-label="Edit lirik" placeholder="[00:12.50] Baris pertama&#10;[00:16.00] Baris kedua&#10;Baris tanpa waktu juga boleh"></textarea>
+    <div class="row2">
+      <span class="hint">Format waktu [menit:detik] di depan baris. Tekan “Pasang waktu” buat ngisi waktu baris yang dipilih pakai posisi lagu sekarang, atau “Sinkron pakai tap”.</span>
+      <label class="ghostb" style="position:relative;overflow:hidden">Import .lrc<input type="file" id="lLrc" accept=".lrc,.txt,text/plain" style="position:absolute;inset:0;opacity:0"></label>
+      <button class="ghostb" id="lStamp">Pasang waktu</button>
+      <button class="ghostb" id="lTapGo">Sinkron pakai tap</button>
+      <button class="pill" id="lCancel">Batal</button>
+      <button class="pill pr" id="lSave">Simpan lirik</button>
+    </div>
+  </div>
+  <div class="tap">
+    <p class="nx" id="tapInfo"></p>
+    <div class="cur2" id="tapCur"></div>
+    <p class="nx" id="tapNext"></p>
+    <button class="tapbtn" id="tapBtn">Tap</button>
+    <div class="row2" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="ghostb" id="tapBack">Mundur 1 baris</button><button class="ghostb" id="tapStop">Selesai</button></div>
+    <p class="nx" style="font-size:14px">Tekan Tap (atau spasi) pas baris itu mulai dinyanyiin.</p>
+  </div>
+</section>
+<style>
+.tb{font-size:13px;font-weight:800;width:auto;padding:0 8px}
+.bdg{position:absolute;top:2px;right:-2px;font-size:10px;font-weight:800;color:var(--acc)}
+.cb.on .bdg{color:var(--acc)}
+#fViz{position:absolute;left:0;right:0;bottom:0;width:100%;height:30%;opacity:.45;pointer-events:none}
+.full>*{position:relative}.full>#fViz{position:absolute}.full>.close{position:absolute}
+#fCv{touch-action:pan-y;cursor:grab}
+.grip{width:32px;height:44px;display:grid;place-items:center;touch-action:none;cursor:grab;color:var(--dim)}
+.tr.drag{background:var(--row);box-shadow:0 8px 24px #000a;position:relative;z-index:3;transition:none}
+.tr{transition:transform .12s}
+.ck{width:20px;height:20px;accent-color:var(--acc)}
+.tr.pick{background:#ff4f7b22}
+.selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:32;background:#2a2730;border-radius:999px;padding:6px 8px 6px 18px;display:none;align-items:center;gap:6px;box-shadow:0 10px 30px #000c;max-width:calc(100% - 16px);overflow-x:auto}
+.selbar.on{display:flex}.selbar b{white-space:nowrap;margin-right:6px}
+.selbar button{white-space:nowrap;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}.selbar button:hover{background:#3a3640}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding:4px 28px 30px}
+.card{background:var(--row);border-radius:10px;padding:12px;text-align:left;display:grid;gap:8px}
+.card:hover{background:#2c2831}
+.card .cv{width:100%;aspect-ratio:1;border-radius:50%}
+.card b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{color:var(--dim)}
+.stats{padding:0 28px 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
+.box{background:var(--row);border-radius:12px;padding:18px}
+.box h3{margin:0 0 12px;font-size:17px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big div{background:#00000030;border-radius:10px;padding:12px}.big b{display:block;font-size:26px;font-weight:800;color:var(--acc)}.big small{color:var(--dim)}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:8px 0}
+.brow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.brow .bar{grid-column:1/-1;height:6px;border-radius:3px;background:#ffffff14}.brow .bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.brow em{font-style:normal;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;font-size:13px}
+.set{position:fixed;inset:0;z-index:75;background:#000a;display:none;place-items:center;padding:16px}
+.set.on{display:grid}
+.setp{background:#1f1c22;border-radius:14px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px 22px 24px}
+.setp h2{margin:0 0 4px;font-size:24px;display:flex;justify-content:space-between;align-items:center}
+.setp h3{margin:22px 0 10px;font-size:15px;color:var(--dim)}
+.eqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.eqs label{display:grid;gap:4px;font-size:14px;color:var(--dim)}.eqs input{width:100%;accent-color:var(--acc);height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d12}
+.sw2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+.sw2 small{display:block;color:var(--dim)}
+.swc{appearance:none;width:48px;height:28px;border-radius:14px;background:#3a3640;position:relative;cursor:pointer;flex:none}
+.swc::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.swc:checked{background:var(--acc)}.swc:checked::after{left:23px}
+.dot{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.dot[aria-pressed=true]{border-color:#fff}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:14px}
+.keys kbd{background:#3a3640;border-radius:5px;padding:2px 8px;font:13px ui-monospace,monospace;white-space:nowrap}
+@media(max-width:700px){.selbar{bottom:78px}.grid,.stats{padding-left:12px;padding-right:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}}
+</style>
+<div class="selbar" id="selbar" role="toolbar" aria-label="Lagu terpilih"><b id="selN">0 dipilih</b><button data-b="all">Pilih semua</button><button data-b="like">Suka</button><button data-b="pl">+ Playlist</button><button data-b="q">Antrean</button><button data-b="del" style="color:#ff8fa8">Hapus</button><button data-b="done">Selesai</button></div>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<input type="file" id="bkIn" accept=".json,application/json" hidden>
+<section class="set" id="set" aria-label="Pengaturan"><div class="setp">
+  <h2>Pengaturan <button class="ib" id="setClose" aria-label="Tutup"><svg class="i"><use href="#i-down"/></svg></button></h2>
+  <h3>Equalizer</h3>
+  <div class="chips" id="eqPre"></div>
+  <div class="eqs" style="margin-top:14px"><label>Bass <input type="range" id="eqB" min="-12" max="12" step="1"></label><label>Tengah <input type="range" id="eqM" min="-12" max="12" step="1"></label><label>Treble <input type="range" id="eqT" min="-12" max="12" step="1"></label></div>
+  <h3>Suara</h3>
+  <div class="sw2"><div>Normalisasi volume<small>Lagu yang pelan jadi lebih kenceng, yang kenceng diredam</small></div><input type="checkbox" class="swc" id="normSw"></div>
+  <div class="sw2"><div>Fade halus<small>Suara masuk dan keluar pelan pas play, pause, dan ganti lagu</small></div><input type="checkbox" class="swc" id="fadeSw"></div>
+  <div class="sw2"><div>Kecepatan putar</div><div class="chips" id="rateC"></div></div>
+  <h3>Tampilan</h3>
+  <div class="chips" id="themeC"></div>
+  <div class="sw2"><div>Sembunyiin lagu explicit<small>Lagu yang ada kata kasarnya gak ditampilin</small></div><input type="checkbox" class="swc" id="expSw"></div>
+  <div class="sw2"><div>Hemat data<small>Cover kecil dan lirik gak dicari otomatis</small></div><input type="checkbox" class="swc" id="saverSw"></div>
+  <div class="sw2"><div>Getar pas nyentuh tombol</div><input type="checkbox" class="swc" id="hapSw"></div>
+  <h3>Warna aksen</h3>
+  <div class="chips" id="accC"></div>
+  <h3>Backup</h3>
+  <p style="margin:0 0 10px;color:var(--dim);font-size:14px">Simpen playlist, lagu yang disukai, lirik, dan statistik ke file. File MP3 nya gak ikut.</p>
+  <div class="chips"><button class="chip" id="bkOut">Export backup</button><button class="chip" id="bkImp">Import backup</button></div>
+  <h3>Shortcut keyboard</h3>
+  <div class="keys"><kbd>Spasi</kbd><span>Putar / jeda</span><kbd>← →</kbd><span>Mundur / maju 5 detik</span><kbd>Shift + ← →</kbd><span>Lagu sebelumnya / berikutnya</span><kbd>↑ ↓</kbd><span>Volume</span><kbd>L</kbd><span>Suka lagu ini</span><kbd>S</kbd><span>Acak</span><kbd>R</kbd><span>Ulangi</span><kbd>M</kbd><span>Bisukan</span><kbd>F</kbd><span>Layar pemutar</span><kbd>Y</kbd><span>Lirik</span><kbd>B</kbd><span>Loop A-B</span><kbd>?</kbd><span>Buka pengaturan ini</span></div>
+</div></section>
+<div class="dlg sheet" id="sheet"><div class="sheetb" id="sheetB" role="dialog"></div></div>
+<style>
+:root[data-theme=light]{color-scheme:light;--bg:#ece8ef;--pane:#fbfafc;--row:#f0ecf3;--line:#e2dce6;--ink:#17141a;--dim:#6c6672}
+:root[data-theme=light] .pop,:root[data-theme=light] .dlg form,:root[data-theme=light] .sheetb,:root[data-theme=light] .setp,:root[data-theme=light] .selbar{background:#fff}
+:root[data-theme=light] .pop button:hover{background:#f0ecf3}
+:root[data-theme=light] .hero .meta{color:#000a}
+:root[data-theme=light] .hero{background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 45%,#fff) 0%,transparent 100%)}
+:root[data-theme=light] .full{background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 55%,#fff),#fbfafc 80%)}
+:root[data-theme=light] .pp{background:#17141a;color:#fff}
+:root[data-theme=light] .dlg input{background:#f0ecf3}
+.tg,.ex{font-style:normal;font-size:10px;font-weight:800;border-radius:4px;padding:1px 5px;margin-right:6px;background:#ffffff1f;color:var(--dim);vertical-align:1px}
+.tg.au{background:#3ddc9733;color:#3ddc97}.ex{background:#ffffff2e;color:var(--ink)}
+.hg p{margin:0;font-size:14px;font-weight:600;opacity:.85}.hg h1{margin:6px 0 4px}
+.sbox{display:flex;align-items:center;gap:10px;background:#fff;color:#17141a;border-radius:10px;padding:0 14px;max-width:640px;margin-top:10px}
+.sbox input{flex:1;border:0;background:none;color:#17141a;font-size:17px;min-height:50px;outline:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;background:none}
+:root[data-theme=light] .chip{border-color:#0002}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d12}
+.home{padding:0 28px 20px}
+.hs{margin:6px 0 24px}.hs h2{font-size:21px;margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.more{margin-left:auto;font-size:13px;color:var(--dim);font-weight:700;padding:8px 4px;min-height:40px}
+.hrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.tc{flex:0 0 156px;scroll-snap-align:start;text-align:left;display:grid;gap:6px;padding:10px;border-radius:10px;background:transparent}
+.tc:hover{background:var(--row)}.tc:active{transform:scale(.97)}
+.tc .cv{width:100%;aspect-ratio:1;border-radius:8px;box-shadow:0 8px 20px #0005}
+.tc.ar .cv{border-radius:50%}
+.tc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.tc small{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixc{position:relative;background:linear-gradient(135deg,hsl(var(--g) 70% 55%),hsl(calc(var(--g) + 70) 60% 30%))!important}
+.mixc img{position:absolute;inset:0;opacity:.55}.mixc span{position:relative;font-weight:800;font-size:20px;line-height:1.05;color:#fff;text-shadow:0 2px 10px #0008;align-self:end;justify-self:start;padding:10px}
+.mixc{display:grid!important;place-items:stretch!important}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,45%),1fr));gap:10px;margin:4px 0 26px}
+.qk{display:flex;align-items:center;gap:12px;background:var(--row);border-radius:8px;overflow:hidden;text-align:left;min-height:56px;padding-right:10px}
+.qk .cv{width:56px;height:56px}.qk b{font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gt{min-height:84px;border-radius:10px;text-align:left;padding:12px 14px;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,hsl(var(--g) 65% 45%),hsl(calc(var(--g) + 40) 70% 28%));align-items:start;display:flex}
+.onbc{background:linear-gradient(135deg,#ff4f7b55,#ffb34733);border-radius:14px;padding:20px;display:grid;gap:6px;justify-items:start}.onbc p{margin:0 0 6px;color:var(--dim)}
+.dimp{color:var(--dim);margin:0 0 10px}
+.tfs{background:linear-gradient(135deg,#ffd23f22,#ff4f7b22 60%,transparent);border-radius:16px;padding:14px}
+.tfh{display:flex;align-items:center;gap:16px;text-align:left;margin-bottom:12px;padding:4px;border-radius:12px}
+.tfh .cv{width:84px;height:84px;border-radius:50%;box-shadow:0 8px 24px #0006}
+.tfh small{display:block;color:var(--dim);font-weight:600}.tfh b{display:block;font-size:30px;font-weight:800;line-height:1.05}.tfh span{color:#ffd23f;font-weight:700;font-size:13px;letter-spacing:.02em}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff22;border-top-color:var(--acc);animation:sp .8s linear infinite;margin:20px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 20px 30px}.grid2 .tc{flex:none}
+#alt2{padding:0 28px 10px}
+.libl{padding:0 20px 30px;display:grid;gap:2px}.libl .nv{color:var(--ink)}.lh3{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 10px 8px;font-size:18px}
+.sheet{z-index:72}.sheetb{background:#232026;border-radius:16px;padding:22px;width:min(560px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.sheetb h3{margin:0 0 8px;font-size:21px}
+.sbt{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.ir{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.ir span{color:var(--dim)}.ir b{text-align:right;font-weight:600}
+.ihead{display:flex;gap:14px;align-items:center;margin:8px 0 10px}.ihead .cv{width:72px;height:72px;border-radius:8px}.ihead b{display:block;font-size:18px}.ihead small{color:var(--dim)}
+.olist{display:grid;gap:8px;margin-top:10px}.oi{display:block;padding:14px 16px;border-radius:10px;background:var(--row);color:var(--ink);text-decoration:none;font-weight:700}
+.onbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:12px}
+.ob{display:grid;gap:6px;justify-items:center;text-align:center;padding:6px;border-radius:12px}
+.ob .cv{width:84px;height:84px;border-radius:50%;border:3px solid transparent}.ob[aria-pressed=true] .cv{border-color:var(--acc);box-shadow:0 0 0 3px #ff4f7b44}
+.ob b{font-size:13px;line-height:1.2}
+.prevn{margin:0;color:var(--dim);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.pb{position:relative}.pb::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--pv,0%),transparent var(--pv,0%));display:none}
+.bnav{display:none}
+.app{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+button:active{transform:scale(.97)}
+@media(max-width:700px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;padding:max(6px,env(safe-area-inset-top)) 6px 0;gap:6px}
+  .side{display:none}
+  .pb::before{display:block}
+  .bnav{display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+  .bnav button{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--dim);padding:6px 0 8px;min-height:56px}
+  .bnav button[aria-current=true]{color:var(--ink)}
+  .home{padding:0 14px 20px}#alt2{padding:0 14px}
+  .tc{flex-basis:132px;padding:6px}
+  .quick{grid-template-columns:1fr 1fr}
+  .gtiles{grid-template-columns:1fr 1fr}
+  .hero{padding:22px 16px 14px}.hero h1{font-size:30px}
+  .sheet{place-items:end center;padding:0}.sheetb{border-radius:18px 18px 0 0;width:100%;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+  .queue,.lyr{bottom:140px}.selbar{bottom:142px}.toast{bottom:150px}
+}
+</style>
+<div class="toast" id="toast" role="status"></div>
+<audio id="au" preload="auto"></audio>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
