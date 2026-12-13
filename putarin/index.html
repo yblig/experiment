@@ -99,7 +99,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
   <header class="hero" id="hero"></header>
   <div class="acts">
     <button class="bigplay" id="playList" aria-label="Putar list ini"><svg class="i"><use href="#i-play"/></svg></button>
-    <label class="upl"><svg class="i" style="width:18px;height:18px"><use href="#i-plus"/></svg>Upload MP3<input type="file" id="fIn" accept="audio/mpeg,audio/*,.mp3" multiple></label>
+    <label class="upl"><svg class="i" style="width:18px;height:18px"><use href="#i-plus"/></svg>Upload MP3<input type="file" id="fIn" accept="audio/mpeg,audio/*,.mp3,.zip,application/zip" multiple></label>
     <button class="ghostb" id="selBtn">Pilih</button>
     <span id="plTools"></span>
     <div class="tool">
@@ -383,6 +383,10 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
   <div class="sw2"><div>Normalisasi volume<small>Lagu yang pelan jadi lebih kenceng, yang kenceng diredam</small></div><input type="checkbox" class="swc" id="normSw"></div>
   <div class="sw2"><div>Fade halus<small>Suara masuk dan keluar pelan pas play, pause, dan ganti lagu</small></div><input type="checkbox" class="swc" id="fadeSw"></div>
   <div class="sw2"><div>Kecepatan putar</div><div class="chips" id="rateC"></div></div>
+  <h3>Lagu full (YouTube)</h3>
+  <p class="dimp" id="ykState"></p>
+  <div class="sw2"><div>Putar versi full<small>Lagu Deezer dicariin versi lengkapnya di YouTube</small></div><input type="checkbox" class="swc" id="fullSw"></div>
+  <div class="kset"><input id="ykSet" placeholder="Kunci API YouTube" autocomplete="off" spellcheck="false" aria-label="Kunci API YouTube"><button class="chip" id="ykSaveS">Simpan</button><button class="chip" id="ykHelp">Cara dapetin</button></div>
   <h3>Tampilan</h3>
   <div class="chips" id="themeC"></div>
   <div class="sw2"><div>Mode nonstop<small>Musik gak berhenti sendiri walau layar mati, ada suara dari app lain, atau list nya abis (lanjut ke lagu mirip)</small></div><input type="checkbox" class="swc" id="nsSw"></div>
@@ -397,6 +401,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
   <h3>Shortcut keyboard</h3>
   <div class="keys"><kbd>Spasi</kbd><span>Putar / jeda</span><kbd>← →</kbd><span>Mundur / maju 5 detik</span><kbd>Shift + ← →</kbd><span>Lagu sebelumnya / berikutnya</span><kbd>↑ ↓</kbd><span>Volume</span><kbd>L</kbd><span>Suka lagu ini</span><kbd>S</kbd><span>Acak</span><kbd>R</kbd><span>Ulangi</span><kbd>M</kbd><span>Bisukan</span><kbd>F</kbd><span>Layar pemutar</span><kbd>Y</kbd><span>Lirik</span><kbd>B</kbd><span>Loop A-B</span><kbd>?</kbd><span>Buka pengaturan ini</span></div>
 </div></section>
+<div class="ytb" id="ytBox" aria-label="Player YouTube"><div id="ytFrame"></div></div>
 <div class="dlg sheet" id="sheet"><div class="sheetb" id="sheetB" role="dialog"></div></div>
 <style>
 :root[data-theme=light]{color-scheme:light;--bg:#ece8ef;--pane:#fbfafc;--row:#f0ecf3;--line:#e2dce6;--ink:#17141a;--dim:#6c6672}
@@ -522,6 +527,16 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .nv{transition:background .2s,transform .15s}.nv:active{transform:scale(.97)}
 .chip{transition:background .2s,border-color .2s,transform .15s}
 .hero .cv img,.tc .cv img{transition:transform .5s}
+</style>
+<style>
+.ytb{position:fixed;right:12px;bottom:104px;width:320px;height:200px;z-index:39;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 14px 40px #000c;display:none}
+.ytb.on{display:block;animation:zin .3s cubic-bezier(.2,.8,.2,1)}
+.ytb.infull{z-index:45;border-radius:10px;box-shadow:0 20px 60px #000a}
+.ytb iframe{width:100%;height:100%;border:0;display:block}
+.kset{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.kset input{flex:1;min-width:200px;background:var(--row);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;min-height:44px}
+.kbox{margin:12px 0 4px;max-width:none}.kbox input{font-size:15px}
+.steps2{margin:8px 0 10px;padding-left:22px;display:grid;gap:6px}.steps2 a{color:var(--acc2)}
+@media(max-width:700px){.ytb{bottom:142px;right:8px;width:min(320px,calc(100vw - 16px))}}
 </style>
 <div class="toast" id="toast" role="status"></div>
 <audio id="au" preload="auto"></audio>

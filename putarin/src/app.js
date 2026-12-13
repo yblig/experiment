@@ -10,7 +10,55 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=s=>!isFinite(s)?'0:00':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
-const au=$('au');au.crossOrigin='anonymous';
+const el=$('au');el.crossOrigin='anonymous';
+const AEV=['play','pause','ended','error','timeupdate','loadedmetadata','stalled','waiting','playing'];
+// One object the whole app talks to. Plays files/streams in <audio>, or full songs in the official YouTube player.
+class Player extends EventTarget{
+  constructor(){super();this.mode='el';this._ys='';for(const ev of AEV)el.addEventListener(ev,()=>{if(this.mode==='el')this.dispatchEvent(new Event(ev))})}
+  get src(){return this.mode==='yt'?this._ys:el.src}
+  set src(v){v=String(v);if(v.startsWith('yt:')){this.mode='yt';el.pause();el.removeAttribute('src');try{el.load()}catch(e){}this._ys=v;YTW.load(v.slice(3))}else{if(this.mode==='yt')YTW.stop();this.mode='el';this._ys='';el.src=v}}
+  removeAttribute(a){if(a!=='src')return;if(this.mode==='yt'){YTW.stop();this._ys='';this.mode='el'}else el.removeAttribute('src')}
+  get currentTime(){return this.mode==='yt'?YTW.time():el.currentTime}set currentTime(t){if(this.mode==='yt')YTW.seek(t);else el.currentTime=t}
+  get duration(){return this.mode==='yt'?YTW.dur():el.duration}
+  get paused(){return this.mode==='yt'?YTW.paused:el.paused}
+  get ended(){return this.mode==='yt'?YTW.ended:el.ended}
+  get readyState(){return this.mode==='yt'?4:el.readyState}
+  get volume(){return el.volume}set volume(v){el.volume=v;YTW.vol(v)}
+  get muted(){return el.muted}set muted(m){el.muted=m;YTW.mute(m)}
+  get playbackRate(){return el.playbackRate}set playbackRate(r){el.playbackRate=r;YTW.rate(r)}
+  get defaultPlaybackRate(){return el.defaultPlaybackRate}set defaultPlaybackRate(r){el.defaultPlaybackRate=r}
+  set crossOrigin(v){el.crossOrigin=v}
+  play(){return this.mode==='yt'?YTW.play():el.play()}
+  pause(){if(this.mode==='yt')YTW.pause();else el.pause()}
+  load(){if(this.mode==='el')el.load()}
+}
+for(const ev of AEV)Object.defineProperty(Player.prototype,'on'+ev,{set(fn){const k='_h'+ev;if(this[k])this.removeEventListener(ev,this[k]);this[k]=fn;if(fn)this.addEventListener(ev,fn)},get(){return this['_h'+ev]}});
+const YTW={p:null,ready:null,paused:true,ended:false,want:false,timer:0,meta:false,
+  init(){if(this.ready)return this.ready;this.ready=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=()=>{this.p=new YT.Player('ytFrame',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1,controls:1,fs:0,origin:location.origin},events:{onReady:()=>{this.vol(el.volume);ok()},onStateChange:e=>this.state(e.data),onError:e=>ytError(e.data)}})};
+    const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{this.ready=null;no(new Error('yt'))};document.head.appendChild(sc)});return this.ready},
+  async load(id){this.ended=false;this.paused=true;this.meta=false;showYT(true);try{await this.init()}catch(e){ytError(-1);return}if(au.mode!=='yt'||au._ys!=='yt:'+id)return;if(this.want)this.p.loadVideoById(id);else this.p.cueVideoById(id);this.rate(el.playbackRate)},
+  ev(n){if(au.mode==='yt')au.dispatchEvent(new Event(n))},
+  state(st){if(st===1){this.ended=false;if(this.paused){this.paused=false;this.ev('play');this.ev('playing')}if(!this.meta){this.meta=true;this.ev('loadedmetadata')}this.tick()}
+    else if(st===2){if(!this.paused){this.paused=true;this.ev('pause')}}
+    else if(st===0){this.ended=true;if(!this.paused){this.paused=true;this.ev('pause')}this.ev('ended')}
+    else if(st===3)this.ev('waiting')},
+  tick(){clearInterval(this.timer);this.timer=setInterval(()=>{if(au.mode!=='yt'||this.paused){clearInterval(this.timer);return}this.ev('timeupdate')},250)},
+  time(){try{return this.p&&this.p.getCurrentTime?this.p.getCurrentTime()||0:0}catch(e){return 0}},
+  dur(){try{return this.p&&this.p.getDuration?this.p.getDuration()||0:0}catch(e){return 0}},
+  seek(t){try{this.p&&this.p.seekTo(t,true)}catch(e){}},
+  play(){this.want=true;try{if(this.p&&this.p.playVideo)this.p.playVideo()}catch(e){}return Promise.resolve()},
+  pause(){this.want=false;try{this.p&&this.p.pauseVideo()}catch(e){}},
+  stop(){this.want=false;try{this.p&&this.p.stopVideo()}catch(e){}this.paused=true;clearInterval(this.timer);showYT(false)},
+  vol(v){try{this.p&&this.p.setVolume&&this.p.setVolume(Math.round(v*100))}catch(e){}},
+  mute(m){try{this.p&&(m?this.p.mute():this.p.unMute())}catch(e){}},
+  rate(r){try{this.p&&this.p.setPlaybackRate&&this.p.setPlaybackRate(r)}catch(e){}}};
+const au=new Player();
+function showYT(on){$('ytBox').classList.toggle('on',on);placeYT()}
+function placeYT(){const b=$('ytBox');if(!b.classList.contains('on'))return;const full=$('full').classList.contains('on');b.classList.toggle('infull',full);
+  if(full){const r=$('fCv').getBoundingClientRect();const w=Math.max(r.width,300),h=Math.max(w*9/16,200);b.style.cssText=`left:${r.left+r.width/2-w/2}px;top:${r.top+r.height/2-h/2}px;width:${w}px;height:${h}px`}else b.style.cssText=''}
+addEventListener('resize',placeYT);
+function ytError(code){const s=song(S.cur);if(!s)return;if(au.mode!=='yt'){return}
+  s.ytBad=true;if(S.ytmap[s.id])S.ytmap[s.id]=null;saveKV();toast(code===-1?'Player YouTube gak kebuka, pake preview dulu':'Video YouTube nya gak bisa diputer di app, pake preview');load(s.id)}
 
 // ---------- storage (IndexedDB, falls back to memory) ----------
 let idb=null;const mem={songs:new Map(),kv:new Map()};
@@ -21,8 +69,8 @@ async function del(st,k){if(idb)try{return await tx(st,'readwrite',s=>s.delete(k
 async function all(st){if(idb)try{return await tx(st,'readonly',s=>s.getAll())}catch(e){}return [...mem[st].values()]}
 
 // ---------- state ----------
-const S={songs:new Map(),liked:[],pls:[],view:{t:'all'},ctx:null,order:[],idx:-1,uq:[],shuf:false,rep:'off',vol:.8,cur:null,sel:null,plays:{},hist:[],listen:0,rate:1,eq:{b:0,m:0,t:0,p:'normal'},norm:false,fade:true,acc:'#ff4f7b',pos:0,ab:null,sleep:null,selMode:false,picked:new Set(),nonstop:true,online:new Map(),omc:{},fav:[],srch:[],noExp:false,saver:false,theme:'dark',onb:false,nav:[]};
-const saveKV=()=>put('kv',{k:'state',liked:S.liked,pls:S.pls,shuf:S.shuf,rep:S.rep,vol:S.vol,last:S.cur,plays:S.plays,hist:S.hist,listen:S.listen,rate:S.rate,eq:S.eq,norm:S.norm,fade:S.fade,acc:S.acc,pos:S.pos,omc:S.omc,fav:S.fav,srch:S.srch,noExp:S.noExp,saver:S.saver,theme:S.theme,onb:S.onb,nonstop:S.nonstop});
+const S={songs:new Map(),liked:[],pls:[],view:{t:'all'},ctx:null,order:[],idx:-1,uq:[],shuf:false,rep:'off',vol:.8,cur:null,sel:null,plays:{},hist:[],listen:0,rate:1,eq:{b:0,m:0,t:0,p:'normal'},norm:false,fade:true,acc:'#ff4f7b',pos:0,ab:null,sleep:null,selMode:false,picked:new Set(),nonstop:true,ytKey:'',full:true,ytmap:{},online:new Map(),omc:{},fav:[],srch:[],noExp:false,saver:false,theme:'dark',onb:false,nav:[]};
+const saveKV=()=>put('kv',{k:'state',liked:S.liked,pls:S.pls,shuf:S.shuf,rep:S.rep,vol:S.vol,last:S.cur,plays:S.plays,hist:S.hist,listen:S.listen,rate:S.rate,eq:S.eq,norm:S.norm,fade:S.fade,acc:S.acc,pos:S.pos,omc:S.omc,fav:S.fav,srch:S.srch,noExp:S.noExp,saver:S.saver,theme:S.theme,onb:S.onb,nonstop:S.nonstop,ytKey:S.ytKey,full:S.full,ytmap:S.ytmap});
 const urls=new Map();
 const coverURL=s=>{if(!s)return null;if(!s.cover&&s.coverUrl)return S.saver&&s.coverSmall?s.coverSmall:s.coverUrl;if(!s.cover)return null;if(!urls.has(s.id))urls.set(s.id,URL.createObjectURL(s.cover));return urls.get(s.id)};
 function cvHTML(s,label){const u=coverURL(s);if(u)return `<img src="${esc(u)}" alt="" loading="lazy">`;const h=hue(s?s.title:label||'x');return `<div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,hsl(${h} 60% 45%),hsl(${(h+50)%360} 70% 30%))"><svg class="i"><use href="#i-note"/></svg></div>`}
@@ -34,7 +82,9 @@ const loadTags=async()=>jsmediatags;
 const readTags=(lib,f)=>new Promise(ok=>{if(!lib)return ok({});lib.read(f,{onSuccess:r=>ok(r.tags||{}),onError:()=>ok({})})});
 const getDur=b=>new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(b);a.preload='metadata';a.onloadedmetadata=()=>{ok(a.duration);URL.revokeObjectURL(u)};a.onerror=()=>{ok(0);URL.revokeObjectURL(u)};a.src=u});
 async function addFiles(files){
-  files=[...files].filter(f=>/audio|mpeg/.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));
+  const ex=[];for(const f of files){if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{toast('Lagi buka ZIP…');const {unzipSync}=await import('fflate');const z=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(x.name)&&!/__MACOSX/.test(x.name)});
+    for(const [n,d] of Object.entries(z)){const nm=n.split('/').pop();ex.push(new File([d],nm,{type:/\.mp3$/i.test(nm)?'audio/mpeg':'audio/'+nm.split('.').pop().toLowerCase()}))}}catch(e){toast('ZIP nya gak kebaca')}}else ex.push(f)}
+  files=ex.filter(f=>/audio|mpeg/.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name));
   if(!files.length){toast('Pilih file MP3 ya');return}
   toast('Nambahin '+files.length+' lagu…');const lib=await loadTags();const added=[];let dups=0;
   for(const f of files){
@@ -115,7 +165,7 @@ function renderHero(){
 function rowHTML(id,i){
   const s=song(id),on=S.cur===id,lk=isLiked(id);
   const lead=S.selMode?`<input type="checkbox" class="ck" data-act="ck" aria-label="Pilih ${esc(s.title)}"${S.picked.has(id)?' checked':''}>`:canDrag()?`<span class="grip" data-act="grip" aria-label="Geser buat ngatur urutan"><svg class="i" style="width:18px"><use href="#i-grip"/></svg></span>`:`<span class="num">${on&&!au.paused?'<span class="eqa"><i></i><i></i><i></i></span>':i+1}</span><svg class="i pi" style="width:18px"><use href="#i-play"/></svg>`;
-  return `<div class="tr${on?' on':''}${S.sel===id?' sel':''}${S.picked.has(id)?' pick':''}" role="row" data-id="${esc(id)}" style="--d:${Math.min(i,16)*28}ms"><span class="n">${lead}</span><div class="t" data-act="play"><div class="cv">${cvHTML(s)}</div><div style="min-width:0"><b>${esc(s.title)}</b><small>${s.explicit?'<i class="ex">E</i>':''}${s.src==='deezer'?'<i class="tg">Preview</i>':s.src==='audius'?'<i class="tg au">Full</i>':''}${esc(s.artist)}</small></div></div><span class="al">${esc(s.album)}</span><button class="hb${lk?' lk':''}" data-act="like" aria-label="${lk?'Batal suka':'Suka'}"><svg class="i" style="width:20px"><use href="#i-heart${lk?'':'-o'}"/></svg></button><span class="d">${fmt(s.full||s.dur)}</span><button class="hb" data-act="more" aria-label="Opsi lain"><svg class="i" style="width:20px"><use href="#i-more"/></svg></button></div>`;
+  return `<div class="tr${on?' on':''}${S.sel===id?' sel':''}${S.picked.has(id)?' pick':''}" role="row" data-id="${esc(id)}" style="--d:${Math.min(i,16)*28}ms"><span class="n">${lead}</span><div class="t" data-act="play"><div class="cv">${cvHTML(s)}</div><div style="min-width:0"><b>${esc(s.title)}</b><small>${s.explicit?'<i class="ex">E</i>':''}${s.src==='deezer'?(S.ytKey&&S.full&&!s.ytBad?'<i class="tg au">Full</i>':'<i class="tg">Preview</i>'):s.src==='audius'?'<i class="tg au">Full</i>':''}${esc(s.artist)}</small></div></div><span class="al">${esc(s.album)}</span><button class="hb${lk?' lk':''}" data-act="like" aria-label="${lk?'Batal suka':'Suka'}"><svg class="i" style="width:20px"><use href="#i-heart${lk?'':'-o'}"/></svg></button><span class="d">${fmt(s.full||s.dur)}</span><button class="hb" data-act="more" aria-label="Opsi lain"><svg class="i" style="width:20px"><use href="#i-more"/></svg></button></div>`;
 }
 function renderRows(){
   const ids=viewIds();const o=OV[vKey(S.view)];
@@ -180,7 +230,7 @@ async function recover(){
 let resumeAt=0;
 au.addEventListener('timeupdate',()=>{if(!switching&&au.currentTime>0.5){resumeAt=au.currentTime;if(failN&&Date.now()-failAt>30000)failN=0}});
 au.onerror=()=>{if(au.src&&S.cur&&!switching)setTimeout(recover,600)};
-au.onended=()=>{const es=song(S.cur);if(es&&es.src==='deezer'&&!S.prevTold){S.prevTold=true;toast('Preview 30 detik abis. Lagu full ada di tombol “Dengerin full”')}
+au.onended=()=>{const es=song(S.cur);if(es&&isPrev(es)&&!S.prevTold){S.prevTold=true;if(!S.ytKey)setTimeout(askYT,400);else toast('Preview abis, versi full nya gak ketemu')}
 if(S.sleep&&S.sleep.end){S.sleep=null;userPaused=true;renderSleep();toast('Sleep timer: musik berhenti');return}next(true)};
 au.onplay=au.onpause=()=>{if(!au.paused&&AC&&!fading&&fadeG.gain.value<.05)fadeTo(1,.25);if(!au.paused)userPaused=false;renderBar();renderRows();nativeNow()};
 // nonstop: if something else (another app, a call, the system) pauses the music, start it again
@@ -227,7 +277,7 @@ let lastVol=.8;$('mute').onclick=()=>{if(S.vol){lastVol=S.vol;setVol(0)}else set
 
 function renderBar(){
   const s=song(S.cur),pl=!au.paused;
-  $('npCv').innerHTML=s?cvHTML(s):cvHTML(null,'x');$('npT').textContent=s?s.title:'Belum ada lagu';$('npA').textContent=s?(s.src==='deezer'?'Preview 30 dtk · ':'')+s.artist:'Cari lagu atau upload MP3';$('fFull').style.display=s&&s.src==='deezer'?'':'none';$('fPrevNote').style.display=s&&s.src==='deezer'?'':'none';
+  $('npCv').innerHTML=s?cvHTML(s):cvHTML(null,'x');$('npT').textContent=s?s.title:'Belum ada lagu';const pv=s&&isPrev(s);$('npA').textContent=s?(pv?'Preview 30 dtk · ':au.mode==='yt'?'Full · YouTube · ':'')+s.artist:'Cari lagu atau upload MP3';$('fFull').style.display=pv?'':'none';$('fPrevNote').style.display=pv?'':'none';
   $('fCv').innerHTML=s?cvHTML(s):cvHTML(null,'x');$('fT').textContent=s?s.title:'Belum ada lagu';$('fA').textContent=s?s.artist+(s.album?' · '+s.album:''):'';
   for(const b of ['pp','fPp']){$(b).innerHTML=`<svg class="i"><use href="#i-${pl?'pause':'play'}"/></svg>`;$(b).setAttribute('aria-label',pl?'Jeda':'Putar')}
   $('full').classList.toggle('paused',!pl);$('pb').classList.toggle('playing',pl);
@@ -340,7 +390,7 @@ let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('
 let AC=null,srcN,eqN=[],comp,mk,fadeG,anl,fading=false,fadeT=0;
 function graphInit(){
   if(AC)return;
-  try{AC=new (window.AudioContext||window.webkitAudioContext)();srcN=AC.createMediaElementSource(au);
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();srcN=AC.createMediaElementSource(el);
     eqN=[['lowshelf',110],['peaking',1200],['highshelf',7000]].map(([t,f])=>{const b=AC.createBiquadFilter();b.type=t;b.frequency.value=f;if(t==='peaking')b.Q.value=.8;return b});
     comp=AC.createDynamicsCompressor();comp.threshold.value=-26;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.25;
     mk=AC.createGain();mk.gain.value=1.7;fadeG=AC.createGain();anl=AC.createAnalyser();anl.fftSize=256;
@@ -467,7 +517,7 @@ function renderSet(){
   $('eqPre').innerHTML=Object.entries(PRE).map(([k,[n]])=>`<button class="chip" data-pre="${k}" aria-pressed="${S.eq.p===k}">${n}</button>`).join('');
   $('eqB').value=S.eq.b;$('eqM').value=S.eq.m;$('eqT').value=S.eq.t;$('normSw').checked=S.norm;$('fadeSw').checked=S.fade;
   $('rateC').innerHTML=RATES.map(r=>`<button class="chip" data-rate="${r}" aria-pressed="${S.rate===r}">${r}x</button>`).join('');
-  $('nsSw').checked=S.nonstop;$('expSw').checked=S.noExp;$('saverSw').checked=S.saver;$('hapSw').checked=haptics.isEnabled();
+  $('nsSw').checked=S.nonstop;$('fullSw').checked=S.full;$('ykSet').value=S.ytKey;$('ykState').textContent=S.ytKey?'Kunci kepasang, lagu Deezer diputer full':'Belum ada kunci, lagu Deezer masih preview';$('expSw').checked=S.noExp;$('saverSw').checked=S.saver;$('hapSw').checked=haptics.isEnabled();
   $('themeC').innerHTML=[['dark','Gelap'],['light','Terang']].map(([k,n])=>`<button class="chip" data-theme="${k}" aria-pressed="${S.theme===k}">${n}</button>`).join('');
   $('accC').innerHTML=ACC.map(c=>`<button class="dot" data-acc="${c}" style="background:${c}" aria-label="Warna ${c}" aria-pressed="${S.acc===c}"></button>`).join('');
 }
@@ -479,6 +529,9 @@ $('set').onclick=e=>{if(e.target===$('set'))$('set').classList.remove('on');
   const th=e.target.closest('[data-theme]');if(th){setTheme(th.dataset.theme);renderSet();saveKV()}
   const a=e.target.closest('[data-acc]');if(a){setAcc(a.dataset.acc);renderSet();saveKV()}};
 for(const [id,k] of [['eqB','b'],['eqM','m'],['eqT','t']])$(id).oninput=e=>{S.eq[k]=+e.target.value;S.eq.p='custom';graphInit();applyEQ();renderSet();saveKV()};
+$('fullSw').onchange=e=>{S.full=e.target.checked;saveKV();render()};
+$('ykSaveS').onclick=async()=>{if(await saveKey($('ykSet').value))renderSet()};
+$('ykHelp').onclick=()=>{$('set').classList.remove('on');askYT()};
 $('nsSw').onchange=e=>{S.nonstop=e.target.checked;saveKV();renderNs();toast(S.nonstop?'Mode nonstop nyala':'Mode nonstop mati')};
 $('fNs').onclick=()=>{S.nonstop=!S.nonstop;saveKV();renderNs();haptics.tap();toast(S.nonstop?'Mode nonstop nyala: musik gak bakal berhenti sendiri':'Mode nonstop mati')};
 function renderNs(){$('fNs').classList.toggle('on',S.nonstop);$('fNs').setAttribute('aria-pressed',S.nonstop)}
@@ -551,14 +604,14 @@ function setLMode(m){lMode=m;$('lyr').classList.toggle('edit',m==='edit');$('lyr
 function renderLyr(){
   if(!$('lyr').classList.contains('on'))return;
   const s=lyrSong();if(!s){closeLyr();return}
-  $('lT').textContent=s.title;$('lA').textContent=s.artist+(s.lyrics?{auto:' · lirik deteksi otomatis, cek lagi ya',tag:' · lirik dari file',edit:' · lirik kamu',lrc:' · lirik dari .lrc',net:' · lirik dari lrclib.net'}[s.lyrics.src]||'':'')+(s.src==='deezer'?' · preview, lirik gak sinkron':'');
+  $('lT').textContent=s.title;$('lA').textContent=s.artist+(s.lyrics?{auto:' · lirik deteksi otomatis, cek lagi ya',tag:' · lirik dari file',edit:' · lirik kamu',lrc:' · lirik dari .lrc',net:' · lirik dari lrclib.net'}[s.lyrics.src]||'':'')+(isPrev(s)?' · preview, lirik gak sinkron':'');
   $('lAuto').disabled=busy;
   if(lMode==='edit'||lMode==='tap')return;
   const L=s.lyrics;lIdx=-2;
   if(busy){$('lb').className='lb';$('lb').innerHTML=`<div class="lempty"><h3 id="lbStage">Lagi nyiapin…</h3><div class="lprog"><i id="lbBar"></i></div><p id="lbSub">Pertama kali agak lama, modelnya sekitar 28 MB.</p></div>`;return}
   if((!L||!L.lines.length)&&!s._lrc&&!S.saver){fetchLyrics(s)}
   if(!L||!L.lines.length){$('lb').className='lb';$('lb').innerHTML=s._lrc==='busy'?`<div class="lempty"><div class="spin"></div><p>Nyari lirik di internet…</p></div>`:`<div class="lempty"><h3>Belum ada lirik</h3><p>Tekan “Cari online” buat nyari lirik di internet, “Deteksi otomatis” biar AI dengerin lagunya, atau “Edit” buat nulis sendiri.</p></div>`;return}
-  const timed=L.lines.some(x=>x.t!=null)&&s.src!=='deezer';
+  const timed=L.lines.some(x=>x.t!=null)&&!isPrev(s);
   $('lb').className='lb'+(timed?'':' static');
   $('lb').innerHTML=L.lines.map((x,i)=>`<p class="lt" data-i="${i}">${esc(x.text)||'♪'}</p>`).join('');
   syncLyr();
@@ -567,7 +620,7 @@ function syncLyr(){
   if(!$('lyr').classList.contains('on')||lMode!=='view'||busy)return;
   const s=lyrSong();if(!s||!s.lyrics)return;const L=s.lyrics.lines,t=au.currentTime+0.15;
   let k=-1;for(let i=0;i<L.length;i++)if(L[i].t!=null&&L[i].t<=t)k=i;
-  if(k>=0&&s.src!=='deezer'){const nx=L.slice(k+1).find(x=>x.t!=null),end=nx?nx.t:L[k].t+5,p=Math.max(0,Math.min(1,(t-L[k].t)/Math.max(.6,(end-L[k].t)*.85)));const cur=$('lb').querySelector('.lt.now');if(cur)cur.style.setProperty('--p',(p*100).toFixed(1)+'%')}
+  if(k>=0&&!isPrev(s)){const nx=L.slice(k+1).find(x=>x.t!=null),end=nx?nx.t:L[k].t+5,p=Math.max(0,Math.min(1,(t-L[k].t)/Math.max(.6,(end-L[k].t)*.85)));const cur=$('lb').querySelector('.lt.now');if(cur)cur.style.setProperty('--p',(p*100).toFixed(1)+'%')}
   if(k===lIdx)return;lIdx=k;
   $('lb').querySelectorAll('.lt').forEach((el,i)=>{el.classList.toggle('now',i===k);el.classList.toggle('past',i<k)});
   const el=$('lb').querySelector('.lt.now');if(el)$('lb').scrollTo({top:el.offsetTop-$('lb').clientHeight*0.3,behavior:'smooth'});
@@ -672,6 +725,7 @@ function auTrack(t) {
   return id;
 }
 async function streamURL(s) {
+  if (s.src === 'deezer' && S.ytKey && S.full && !s.ytBad) { const v = await ytFind(s); if (v) return 'yt:' + v; }
   if (s.src === 'deezer') {
     if (!s.url || Date.now() - (s.urlAt || 0) > 12e5) {
       try { const t = await dz('/track/' + s.rid + '?_=' + Math.floor(Date.now() / 6e5)); s.url = t.preview || ''; s.urlAt = Date.now(); s.release = t.release_date; s.bpm = t.bpm; s.full = t.duration || s.full; } catch (e) { /* keep old url */ }
@@ -681,6 +735,46 @@ async function streamURL(s) {
   if (s.src === 'audius') return AU + '/tracks/' + s.rid + '/stream?app_name=putarin&_=' + Date.now();
   return s.url || '';
 }
+// ---------- full songs through the official YouTube player (needs the user's own free API key) ----------
+const isPrev = s => s && s.src === 'deezer' && !(au.mode === 'yt' && S.cur === s.id);
+const isoDur = d => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0); };
+const norm = t => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+async function ytFind(s) {
+  if (S.ytmap[s.id] !== undefined) return S.ytmap[s.id];
+  const key = encodeURIComponent(S.ytKey), q = encodeURIComponent((s.artist + ' ' + s.title).replace(/\(feat[^)]*\)/ig, ''));
+  try {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q=${q}&key=${key}`);
+    if (!r.ok) { const j = await r.json().catch(() => ({})); const why = j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason; toast(why === 'quotaExceeded' ? 'Jatah YouTube hari ini abis, sementara pake preview' : 'Kunci YouTube nya bermasalah, cek di Pengaturan'); return null; }
+    const items = ((await r.json()).items || []).filter(i => i.id && i.id.videoId); if (!items.length) { S.ytmap[s.id] = null; saveKV(); return null; }
+    const d = await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${items.map(i => i.id.videoId).join(',')}&key=${key}`)).json();
+    const dur = {}; (d.items || []).forEach(v => { dur[v.id] = isoDur(v.contentDetails && v.contentDetails.duration); });
+    const nt = norm(s.title), na = norm(s.artist), BAD = /\b(live|cover|karaoke|slowed|sped|nightcore|8d|reaction|tutorial|instrumental|remix|lyrics? video|1 hour|loop|extended)\b/i;
+    let best = null, bs = -1e9;
+    for (const it of items) {
+      const id = it.id.videoId, vt = norm(it.snippet.title), ch = norm(it.snippet.channelTitle), df = s.full && dur[id] ? Math.abs(dur[id] - s.full) : 20;
+      let sc = 0; if (nt && vt.includes(nt)) sc += 4; if (na && (ch.includes(na) || vt.includes(na))) sc += 3; if (/ topic$/.test(ch)) sc += 3; if (/official/.test(vt)) sc += 1;
+      if (BAD.test(it.snippet.title) && !BAD.test(s.title)) sc -= 6; sc -= df / 6; if (df > 60) sc -= 8;
+      if (sc > bs) { bs = sc; best = id; }
+    }
+    if (bs < -6) best = null;
+    S.ytmap[s.id] = best; saveKV(); return best;
+  } catch (e) { return null; }
+}
+const YT_GUIDE = `<ol class="steps2"><li>Buka <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">halaman YouTube Data API</a> terus login pake akun Google kamu.</li><li>Kalo disuruh, bikin project baru. Namanya bebas, misal Putarin.</li><li>Tekan <b>Aktifkan</b> (Enable).</li><li>Buka menu <b>Kredensial</b>, tekan <b>Buat kredensial</b>, pilih <b>Kunci API</b>, terus salin kuncinya.</li><li>Tempel di bawah ini, tekan Simpan. Selesai, semua lagu jadi full.</li></ol><p class="dimp">Gratis, gak perlu kartu kredit. Jatahnya sekitar 100 lagu baru per hari, lagu yang udah pernah diputer gak makan jatah lagi. Diputer lewat player YouTube resmi, jadi kadang ada iklan dan video nya keliatan di pojok.</p>`;
+async function testKey(k) { try { const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=id&type=video&maxResults=1&q=music&key=${encodeURIComponent(k)}`); return r.ok; } catch (e) { return false; } }
+async function saveKey(k, from) {
+  k = (k || '').trim(); if (!k) { S.ytKey = ''; saveKV(); toast('Kunci YouTube dihapus'); return true; }
+  toast('Ngecek kunci…'); if (!(await testKey(k))) { toast('Kuncinya gak bisa dipake. Pastiin YouTube Data API udah diaktifin'); return false; }
+  S.ytKey = k; S.full = true; for (const v of [...S.online.values(), ...S.songs.values()]) v.ytBad = false; saveKV(); haptics.success && haptics.success(); toast('Mantap, sekarang semua lagu full'); render(); return true;
+}
+function askYT() {
+  sheet(`<h3>Mau semua lagu full?</h3><p class="dimp">Lagu dari Deezer cuma preview 30 detik. Biar full, Putarin muter versi lengkapnya lewat player YouTube resmi. Kamu cuma perlu kunci YouTube gratis, sekali aja.</p>${YT_GUIDE}<div class="sbox kbox"><input id="ykIn" placeholder="Tempel kunci API di sini" autocomplete="off" spellcheck="false"></div><div class="sbt"><button class="pill" data-close="1">Nanti</button><button class="pill pr" id="ykSave">Simpan</button></div>`);
+  $('ykSave').onclick = async () => { if (await saveKey($('ykIn').value)) { closeSheet(); const c = song(S.cur); if (c && c.src === 'deezer') load(c.id); } };
+}
+// YouTube rules: its player only plays while the app is on screen
+let bgYT = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (au.mode === 'yt' && !au.paused) { bgYT = true; userPaused = true; au.pause(); } } else if (bgYT) { bgYT = false; softPlay(); } });
+new MutationObserver(placeYT).observe($('full'), { attributes: true, attributeFilter: ['class'] });
 const strip = s => { const o = { ...s }; delete o.blob; delete o.cover; return o; };
 function ensureSaved(id) {
   const s = song(id); if (!s || S.songs.has(id)) return;
@@ -784,7 +878,7 @@ function heroOnline(v) {
   const kind = { chart: 'Chart', dzartist: 'Artis', dzalbum: 'Album', dzgenre: 'Genre', radio: 'Radio', aud: 'Audius · lagu lengkap', mix: 'Dibuat buat kamu' }[v.t];
   const pic = o.pic ? `<div class="cv"${v.t === 'dzartist' ? ' style="border-radius:50%"' : ''}><img src="${esc(o.pic)}" alt=""></div>` : `<div class="cv" style="background:linear-gradient(135deg,hsl(${h} 60% 45%),hsl(${(h + 60) % 360} 60% 30%))"><svg class="i"><use href="#${v.t === 'aud' ? 'i-note' : v.t === 'radio' ? 'i-rep' : 'i-play'}"/></svg></div>`;
   const followed = v.t === 'dzartist' && S.fav.some(a => String(a.id) === String(v.id));
-  $('hero').innerHTML = `${pic}<div><p>${kind}</p><h1>${esc(o.title || v.name || (o.loading ? 'Memuat…' : ''))}</h1><div class="meta">${esc(o.sub || (o.ids ? o.ids.length + ' lagu' : ''))}${v.t === 'aud' ? ' · diputar penuh, gratis & legal' : v.t !== 'search' && v.t !== 'aud' ? ' · preview 30 detik' : ''}</div></div>`;
+  $('hero').innerHTML = `${pic}<div><p>${kind}</p><h1>${esc(o.title || v.name || (o.loading ? 'Memuat…' : ''))}</h1><div class="meta">${esc(o.sub || (o.ids ? o.ids.length + ' lagu' : ''))}${v.t === 'aud' ? ' · diputar penuh, gratis & legal' : v.t !== 'search' && v.t !== 'aud' ? (S.ytKey && S.full ? ' · full lewat YouTube' : ' · preview 30 detik') : ''}</div></div>`;
   $('plTools').innerHTML = v.t === 'dzartist' ? `<button class="ghostb" data-go="radio:${esc(String(v.id))}:${esc(o.title || '')}">Radio artis</button> <button class="ghostb" id="follow">${followed ? 'Diikuti ✓' : 'Ikuti'}</button>` : v.t === 'dzalbum' && o.artistId ? `<button class="ghostb" data-go="dzartist:${o.artistId}">Lihat artis</button>` : '';
   if ($('follow')) $('follow').onclick = () => { const i = S.fav.findIndex(a => String(a.id) === String(v.id)); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(o.artist); saveKV(); haptics.light(); toast(i >= 0 ? 'Berhenti ngikutin' : 'Ngikutin ' + o.title); renderHero(); };
   $('playList').disabled = !(o.ids && o.ids.length);
@@ -805,7 +899,7 @@ function homeHTML() {
   const ar = OV.homeArtists;
   const tf = OV[vKey(TFV)], tfIds = filt(tf && tf.ids).slice(0, 14);
   const tfSec = `<section class="hs tfs"><button class="tfh" data-go="dzartist:${TF.id}"><div class="cv"><img src="${esc(tf && tf.pic || TF.pic)}" alt=""></div><div><small>Artis favoritmu</small><b>Toby Fox</b><span>UNDERTALE · DELTARUNE</span></div></button><div class="hrow">${tfIds.length ? tfIds.map((id, i) => tcard(id, vKey(TFV), i)).join('') : tf && tf.err ? '<p class="dimp">Gak nyambung ke internet.</p>' : '<div class="spin"></div>'}</div>${tf && tf.albums ? `<h2 style="margin-top:18px">Soundtrack Undertale & Deltarune</h2><div class="hrow">${tf.albums.map(albcard).join('')}</div>` : ''}</section>`;
-  return `<div class="home">${q}${tfSec}${mixes}${row(vKey({ t: 'chart', id: 'id' }), 'Top Indonesia', 'chart:id')}${row(vKey({ t: 'chart', id: 'gl' }), 'Top Global', 'chart:gl')}${row(vKey({ t: 'aud' }), 'Lagu full gratis · Audius', 'aud:')}${ar && ar.length ? sect('Artis populer', '', ar.map(acard).join('')) : ''}<section class="hs"><h2>Jelajah genre</h2>${genreTiles()}</section><p class="note" style="padding:8px 0 24px">Lagu dari Deezer diputar sebagai preview 30 detik. Lagu Audius diputar penuh. Buat versi lengkap lagu terkenal, tekan ⋯ lalu “Dengerin versi full”.</p></div>`;
+  return `<div class="home">${q}${tfSec}${mixes}${row(vKey({ t: 'chart', id: 'id' }), 'Top Indonesia', 'chart:id')}${row(vKey({ t: 'chart', id: 'gl' }), 'Top Global', 'chart:gl')}${row(vKey({ t: 'aud' }), 'Lagu full gratis · Audius', 'aud:')}${ar && ar.length ? sect('Artis populer', '', ar.map(acard).join('')) : ''}<section class="hs"><h2>Jelajah genre</h2>${genreTiles()}</section>${S.ytKey ? '' : `<p class="note" style="padding:8px 0 24px">Lagu Deezer sekarang masih preview 30 detik. <button class="chip" id="ytAsk">Bikin semua lagu full</button></p>`}</div>`;
 }
 let homeLoading = false;
 async function loadHome() {
@@ -847,10 +941,11 @@ $('main').addEventListener('input', e => {
   sqT = setTimeout(() => { const q = e.target.value.trim(); S.view = { t: 'search', q, tab: S.view.tab || 'song' }; renderAlt(); renderHero(); renderRows(); if (q.length >= 2) ensureView(S.view).then(o => { if (o && !o.err && q.length > 2) { S.srch = [q, ...S.srch.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 12); saveKV(); } }); }, 380);
 });
 $('main').addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-pl],[data-play],[data-tab],[data-q],[data-retry],#onbGo,#clrS,#libNew,.libl .nv');
+  const t = e.target.closest('[data-go],[data-pl],[data-play],[data-tab],[data-q],[data-retry],#onbGo,#clrS,#libNew,#ytAsk,.libl .nv');
   if (!t) return; haptics.tap();
   if (t.matches('.libl .nv')) { go(t.dataset.v === 'pl' ? { t: 'pl', id: t.dataset.id } : { t: t.dataset.v }); return; }
   if (t.id === 'onbGo') { onboard(); return; }
+  if (t.id === 'ytAsk') { askYT(); return; }
   if (t.id === 'clrS') { S.srch = []; saveKV(); renderAlt(); return; }
   if (t.id === 'libNew') { newPl(false); return; }
   if (t.dataset.retry) { if (S.view.t === 'home') { for (const k of Object.keys(OV)) if (OV[k].err) delete OV[k]; loadHome(); renderAlt(); } else ensureView(S.view, true); return; }
@@ -888,7 +983,7 @@ function openFull(s) {
   const q = encodeURIComponent(s.artist + ' ' + s.title);
   sheet(`<h3>Dengerin versi lengkap</h3><p class="dimp">Lagu ini cuma preview 30 detik di sini. Versi full ada di app resmi:</p><div class="olist"><a class="oi" href="https://music.youtube.com/search?q=${q}" target="_blank" rel="noopener">YouTube Music</a><a class="oi" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a><a class="oi" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">YouTube</a><a class="oi" href="${esc(s.link || 'https://www.deezer.com')}" target="_blank" rel="noopener">Deezer</a></div><div class="sbt"><button class="pill" data-close="1">Tutup</button></div>`);
 }
-$('fFull').onclick = () => { const s = song(S.cur); if (s) openFull(s); };
+$('fFull').onclick = () => { const s = song(S.cur); if (!s) return; if (!S.ytKey) askYT(); else openFull(s); };
 async function onboard() {
   sheet('<h3>Pilih artis favoritmu</h3><p class="dimp">Pilih beberapa, nanti beranda bikin mix dari mereka.</p><div class="empty"><div class="spin"></div></div>');
   let arts = [];
@@ -934,6 +1029,7 @@ async function fetchLyrics(s, manual) {
 }
 $('lNet').onclick = () => { const s = song(S.cur); if (s) { s._lrc = ''; fetchLyrics(s, true); } };
 
+window.__putarin={S,au,load:id=>load(id),song};
 // ---------- boot ----------
 (async()=>{
   try{await storage.init()}catch(e){}
@@ -944,7 +1040,7 @@ $('lNet').onclick = () => { const s = song(S.cur); if (s) { s._lrc = ''; fetchLy
   for(const s of await all('songs'))S.songs.set(s.id,s);
   const kv=(await all('kv')).find(x=>x.k==='state');
   if(kv){S.liked=kv.liked||[];S.pls=kv.pls||[];S.shuf=!!kv.shuf;S.rep=kv.rep||'off';setVol(kv.vol??.8);
-    S.omc=kv.omc||{};for(const [k,m] of Object.entries(S.omc))if(!S.songs.has(k))S.online.set(k,m);S.fav=kv.fav||[];S.srch=kv.srch||[];S.noExp=!!kv.noExp;S.saver=!!kv.saver;setTheme(kv.theme||'dark');S.onb=!!kv.onb;S.nonstop=kv.nonstop!==false;
+    S.omc=kv.omc||{};for(const [k,m] of Object.entries(S.omc))if(!S.songs.has(k))S.online.set(k,m);S.fav=kv.fav||[];S.srch=kv.srch||[];S.noExp=!!kv.noExp;S.saver=!!kv.saver;setTheme(kv.theme||'dark');S.onb=!!kv.onb;S.nonstop=kv.nonstop!==false;S.ytKey=kv.ytKey||'';S.full=kv.full!==false;S.ytmap=kv.ytmap||{};
     S.plays=kv.plays||{};S.hist=kv.hist||[];S.listen=kv.listen||0;S.eq=kv.eq||S.eq;S.norm=!!kv.norm;S.fade=kv.fade!==false;setAcc(kv.acc||S.acc);setRate(kv.rate||1);
     if(kv.last&&hasSong(kv.last)){const ids=listOf({t:'all'});S.ctx={ids,key:'all'};buildOrder(ids.indexOf(kv.last));const pos=kv.pos||0;await load(kv.last,false);
       if(pos>2)au.addEventListener('loadedmetadata',()=>{if(pos<au.duration-3){au.currentTime=pos;toast('Lanjut dari '+fmt(pos))}},{once:true})}}
