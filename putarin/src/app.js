@@ -136,7 +136,7 @@ function buildOrder(start){
 }
 let curUrl=null,switching=false;
 async function load(id,autoplay=true){
-  switching=true;try{
+  switching=true;resumeAt=0;try{
   const s=song(id);if(!s)return;
   if(autoplay&&S.fade&&AC&&!au.paused){fadeTo(0,.15);await new Promise(r=>setTimeout(r,150))}
   if(curUrl&&curUrl.startsWith('blob:'))URL.revokeObjectURL(curUrl);
@@ -160,17 +160,38 @@ function prev(){
   let k=S.idx-1;if(k<0)k=S.rep==='all'?S.order.length-1:0;S.idx=k;load(S.ctx.ids[S.order[k]]);
 }
 function toggle(){if(!S.cur){const ids=viewIds();if(ids.length)playFrom(ids,0);return}au.paused?softPlay().catch(()=>{}):softPause()}
-au.onerror=()=>{if(au.src&&S.cur){const s=song(S.cur);if(s&&!s.blob){toast('Lagu gagal diputar, lanjut berikutnya');setTimeout(()=>next(true),800)}}};
-au.onended=()=>{if(S.sleep&&S.sleep.end){S.sleep=null;userPaused=true;renderSleep();toast('Sleep timer: musik berhenti');return}next(true)};
+// stream broke (expired link, network drop): reconnect and continue from the same second
+let recovering=false,failN=0,failId='',failAt=0;
+async function recover(){
+  const s=song(S.cur);if(!s||recovering||switching)return;recovering=true;
+  const t=Math.max(au.currentTime||0,resumeAt||0),id=S.cur;
+  try{
+    if(failId!==id){failId=id;failN=0}
+    failAt=Date.now();if(++failN>4){toast('Lagu ini gak bisa diputar, lanjut berikutnya');next(true);return}
+    switching=true;
+    const u=s.blob?(curUrl||URL.createObjectURL(s.blob)):(s.urlAt=0,await streamURL(s));
+    if(!u||S.cur!==id)return;
+    resumeAt=t;au.src=s.src==='audius'?u+'&_='+Date.now():u;
+    await new Promise(r=>{const ok=()=>{clearTimeout(tm);r()};const tm=setTimeout(ok,10000);au.addEventListener('loadedmetadata',ok,{once:true})});
+    try{if(t>0)au.currentTime=t}catch(e){}
+    switching=false;if(!userPaused)await au.play().catch(()=>{});
+  }finally{switching=false;recovering=false}
+}
+let resumeAt=0;
+au.addEventListener('timeupdate',()=>{if(!switching&&au.currentTime>0.5){resumeAt=au.currentTime;if(failN&&Date.now()-failAt>30000)failN=0}});
+au.onerror=()=>{if(au.src&&S.cur&&!switching)setTimeout(recover,600)};
+au.onended=()=>{const es=song(S.cur);if(es&&es.src==='deezer'&&!S.prevTold){S.prevTold=true;toast('Preview 30 detik abis. Lagu full ada di tombol “Dengerin full”')}
+if(S.sleep&&S.sleep.end){S.sleep=null;userPaused=true;renderSleep();toast('Sleep timer: musik berhenti');return}next(true)};
 au.onplay=au.onpause=()=>{if(!au.paused&&AC&&!fading&&fadeG.gain.value<.05)fadeTo(1,.25);if(!au.paused)userPaused=false;renderBar();renderRows();nativeNow()};
 // nonstop: if something else (another app, a call, the system) pauses the music, start it again
 au.addEventListener('pause',()=>{if(!S.nonstop||userPaused||switching||au.ended||!S.cur||!au.src)return;
   setTimeout(()=>{if(au.paused&&!userPaused&&!switching&&S.nonstop&&!au.ended){if(AC&&AC.state!=='running')AC.resume();au.play().catch(()=>{})}},900)});
 let lastPos=-1,stuck=0;
+au.addEventListener('stalled',()=>{if(!au.paused&&!userPaused)setTimeout(()=>{if(!au.paused&&au.readyState<3)recover()},5000)});
 setInterval(()=>{ // nonstop watchdog: audio context suspended or stream stalled
   if(!S.nonstop||!S.cur||au.paused||userPaused)return;
   if(AC&&AC.state!=='running')AC.resume();
-  if(Math.abs(au.currentTime-lastPos)<0.01){if(++stuck>=6){stuck=0;const t=au.currentTime,id=S.cur;load(id).then(()=>{try{au.currentTime=t}catch(e){}})}}else stuck=0;
+  if(!switching&&Math.abs(au.currentTime-lastPos)<0.01){if(++stuck>=5){stuck=0;recover()}}else stuck=0;
   lastPos=au.currentTime;
 },2000);
 async function autoContinue(){
@@ -546,6 +567,7 @@ function syncLyr(){
   if(!$('lyr').classList.contains('on')||lMode!=='view'||busy)return;
   const s=lyrSong();if(!s||!s.lyrics)return;const L=s.lyrics.lines,t=au.currentTime+0.15;
   let k=-1;for(let i=0;i<L.length;i++)if(L[i].t!=null&&L[i].t<=t)k=i;
+  if(k>=0&&s.src!=='deezer'){const nx=L.slice(k+1).find(x=>x.t!=null),end=nx?nx.t:L[k].t+5,p=Math.max(0,Math.min(1,(t-L[k].t)/Math.max(.6,(end-L[k].t)*.85)));const cur=$('lb').querySelector('.lt.now');if(cur)cur.style.setProperty('--p',(p*100).toFixed(1)+'%')}
   if(k===lIdx)return;lIdx=k;
   $('lb').querySelectorAll('.lt').forEach((el,i)=>{el.classList.toggle('now',i===k);el.classList.toggle('past',i<k)});
   const el=$('lb').querySelector('.lt.now');if(el)$('lb').scrollTo({top:el.offsetTop-$('lb').clientHeight*0.3,behavior:'smooth'});
@@ -656,7 +678,7 @@ async function streamURL(s) {
     }
     return s.url;
   }
-  if (s.src === 'audius') return AU + '/tracks/' + s.rid + '/stream?app_name=putarin';
+  if (s.src === 'audius') return AU + '/tracks/' + s.rid + '/stream?app_name=putarin&_=' + Date.now();
   return s.url || '';
 }
 const strip = s => { const o = { ...s }; delete o.blob; delete o.cover; return o; };
