@@ -1,0 +1,10 @@
+{
+  "appId": "com.yblig.dubbingin",
+  "appName": "Dubbingin",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0c0d16" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "launchAutoHide": true, "showSpinner": false },
+    "SystemBars": { "insetsHandling": "css", "hidden": false }
+  }
+}

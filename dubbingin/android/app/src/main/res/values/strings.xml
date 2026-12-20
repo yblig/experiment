@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dubbingin</string>
+    <string name="title_activity_main">Dubbingin</string>
+    <string name="package_name">com.yblig.dubbingin</string>
+    <string name="custom_url_scheme">com.yblig.dubbingin</string>
+</resources>

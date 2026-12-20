@@ -1,0 +1,13 @@
+{
+  "tap": { "preset": "tap", "pitch": 1.05, "volume": 0.5 },
+  "select": { "preset": "select", "volume": 0.5 },
+  "confirm": { "preset": "confirm", "volume": 0.6 },
+  "back": { "preset": "back", "volume": 0.45 },
+  "tick": { "preset": "tick", "pitch": 0.9, "volume": 0.7 },
+  "go": { "preset": "go", "volume": 0.7 },
+  "recstop": { "preset": "toggle", "pitch": 0.8, "volume": 0.6 },
+  "error": { "preset": "error", "volume": 0.5 },
+  "whoosh": { "preset": "whoosh", "pitch": 1.2, "volume": 0.35 },
+  "win": { "preset": "win", "volume": 0.6 },
+  "notify": { "preset": "notify", "volume": 0.55 }
+}
