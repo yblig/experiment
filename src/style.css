@@ -249,3 +249,16 @@ button { font-family: inherit; cursor: pointer; border: 0; color: inherit; }
   #mini { top: calc(76px + var(--safe-t)); width: 112px; height: 112px; }
   .sub { justify-content: flex-start; }
 }
+
+/* bonus round */
+#bonusHud { position: fixed; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+#bonusHud .bl { font: 400 18px 'Lilita One'; color: #fff; background: linear-gradient(#ffb21a, #ff7a1a); border: 3px solid var(--navy); border-radius: 12px; padding: 2px 14px; transform: rotate(-3deg); }
+#bonusHud .bt { font: 400 64px/1 'Lilita One'; color: #fff; -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill; filter: drop-shadow(0 5px 0 var(--navy)); margin-top: 4px; }
+#bonusHud.hurry .bt { color: #ff5d6e; animation: pulse .4s infinite; }
+#bonusHud .bc { display: flex; align-items: center; gap: 8px; margin-top: 6px; background: rgba(27,42,107,.88); border: 3px solid var(--navy); border-radius: 999px; padding: 4px 16px 4px 6px; font: 400 30px 'Lilita One'; color: #ffd23a; }
+#bonusHud .bc .coin-ic { width: 34px; height: 34px; }
+#bonusHud .bc.bump { animation: bump .18s ease-out; }
+#bonusHud.mag .bc { box-shadow: 0 0 0 4px #e8284a, 0 0 24px #ff5d6e; }
+@keyframes bump { 50% { transform: scale(1.15); } }
+
+body.bonus .sub, body.bonus #board, body.bonus #mini { display: none; }

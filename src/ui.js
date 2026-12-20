@@ -221,6 +221,14 @@ export const ui = {
     this.showScreen('results');
   },
 
+  bonusHud(on, t = 0, got = 0, magnet = false) {
+    const el = $('#bonusHud'); el.classList.toggle('hidden', !on); document.body.classList.toggle('bonus', on);
+    if (!on) return;
+    const tt = Math.max(0, t).toFixed(1).replace('.', ','); if (el._t !== tt) { el.querySelector('.bt').textContent = tt; el._t = tt; }
+    if (el._g !== got) { el.querySelector('.bc b').textContent = got; el._g = got; el.querySelector('.bc').classList.remove('bump'); void el.offsetWidth; el.querySelector('.bc').classList.add('bump'); }
+    el.classList.toggle('mag', magnet); el.classList.toggle('hurry', t < 3);
+  },
+
   // ---------- juice ----------
   toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => e.classList.remove('on'), 2200); },
   banner(text, cls = '') {

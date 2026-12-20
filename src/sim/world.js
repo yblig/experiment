@@ -57,7 +57,7 @@ export class World {
     return 250;
   }
 
-  addPlayer({ name, skin, isBot = false, human = false, owner = null }) {
+  addPlayer({ name, skin, isBot = false, human = false, owner = null, pos = null }) {
     const id = this.allocId();
     const p = {
       id, name, skin, isBot, human, owner,
@@ -68,7 +68,7 @@ export class World {
       killedBy: null, cause: '',
     };
     this.players.set(id, p);
-    this.spawn(p);
+    this.spawn(p, pos);
     return p;
   }
 
@@ -79,7 +79,7 @@ export class World {
     this.players.delete(id);
   }
 
-  findSpawn(clearR) {
+  findSpawn(clearR, strict = false) {
     const N = this.N;
     for (let tries = 0; tries < 260; tries++) {
       const relax = tries > 180;
@@ -88,7 +88,7 @@ export class World {
       let ok = true;
       for (const q of this.players.values()) if (q.alive && Math.hypot(q.x - x, q.y - y) < (relax ? 12 : 22)) { ok = false; break; }
       if (!ok) continue;
-      if (!relax) {
+      if (!relax || strict) {
         for (let yy = Math.floor(y - clearR); yy <= y + clearR && ok; yy++) for (let xx = Math.floor(x - clearR); xx <= x + clearR; xx++) {
           const i = yy * N + xx;
           if (this.terr[i] || this.trail[i]) { ok = false; break; }
@@ -100,12 +100,13 @@ export class World {
       }
       if (ok) return { x, y };
     }
+    if (strict) return null; // no free land left: wait
     return { x: CFG.CX + (Math.random() - 0.5) * 40, y: CFG.CY + (Math.random() - 0.5) * 40 };
   }
 
-  spawn(p) {
+  spawn(p, pos = null) {
     if (p.dying > 0 || this.area[p.id] > 0) this.clearPlayer(p);
-    const s = this.findSpawn(CFG.START_R + 3);
+    const s = pos || this.findSpawn(CFG.START_R + 3);
     p.x = p.px = s.x; p.y = p.py = s.y;
     p.ang = Math.atan2(CFG.CY - s.y, CFG.CX - s.x) + (Math.random() - 0.5) * 1.4;
     p.target = null; p.alive = true; p.out = false; p.trailCells = []; p.dist = 0;
@@ -159,7 +160,9 @@ export class World {
         const d = angDiff(p.ang, p.target), m = CFG.TURN * dt;
         p.ang += Math.abs(d) <= m ? d : Math.sign(d) * m;
       }
-      const sp = CFG.SPEED * (p.fast > 0 ? CFG.FAST_MUL : 1) * dt;
+      const de = CFG.R - Math.hypot(p.x - CFG.CX, p.y - CFG.CY);
+      p.edge = de < CFG.EDGE_ZONE ? Math.min(1, (CFG.EDGE_ZONE - de) / (CFG.EDGE_ZONE - 1.4)) : 0;
+      const sp = CFG.SPEED * (p.fast > 0 ? CFG.FAST_MUL : 1) * (1 + (CFG.EDGE_MUL - 1) * p.edge) * dt;
       p.px = p.x; p.py = p.y;
       let nx = p.x + Math.cos(p.ang) * sp, ny = p.y + Math.sin(p.ang) * sp;
       const dx = nx - CFG.CX, dy = ny - CFG.CY, d = Math.hypot(dx, dy), lim = CFG.R - 1.4;
@@ -224,7 +227,7 @@ export class World {
     }
     // win / time
     if (this.opts.timeLimit && this.time >= this.opts.timeLimit) { this.ended = true; this.events.push({ t: 'timeup' }); }
-    for (const p of this.players.values()) if (p.alive && this.area[p.id] >= this.total * 0.995) { this.ended = true; this.events.push({ t: 'win', id: p.id }); }
+    for (const p of this.players.values()) if (p.alive && this.area[p.id] >= this.total * CFG.WIN_PCT / 100) { this.ended = true; this.events.push({ t: 'win', id: p.id }); }
   }
 
   headOn(A, B) {
@@ -350,9 +353,11 @@ export class World {
   }
 
   respawnBot(p) {
+    const pos = this.findSpawn(CFG.START_R + 3, true);
+    if (!pos) { p.deadAt = this.time; return; } // map is full, try again later
     const B = this.botFactory ? this.botFactory() : { name: p.name, skin: p.skin };
     this.players.delete(p.id);
-    const np = this.addPlayer({ name: B.name, skin: B.skin, isBot: true });
+    const np = this.addPlayer({ name: B.name, skin: B.skin, isBot: true, pos });
     this.events.push({ t: 'join', id: np.id });
   }
 

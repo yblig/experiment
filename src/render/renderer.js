@@ -29,6 +29,8 @@ uniform float uN;
 uniform float uR;
 uniform float uTime;
 uniform vec2 uC;
+uniform vec4 uGlow[2];
+uniform float uBonus;
 in vec2 vW;
 layout(location = 0) out highp vec4 outColor;
 
@@ -89,6 +91,9 @@ vec4 pal(uint id, int row) { return texelFetch(uPal, ivec2(int(id), row), 0); }
 void main() {
   vec2 p = vW;
   float r = length(p - uC);
+  float glow = 0.;
+  for (int k = 0; k < 2; k++) { vec2 dd = p - uGlow[k].xy; glow += uGlow[k].z * exp(-dot(dd, dd) / 110.); }
+  glow = clamp(glow, 0., 1.);
   // ---- outside: grass + rim ----
   vec3 grass = texture(uGrass, p / 22.).rgb;
   grass = grass * vec3(0.95, 1.4, 0.7) + vec3(0.12, 0.22, 0.04);
@@ -100,6 +105,7 @@ void main() {
     float t = clamp((r - rimIn) / (rimOut - rimIn), 0., 1.);
     vec3 rimCol = mix(vec3(1.0), vec3(0.72, 0.84, 1.0), t);
     rimCol += vec3(0.18, 0.22, 0.3) * (0.5 + 0.5 * sin(uTime * 2.0 + atan(p.y - uC.y, p.x - uC.x) * 12.)) * 0.15;
+    rimCol = mix(rimCol, vec3(1.0, 0.86, 0.28) * 1.15, glow);
     float aRim = smoothstep(rimIn, rimIn + 0.25, r) * (1. - smoothstep(rimOut - 0.25, rimOut, r));
     col = mix(col, rimCol, aRim);
     outColor = vec4(col, 1.);
@@ -112,6 +118,7 @@ void main() {
   vec2 g = abs(fract(p / 10.) - 0.5);
   fl = mix(fl, fl * 0.982, smoothstep(0.47, 0.5, max(g.x, g.y)));
   fl *= 1. - 0.10 * smoothstep(uR - 6., uR, r);
+  fl = mix(fl, vec3(1.0, 0.93, 0.62), glow * smoothstep(uR - 7., uR - 0.5, r) * 0.85);
   col = fl;
 
   uint tid, rid, sid, hid; float ts, rs, ss, hs;
@@ -146,6 +153,17 @@ void main() {
     vec3 tc = mix(pal(rid, 1).rgb, c.rgb, 0.55 + 0.45 * inner);
     col = mix(col, tc, a * 0.88);
   }
+  // edge lane glow over land too
+  col = mix(col, col + vec3(0.25, 0.2, 0.0), glow * smoothstep(uR - 7., uR - 0.5, r) * 0.6);
+  // bonus round: everything turns golden and sparkles
+  if (uBonus > 0.) {
+    float lum = dot(col, vec3(0.3, 0.59, 0.11));
+    vec3 gold = vec3(1.0, 0.8, 0.22) * (0.55 + 0.55 * lum);
+    col = mix(col, gold, uBonus * 0.78);
+    vec2 cell = floor(p * 0.6);
+    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    if (h > 0.975) col += uBonus * 0.55 * max(0., sin(uTime * 5. + h * 80.)) * (1. - smoothstep(0.1, 0.5, length(fract(p * 0.6) - 0.5)));
+  }
   outColor = vec4(col, 1.);
 }`;
 
@@ -158,7 +176,7 @@ function radialTex(inner = 'rgba(0,0,30,0.45)', outer = 'rgba(0,0,30,0)') {
 
 function iconTex(type) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  const cols = { [PU.SPEED]: ['#ffe14d', '#ff9f1a'], [PU.SHIELD]: ['#7fe8ff', '#2f8cff'], [PU.HEART]: ['#ff8fb3', '#ff2e63'], [PU.BOMB]: ['#d2a6ff', '#8a3dff'] }[type];
+  const cols = { [PU.SPEED]: ['#ffe14d', '#ff9f1a'], [PU.SHIELD]: ['#7fe8ff', '#2f8cff'], [PU.HEART]: ['#ff8fb3', '#ff2e63'], [PU.BOMB]: ['#d2a6ff', '#8a3dff'], 5: ['#ff9a9a', '#e8284a'], 6: ['#9dffcf', '#12b86a'] }[type];
   const g = x.createRadialGradient(50, 44, 8, 64, 64, 60); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
   x.fillStyle = g; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fill();
   x.lineWidth = 8; x.strokeStyle = '#1b2a6b'; x.stroke();
@@ -167,8 +185,17 @@ function iconTex(type) {
   if (type === PU.SPEED) { x.moveTo(70, 18); x.lineTo(38, 70); x.lineTo(62, 70); x.lineTo(54, 110); x.lineTo(90, 52); x.lineTo(66, 52); x.closePath(); }
   else if (type === PU.SHIELD) { x.moveTo(64, 22); x.lineTo(98, 36); x.quadraticCurveTo(96, 88, 64, 108); x.quadraticCurveTo(32, 88, 30, 36); x.closePath(); }
   else if (type === PU.HEART) { x.moveTo(64, 104); x.bezierCurveTo(10, 66, 30, 18, 64, 44); x.bezierCurveTo(98, 18, 118, 66, 64, 104); }
-  else { x.ellipse(64, 74, 30, 26, 0, 0, 7); x.moveTo(50, 48); x.lineTo(56, 26); x.lineTo(76, 26); x.lineTo(80, 48); }
-  x.stroke(); x.fill();
+  else if (type === PU.BOMB) { x.ellipse(64, 74, 30, 26, 0, 0, 7); x.moveTo(50, 48); x.lineTo(56, 26); x.lineTo(76, 26); x.lineTo(80, 48); }
+  if (type === 5) { // magnet
+    x.lineWidth = 26; x.lineCap = 'butt'; x.strokeStyle = '#1b2a6b';
+    x.beginPath(); x.moveTo(40, 34); x.lineTo(40, 66); x.arc(64, 66, 24, Math.PI, 0, true); x.lineTo(88, 34); x.stroke();
+    x.lineWidth = 16; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(40, 40); x.lineTo(40, 66); x.arc(64, 66, 24, Math.PI, 0, true); x.lineTo(88, 40); x.stroke();
+    x.fillStyle = '#dfe6ff'; x.fillRect(29, 26, 22, 14); x.fillRect(77, 26, 22, 14);
+  } else if (type === 6) { // clock +2
+    x.beginPath(); x.arc(64, 64, 36, 0, 7); x.fill(); x.stroke();
+    x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 40); x.moveTo(64, 64); x.lineTo(80, 72); x.stroke();
+    x.font = '400 30px "Lilita One", sans-serif'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeText('+2', 94, 106); x.fillStyle = '#ffd23a'; x.fillText('+2', 94, 106);
+  } else { x.stroke(); x.fill(); }
   if (type === PU.BOMB) { x.fillStyle = '#ff5d9e'; x.beginPath(); x.arc(64, 76, 14, 0, 7); x.fill(); }
   x.fillStyle = 'rgba(255,255,255,0.5)'; x.beginPath(); x.ellipse(44, 36, 16, 9, -0.6, 0, 7); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -207,6 +234,7 @@ export class Renderer {
       uniforms: {
         uGrid: { value: this.gridTex }, uPal: { value: this.palTex }, uGrass: { value: grass }, uFloor: { value: floor },
         uN: { value: N }, uR: { value: CFG.R }, uTime: { value: 0 }, uC: { value: new THREE.Vector2(CFG.CX, CFG.CY) },
+        uGlow: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uBonus: { value: 0 },
       },
       fog: false,
     });
@@ -223,7 +251,12 @@ export class Renderer {
     this.meshes = new Map();      // id -> group
     this.skinMats = new Map();    // skin -> materials
     this.puMeshes = new Map();
-    this.puTex = {}; for (const t of [1, 2, 3, 4]) this.puTex[t] = iconTex(t);
+    this.puTex = {}; for (const t of [1, 2, 3, 4, 5, 6]) this.puTex[t] = iconTex(t);
+    // bonus coins
+    const coinGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.3, 20); coinGeo.rotateX(Math.PI / 2);
+    this.coinMesh = new THREE.InstancedMesh(coinGeo, new THREE.MeshLambertMaterial({ color: 0xffc21a, emissive: 0x6a4200 }), 900);
+    this.coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.coinMesh.count = 0; this.coinMesh.frustumCulled = false;
+    this.scene.add(this.coinMesh); this.coins = [];
     this.ringGeo = new THREE.RingGeometry(1.6, 2.4, 32); this.ringGeo.rotateX(-Math.PI / 2);
 
     // particles
@@ -386,6 +419,7 @@ export class Renderer {
       if (u.shield.visible) { u.shield.scale.setScalar(1 + Math.sin(this.time * 6) * 0.04); u.shield.material.opacity = p.shield > 0 ? 0.3 : 0.16 + 0.1 * Math.sin(this.time * 14); }
       if (u.body.userData.tails) u.body.userData.tails.forEach((t, k) => { t.rotation.y = (k ? -0.45 : 0.35) + Math.sin(this.time * 12 + k) * 0.25; });
       if (p.fast > 0 && Math.random() < 0.6) this.spark(x - Math.cos(p.ang) * 1.2, y - Math.sin(p.ang) * 1.2, 0xffe14d);
+      if (p.edge > 0.35 && Math.random() < 0.55) this.spark(x - Math.cos(p.ang) * 1.3, y - Math.sin(p.ang) * 1.3, 0xffd86b);
     }
     for (const [id, g] of this.meshes) if (!seen.has(id)) { this.scene.remove(g); this.meshes.delete(id); }
   }
@@ -402,7 +436,7 @@ export class Renderer {
         m = new THREE.Group();
         const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.puTex[u.type], depthWrite: false }));
         spr.scale.set(2.8, 2.8, 1); spr.position.y = 2.2; m.add(spr);
-        const ringCol = { 1: 0xffc21a, 2: 0x2f8cff, 3: 0xff2e63, 4: 0x8a3dff }[u.type];
+        const ringCol = { 1: 0xffc21a, 2: 0x2f8cff, 3: 0xff2e63, 4: 0x8a3dff, 5: 0xe8284a, 6: 0x12b86a }[u.type];
         const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.55, depthWrite: false }));
         ring.position.y = 0.06; m.add(ring);
         m.userData = { spr, ring, t: Math.random() * 6 };
@@ -456,6 +490,23 @@ export class Renderer {
       r.m.scale.setScalar(1 + r.t * r.maxR); r.m.material.opacity = Math.max(0, 0.9 * (1 - r.t));
       if (r.t >= 1) { this.scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); this.rings.splice(k, 1); }
     }
+  }
+
+  setGlow(i, x, y, s) { this.groundMat.uniforms.uGlow.value[i].set(x, y, s, 0); }
+  setBonus(v) { this.bonusTarget = v; }
+  setCoins(list) { this.coins = list || []; }
+  stepCoins(dt) {
+    const u = this.groundMat.uniforms.uBonus; const tgt = this.bonusTarget || 0;
+    u.value += (tgt - u.value) * Math.min(1, dt * 3);
+    const cm = this.coinMesh, n = Math.min(this.coins.length, 900);
+    for (let k = 0; k < n; k++) {
+      const c = this.coins[k];
+      const y = 1.3 + Math.sin(this.time * 3 + k) * 0.25 + (c.fly ? 0.8 : 0);
+      this.tmpQ.setFromAxisAngle(this.tmpV.set(0, 1, 0), this.time * 3 + k * 0.7);
+      this.tmpM.compose(this.tmpV.set(c.x, y, c.y), this.tmpQ, this.tmpS.set(1, 1, 1));
+      cm.setMatrixAt(k, this.tmpM);
+    }
+    cm.count = n; cm.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- camera + labels ----------
@@ -519,6 +570,7 @@ export class Renderer {
     this.time += dt;
     this.groundMat.uniforms.uTime.value = this.time;
     this.stepEffects(dt);
+    this.stepCoins(dt);
     const r = this.r;
     if (this.viewports.length === 1) {
       r.setScissorTest(false); r.setViewport(0, 0, this.W, this.H); r.render(this.scene, this.cams[0]);
@@ -536,6 +588,8 @@ export class Renderer {
     for (const g of this.meshes.values()) this.scene.remove(g); this.meshes.clear();
     for (const m of this.puMeshes.values()) this.scene.remove(m); this.puMeshes.clear();
     this.parts = []; for (const r of this.rings) this.scene.remove(r.m); this.rings = [];
+    this.coins = []; this.bonusTarget = 0; this.groundMat.uniforms.uBonus.value = 0;
+    this.groundMat.uniforms.uGlow.value.forEach(v => v.set(0, 0, 0, 0));
     for (const map of this.labels) { for (const el of map.values()) el.remove(); map.clear(); }
     this.palData.fill(0); this.palTex.needsUpdate = true;
   }

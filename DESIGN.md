@@ -42,6 +42,12 @@ Back button: Game → Pause; Pause → resume; overlays → close; Title → pre
 - Online: host simulates, clients send steering; 20 Hz snapshots, grid deltas RLE.
   Any player can pause the room (3-2-1 resume). Host can add bots and toggle power-ups.
 
+- Edge boost (user request): within 6.5 cells of the arena wall you speed up to x1.45; the
+  wall lane glows gold under you.
+- Win at 95% land (bots can't spawn on owned land, so it's reachable) → whole map becomes
+  yours → WAKTU BONUS: 10 s golden arena full of coins; Orb Magnet pulls coins within 26 cells
+  for 2.5 s, Orb Waktu adds +2 s. Coins collected are added to the reward (user request).
+
 ## Progression
 Coins = land% ×2 + kills ×5 + seconds/10. ~45 skins (colors, characters, real-texture
 skins: kayu, jeans, bata, besi…), prices 0–600. Daily gift +60. Stats: best %, kills, games.

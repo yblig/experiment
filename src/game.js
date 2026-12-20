@@ -264,11 +264,87 @@ export class Game {
     else this.startSingle(this.modeId || 'klasik');
   }
 
+  // ---------- bonus round (after eating the whole map) ----------
+  startBonus(pid) {
+    const w = this.world, me = w.players.get(pid);
+    if (!me) return this.endRound({ t: 'win', id: pid });
+    this.state = 'bonus';
+    for (let i = 0; i < w.terr.length; i++) { if (w.trail[i]) w.setTrail(i, 0); if (w.mask[i]) w.setTerr(i, pid); }
+    for (const p of [...w.players.values()]) if (p.id !== pid) w.players.delete(p.id);
+    me.trailCells = []; me.out = false; me.bestPct = 100; me.protect = 0; me.shield = 0; me.fast = 0; me.target = me.ang;
+    w.powerups = [];
+    const lim = CFG.R - 4, TAU = Math.PI * 2;
+    const ok = (x, y) => Math.hypot(x - CFG.CX, y - CFG.CY) < lim;
+    const coins = [], orbs = [];
+    // centre the coin field a bit toward the arena middle so it isn't cut by the wall
+    const dc = Math.hypot(me.x - CFG.CX, me.y - CFG.CY), pull = Math.max(0, Math.min(35, dc - (CFG.R - 65)));
+    const ccx = me.x + (CFG.CX - me.x) / (dc || 1) * pull, ccy = me.y + (CFG.CY - me.y) / (dc || 1) * pull;
+    for (let k = 0; k < 470; k++) { const a = Math.random() * TAU, d = 4 + Math.sqrt(Math.random()) * 58; const x = ccx + Math.cos(a) * d, y = ccy + Math.sin(a) * d; if (ok(x, y)) coins.push({ x, y }); }
+    for (let L = 0; L < 12; L++) {
+      const a = Math.random() * TAU, d = 7 + Math.random() * 42, dir = Math.random() * TAU;
+      for (let j = 0; j < 12; j++) { const x = ccx + Math.cos(a) * d + Math.cos(dir) * j * 2.3, y = ccy + Math.sin(a) * d + Math.sin(dir) * j * 2.3; if (ok(x, y)) coins.push({ x, y }); }
+    }
+    let id = 9000;
+    const orb = (type, n, d0, d1) => { for (let k = 0; k < n; k++) for (let t = 0; t < 20; t++) { const a = Math.random() * TAU, d = d0 + Math.random() * (d1 - d0); const x = ccx + Math.cos(a) * d, y = ccy + Math.sin(a) * d; if (ok(x, y)) { orbs.push({ id: id++, type, x, y }); break; } } };
+    orb(5, 4, 8, 40); orb(6, 6, 9, 46);
+    this.bonus = { t: CFG.BONUS_T, coins, orbs, got: 0, magnet: 0, pid, streak: 0, last: 0 };
+    this.R.setBonus(1);
+    this.R.burst(me.x, me.y, '#ffc21a', 60, 1.4); this.R.ring(me.x, me.y, '#ffc21a', 18); this.R.addShake(1);
+    ui.bonusHud(true, CFG.BONUS_T, 0);
+    ui.banner('100%! WAKTU BONUS!', '');
+    audio.play('victory'); audio.play('wow'); haptics.success();
+    this.input.enabled = true; this.input.reset();
+  }
+
+  updateBonus(dt) {
+    const b = this.bonus, me = this.world.players.get(b.pid);
+    if (!b || !me) return;
+    b.t -= dt; b.magnet = Math.max(0, b.magnet - dt);
+    const a = this.input.angle(0, false); if (a != null) me.target = a;
+    if (me.target != null) { let d = me.target - me.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const m = CFG.TURN * 1.3 * dt; me.ang += Math.abs(d) <= m ? d : Math.sign(d) * m; }
+    me.px = me.x; me.py = me.y;
+    let nx = me.x + Math.cos(me.ang) * CFG.BONUS_SPEED * dt, ny = me.y + Math.sin(me.ang) * CFG.BONUS_SPEED * dt;
+    const dx = nx - CFG.CX, dy = ny - CFG.CY, dd = Math.hypot(dx, dy), lim = CFG.R - 1.4;
+    if (dd > lim) { nx = CFG.CX + dx / dd * lim; ny = CFG.CY + dy / dd * lim; }
+    me.x = nx; me.y = ny; me.edge = 0;
+    const now = performance.now();
+    for (let k = b.coins.length - 1; k >= 0; k--) {
+      const c = b.coins[k]; const d = Math.hypot(c.x - me.x, c.y - me.y);
+      if (c.fly) { const f = Math.min(1, dt * 10); c.x += (me.x - c.x) * f; c.y += (me.y - c.y) * f; }
+      else if (b.magnet > 0 && d < 26) c.fly = true;
+      if (d < (c.fly ? 1.6 : 3)) {
+        b.coins.splice(k, 1); b.got++;
+        b.streak = now - b.last < 400 ? b.streak + 1 : 0; b.last = now;
+        audio.play('coin', { volume: 0.4, rate: 1 + Math.min(0.7, b.streak * 0.03), throttleMs: 40 });
+        this.R.spark(c.x, c.y, 0xffd23a);
+      }
+    }
+    for (let k = b.orbs.length - 1; k >= 0; k--) {
+      const o = b.orbs[k];
+      if (Math.hypot(o.x - me.x, o.y - me.y) > 3.2) continue;
+      b.orbs.splice(k, 1);
+      if (o.type === 5) { b.magnet = 2.5; ui.banner('MAGNET!', 'white small'); audio.play('powerup'); this.R.ring(me.x, me.y, '#e8284a', 22); haptics.medium(); }
+      else { b.t += 2; const s = this.R.worldToScreen(me.x, me.y, 3); ui.floatText(s.x, s.y, '+2 detik', '#7dffb8'); audio.play('ding'); this.R.ring(me.x, me.y, '#12b86a', 10); haptics.light(); }
+    }
+    ui.bonusHud(true, b.t, b.got, b.magnet > 0);
+    if (b.t <= 0) this.endBonus();
+  }
+
+  endBonus() {
+    const b = this.bonus, me = this.world.players.get(b.pid);
+    this.state = 'results'; this.input.enabled = false; this.input.reset();
+    this.R.setBonus(0); ui.bonusHud(false);
+    const st = this.lifeStats(me); st.pct = 100; st.coins += b.got;
+    const newBest = this.bank(st);
+    audio.play('victory'); audio.duckMusic(true); haptics.success();
+    ui.showResults({ title: 'MENANG 100%! 🏆', reason: `Waktu bonus: kamu ngumpulin ${b.got} koin`, ...st, rank: 1, newBest, cont: null });
+  }
+
   // ---------- camera ----------
   viewFor(p, i) {
     const pct = this.isLocalSim ? this.world.pct(p.id) : (p.pct || 0);
     const split = this.locals.length > 1;
-    const zoom = (split ? 30 : 36) + Math.min(28, Math.sqrt(pct) * 7);
+    const zoom = this.state === 'bonus' ? 46 : (split ? 30 : 36) + Math.min(28, Math.sqrt(pct) * 7);
     return { x: p.rx ?? p.x, y: p.ry ?? p.y, ang: p.ang, zoom, lead: 3, elev: 62 };
   }
 
@@ -298,6 +374,7 @@ export class Game {
     } else if (this.mode === 'client') {
       this.clientTick(dt, now);
     }
+    if (this.state === 'bonus') this.updateBonus(dt);
 
     // render data
     const list = this.isLocalSim ? [...w.players.values()] : w.view(now, dt);
@@ -305,7 +382,12 @@ export class Game {
     this.R.syncGrid(w);
     this.R.syncPalette(list);
     this.R.updatePlayers(list, dt, interp);
-    this.R.updatePowerups(w.powerups || []);
+    this.R.updatePowerups(this.state === 'bonus' ? this.bonus.orbs : (w.powerups || []));
+    this.R.setCoins(this.state === 'bonus' ? this.bonus.coins : null);
+    for (let i = 0; i < 2; i++) {
+      const L = this.locals[i]; const p = L && (this.isLocalSim ? w.players.get(L.pid) : list.find(q => q.id === L.pid));
+      this.R.setGlow(i, p ? (p.rx ?? p.x) : 0, p ? (p.ry ?? p.y) : 0, p && p.alive && this.mode !== 'attract' ? (p.edge || 0) : 0);
+    }
 
     // cameras
     if (this.mapView) {
@@ -405,7 +487,8 @@ export class Game {
       } else if (e.t === 'wall') {
         if (this.localIndex(e.id) >= 0) audio.play('boing', { volume: 0.5, throttleMs: 500 });
       } else if (e.t === 'timeup' || e.t === 'win') {
-        if (this.mode !== 'attract') this.endRound(e);
+        if (e.t === 'win' && this.mode === 'single' && this.isLocalId(e.id)) this.startBonus(e.id);
+        else if (this.mode !== 'attract') this.endRound(e);
         else this.startAttract();
       } else if (e.t === 'join' || e.t === 'spawn') {
         this.metaDirty = true;
@@ -428,7 +511,7 @@ export class Game {
       k.best.style.left = `${Math.min(99, best / target * 100)}%`;
       const t = this.locals.length > 1 ? `${p.name} · ${fmtP(pct)}` : fmtP(pct) + `  /  ${target}%`;
       if (k.pct._t !== t) { k.pct.textContent = t; k.pct._t = t; }
-      const pus = [p.fast > 0 ? `⚡${Math.ceil(p.fast)}` : '', p.shield > 0 ? `🛡${Math.ceil(p.shield)}` : '', p.hearts > 0 ? '❤' : ''].join(' ');
+      const pus = [p.edge > 0.3 ? '💨' : '', p.fast > 0 ? `⚡${Math.ceil(p.fast)}` : '', p.shield > 0 ? `🛡${Math.ceil(p.shield)}` : '', p.hearts > 0 ? '❤' : ''].join(' ');
       if (k.pus._t !== pus) { k.pus.textContent = pus; k.pus._t = pus; }
       const kills = `⚔ ${p.kills || 0}`; if (k.kills._t !== kills) { k.kills.textContent = kills; k.kills._t = kills; }
     });

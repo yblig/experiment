@@ -42,6 +42,7 @@ async function start() {
   native.toast = t => ui.toast(t === 'Press back again to exit' ? 'Tekan kembali sekali lagi buat keluar' : t);
 
   native.onBack(() => {
+    if (game.state === 'bonus') return true;
     if (game.mapView) { game.closeMap(); return true; }
     if (ui.back()) return true;
     if (game.state === 'play' && game.mode !== 'attract') { game.pause(); return true; }

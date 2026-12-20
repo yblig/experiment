@@ -17,6 +17,9 @@ export const CFG = {
   PU_EVERY: 2.6,
   FAST_T: 5, FAST_MUL: 1.5, SHIELD_T: 6, BOMB_R: 7.5,
   NET_HZ: 20,
+  WIN_PCT: 95,       // land share that counts as eating the whole map
+  EDGE_ZONE: 6.5, EDGE_MUL: 1.45,   // speed boost when hugging the arena edge
+  BONUS_T: 10, BONUS_SPEED: 15,
 };
 
 export const MODES = {

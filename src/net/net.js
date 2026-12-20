@@ -1,6 +1,7 @@
 // Online rooms over WebRTC (PeerJS public broker + its free TURN). The host runs the
 // simulation; clients send steering and receive 20 Hz snapshots + grid deltas.
 import { Peer } from 'peerjs';
+import { CFG } from '../config.js';
 
 const PREFIX = 'petakio-v1-';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -147,7 +148,9 @@ export class RemoteWorld {
     const out = [];
     for (const p of this.players.values()) {
       const age = Math.min(0.25, (now - p.stamp) / 1000);
-      const sp = 10 * (p.fast > 0 ? 1.5 : 1);
+      const de = CFG.R - Math.hypot(p.sx - CFG.CX, p.sy - CFG.CY);
+      p.edge = de < CFG.EDGE_ZONE ? Math.min(1, (CFG.EDGE_ZONE - de) / (CFG.EDGE_ZONE - 1.4)) : 0;
+      const sp = CFG.SPEED * (p.fast > 0 ? CFG.FAST_MUL : 1) * (1 + (CFG.EDGE_MUL - 1) * p.edge);
       const px = p.sx + Math.cos(p.sang) * sp * (this.paused ? 0 : age), py = p.sy + Math.sin(p.sang) * sp * (this.paused ? 0 : age);
       const k = 1 - Math.exp(-dt * 14);
       p.dx += (px - p.dx) * k; p.dy += (py - p.dy) * k;
@@ -155,7 +158,7 @@ export class RemoteWorld {
       let da = p.sang - p.dang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
       p.dang += da * Math.min(1, dt * 16);
       out.push({ id: p.id, x: p.dx, y: p.dy, ang: p.dang, alive: p.alive, skin: p.skin, name: p.name, shield: p.shield, fast: p.fast,
-        protect: p.protect, hearts: p.hearts, dying: p.dying, kills: p.kills, pct: p.pct, human: p.human });
+        protect: p.protect, hearts: p.hearts, dying: p.dying, kills: p.kills, pct: p.pct, human: p.human, edge: p.edge });
     }
     return out;
   }
