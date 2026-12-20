@@ -183,10 +183,8 @@ export class World {
         if (tr !== p.id) {
           const v = this.players.get(tr);
           if (v && v.alive && v.shield <= 0 && v.protect <= 0) this.kill(v, p, 'potong');
-        } else if (j === fi && p.dist - this.trailD[j] > CFG.SELF_HIT && p.protect <= 0) {
-          this.kill(p, null, 'sendiri');
-          break;
         }
+        // own trail is harmless now: you just pass over it
       }
       if (!p.alive) continue;
       const onOwn = this.terr[hi] === p.id;
@@ -309,12 +307,31 @@ export class World {
       this.events.push({ t: 'revive', id: v.id, x: v.x, y: v.y });
       return;
     }
+    // the killer inherits everything the victim owned (land + the trail they were drawing)
+    if (killer && killer !== v && killer.alive && (cause === 'potong' || cause === 'tabrakan')) this.inherit(killer, v);
     v.alive = false; v.deadAt = this.time; v.dying = 0.45; v.deaths++;
     v.killedBy = killer ? killer.id : null; v.killerName = killer ? killer.name : null; v.cause = cause;
     for (const i of v.trailCells) if (this.trail[i] === v.id) this.setTrail(i, 0);
     v.trailCells = [];
     if (killer && killer !== v) killer.kills++;
     this.events.push({ t: 'kill', id: v.id, by: killer ? killer.id : 0, cause, x: v.x, y: v.y, skin: v.skin });
+  }
+
+  inherit(k, v) {
+    const N = this.N; let n = 0, sx = 0, sy = 0;
+    const take = (i) => {
+      if (!this.mask[i] || this.terr[i] === k.id) return;
+      this.setTerr(i, k.id); n++;
+      const x = i % N, y = (i / N) | 0; this.grow(k, x, y); sx += x; sy += y;
+    };
+    for (const i of v.trailCells) if (this.trail[i] === v.id) { this.setTrail(i, 0); take(i); }
+    v.trailCells = [];
+    if (this.area[v.id] > 0) {
+      const x0 = Math.max(0, v.bx0 - 1), y0 = Math.max(0, v.by0 - 1), x1 = Math.min(N - 1, v.bx1 + 1), y1 = Math.min(N - 1, v.by1 + 1);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (this.terr[i] === v.id) take(i); }
+      if (this.area[v.id] > 0) for (let i = 0; i < N * N; i++) if (this.terr[i] === v.id) take(i);
+    }
+    if (n > 0) this.events.push({ t: 'cap', id: k.id, n, pct: n / this.total * 100, x: sx / n + 0.5, y: sy / n + 0.5, steal: true, from: v.id });
   }
 
   nearestOwn(p, maxR) {

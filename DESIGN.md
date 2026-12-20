@@ -33,8 +33,9 @@ Back button: Game → Pause; Pause → resume; overlays → close; Title → pre
   turn rate 7 rad/s, free 360° steering (drag anywhere = floating joystick; WASD/arrows).
 - Trail stamped as a disc (r 1.25) while outside own land. Returning closes the loop:
   trail → land, enclosed cells (flood fill from bbox border) → land (stolen from others).
-- Death: someone touches your trail, you touch your own old trail, head-on with bigger
-  player, or all your land is taken. Killer gets the kill. Spawn protection 2 s.
+- Death: someone touches your trail, head-on with bigger player, or all your land is taken.
+  Touching your own trail is harmless (user request). Cutting someone's trail (or winning a
+  head-on) hands their whole land + trail to the killer (user request). Spawn protection 2 s.
 - Power-ups: Ngebut ×1.5 speed 5 s · Perisai 6 s (your trail can't be cut) · Nyawa+1
   (die → respawn on your land) · Bom Cat (instantly paint a circle around you).
 - Adu 3 Menit: biggest land when timer ends wins; respawn after death.

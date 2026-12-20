@@ -17,8 +17,6 @@ export function newBotBrain(level = 'normal') {
 function isBlocked(w, p, x, y) {
   const dx = x - CFG.CX, dy = y - CFG.CY;
   if (dx * dx + dy * dy > (CFG.R - 3) * (CFG.R - 3)) return true;
-  const i = w.idx(x, y);
-  if (w.trail[i] === p.id && p.dist - w.trailD[i] > CFG.SELF_HIT - 0.6) return true;
   return false;
 }
 

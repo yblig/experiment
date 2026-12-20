@@ -365,8 +365,9 @@ export class Game {
         if (li >= 0) {
           this.R.squash(e.id);
           const s = this.R.worldToScreen(e.x, e.y, 3, li);
-          ui.floatText(s.x, s.y, '+' + fmtP(e.pct), e.pct > 2 ? '#ffc83d' : '#fff');
-          if (e.bomb) audio.play('splash');
+          ui.floatText(s.x, s.y, '+' + fmtP(e.pct), e.pct > 2 || e.steal ? '#ffc83d' : '#fff');
+          if (e.steal) { audio.play('confetti'); this.R.ring(e.x, e.y, col, 12); setTimeout(() => ui.banner('WILAYAHNYA JADI PUNYAMU!', 'white small'), 650); }
+          else if (e.bomb) audio.play('splash');
           else if (e.pct > 2.5) { audio.play('confetti'); audio.play('wow', { volume: 0.8 }); ui.banner('WOW!', ''); this.R.ring(e.x, e.y, col, 14); }
           else if (e.pct > 0.6) { audio.play('confetti', { volume: 0.7 }); }
           else audio.playVaried('bubble', { volume: 0.8 });
