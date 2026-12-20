@@ -15,6 +15,7 @@ export default function Home() {
   const [yt, setYt] = useState(false);
   const [link, setLink] = useState('');
   const [del, setDel] = useState(null);
+  const [copying, setCopying] = useState(false);
   const fileRef = useRef();
   const pendingSource = useRef('');
 
@@ -27,7 +28,14 @@ export default function Home() {
     if (!f) return;
     if (!/^video\//.test(f.type) && !/\.(mp4|webm|mkv|mov|3gp)$/i.test(f.name)) { say('Itu bukan video bro', 'error'); return; }
     setYt(false);
-    open({ name: 'process', key: uid(), file: f, source: pendingSource.current });
+    if (f.size > 700 * 1024 * 1024) { say('Videonya kegedean (lebih dari 700 MB). Potong dulu ya', 'error'); return; }
+    // Android can revoke access to picked files later, so copy it into the app right away
+    setCopying(true);
+    let blob;
+    try { blob = new Blob([await f.arrayBuffer()], { type: f.type || 'video/mp4' }); }
+    catch { setCopying(false); say('Videonya gak bisa dibaca. Coba pilih lewat File Manager / Files, bukan Galeri', 'error'); return; }
+    setCopying(false);
+    open({ name: 'process', key: uid(), file: blob, fileName: f.name, source: pendingSource.current });
   };
 
   const id = ytId(link);
@@ -121,6 +129,7 @@ export default function Home() {
         </Sheet>
       )}
 
+      {copying && <div className="veil"><div className="sheet" style={{ width: 'auto', alignItems: 'center' }}><b>Nyalin video ke app…</b><span className="muted" style={{ fontSize: 13 }}>Bentar ya</span></div></div>}
       {del && (
         <Sheet onClose={() => setDel(null)}>
           <h2>Hapus "{del.title}"?</h2>

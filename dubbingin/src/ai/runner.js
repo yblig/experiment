@@ -2,12 +2,14 @@
 export const MAX_SECONDS = 6 * 60;
 
 export async function decodeVideoAudio(file) {
-  const buf = await file.arrayBuffer();
+  let buf;
+  try { buf = await file.arrayBuffer(); }
+  catch { throw new Error('Videonya gak bisa dibaca dari HP. Balik terus pilih lagi videonya'); }
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const ctx = new C(2, 44100, 44100);
   let audio;
   try { audio = await ctx.decodeAudioData(buf); }
-  catch { throw new Error('Suara videonya gak kebaca. Coba video MP4 atau WebM lain'); }
+  catch { throw new Error('Suara videonya gak kebaca. Mungkin videonya gak ada suaranya, atau formatnya aneh. Coba video MP4 lain'); }
   const n = Math.min(audio.length, MAX_SECONDS * 44100);
   const left = audio.getChannelData(0).slice(0, n);
   const right = (audio.numberOfChannels > 1 ? audio.getChannelData(1) : audio.getChannelData(0)).slice(0, n);
@@ -33,7 +35,7 @@ export function videoInfo(url) {
   });
 }
 
-export function runAI({ left, right, sampleRate }, { engine = 'auto', onProgress = () => {}, onEngine = () => {} } = {}) {
+export function runAI({ left, right, sampleRate }, { engine = 'auto', quality = 'fast', onProgress = () => {}, onEngine = () => {} } = {}) {
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   let cancel;
   const promise = new Promise((resolve, reject) => {
@@ -47,7 +49,7 @@ export function runAI({ left, right, sampleRate }, { engine = 'auto', onProgress
     worker.onerror = e => { worker.terminate(); reject(new Error(e.message || 'AI error')); };
     // copies (the originals stay with the caller for the guide track)
     const l = left.slice(), r = right.slice();
-    worker.postMessage({ type: 'run', left: l, right: r, sampleRate, engine }, [l.buffer, r.buffer]);
+    worker.postMessage({ type: 'run', left: l, right: r, sampleRate, engine, quality }, [l.buffer, r.buffer]);
   });
   return { promise, cancel: () => cancel() };
 }

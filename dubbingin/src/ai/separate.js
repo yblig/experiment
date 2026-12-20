@@ -3,7 +3,15 @@
 // mixture minus the background. Port of UVR's demix_base chunking.
 import { makeSTFT } from './dsp.js';
 
+export const SEP_FAST = {
+  url: 'https://huggingface.co/LeeAeron/uvr_mdx-net/resolve/main/UVR_MDXNET_1_9703.onnx',
+  bytes: 29704436,
+  nfft: 6144, hop: 1024, dimF: 2048, dimT: 256, compensate: 1.035, primary: 'vocals',
+  credit: 'UVR-MDX-NET 1 9703 — Ultimate Vocal Remover (Anjok07, aufr33), MIT'
+};
+
 export const SEP_MODEL = {
+  primary: 'instrumental',
   url: 'https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/main/UVR-MDX-NET-Inst_HQ_4.onnx',
   bytes: 59074342,
   nfft: 5120, hop: 1024, dimF: 2560, dimT: 256, compensate: 1.019,
@@ -17,8 +25,8 @@ export const SEP_MODEL = {
  * @param onProgress (fraction 0..1)
  * @returns {bgL,bgR,voL,voR}
  */
-export async function separate(session, ort, left, right, onProgress = () => {}, shouldStop = () => false) {
-  const { nfft, hop, dimF, dimT, compensate } = SEP_MODEL;
+export async function separate(session, ort, left, right, onProgress = () => {}, shouldStop = () => false, model = SEP_MODEL) {
+  const { nfft, hop, dimF, dimT, compensate } = model;
   const chunk = hop * (dimT - 1);
   const trim = nfft / 2;
   const gen = chunk - 2 * trim;
@@ -51,7 +59,12 @@ export async function separate(session, ort, left, right, onProgress = () => {},
     onProgress((i + 1) / n);
     await new Promise(r => setTimeout(r, 0)); // let the UI breathe
   }
-  const voL = new Float32Array(L), voR = new Float32Array(L);
-  for (let k = 0; k < L; k++) { voL[k] = left[k] - bgL[k] * compensate; voR[k] = right[k] - bgR[k] * compensate; }
-  return { bgL, bgR, voL, voR };
+  const oL = new Float32Array(L), oR = new Float32Array(L);
+  if (model.primary === 'vocals') {
+    // model output is the voice: background = mix - voice
+    for (let k = 0; k < L; k++) { const vl = bgL[k] * compensate, vr = bgR[k] * compensate; oL[k] = left[k] - vl; oR[k] = right[k] - vr; bgL[k] = vl; bgR[k] = vr; }
+    return { bgL: oL, bgR: oR, voL: bgL, voR: bgR };
+  }
+  for (let k = 0; k < L; k++) { oL[k] = left[k] - bgL[k] * compensate; oR[k] = right[k] - bgR[k] * compensate; }
+  return { bgL, bgR, voL: oL, voR: oR };
 }

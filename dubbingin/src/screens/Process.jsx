@@ -10,12 +10,12 @@ import { Btn, Bar } from '../components/ui.jsx';
 
 const STEPS = [
   { id: 'read', label: 'Baca suara video', Icon: FileAudio },
-  { id: 'download', label: 'Download otak AI (sekali aja, ±90 MB)', Icon: Download },
+  { id: 'download', label: 'Download otak AI (sekali aja)', Icon: Download },
   { id: 'separate', label: 'Pisahin suara ngomong & backsound', Icon: AudioWaveform },
   { id: 'detect', label: 'Kenalin tiap karakter', Icon: Users }
 ];
 
-export default function Process({ file, source }) {
+export default function Process({ file, fileName, source }) {
   const { open, close, say } = useApp();
   const [stage, setStage] = useState('read');
   const [prog, setProg] = useState({});
@@ -48,6 +48,7 @@ export default function Process({ file, source }) {
       setStage('download');
       job.current = runAI(c.audio, {
         engine: engineMode || storage.get('engine', 'auto'),
+        quality: storage.get('sepQuality', 'fast'),
         onEngine: setEp,
         onProgress: d => {
           setStage(d.stage);
@@ -69,7 +70,7 @@ export default function Process({ file, source }) {
 
   const finish = async (res) => {
     const c = ctx.current;
-    const title = (file.name || 'Video').replace(/\.[^.]+$/, '').slice(0, 60);
+    const title = (fileName || file.name || 'Video').replace(/\.[^.]+$/, '').slice(0, 60);
     let p = newProject({ id: c.id, title, info: { ...c.info, duration: c.audio.duration }, source });
     if (res) {
       await db.set(`bg:${c.id}`, { sr: 44100, data: interleave(res.bgL, res.bgR) });
@@ -77,6 +78,8 @@ export default function Process({ file, source }) {
       await db.set(`turns:${c.id}`, res.turns);
       p = applyClusters(p, res.turns, p.cluster);
       p.hasAI = true;
+      if (res.detectError) say('Suara udah kepisah, tapi deteksi karakter gagal. Tandain dialognya manual ya', 'error');
+      else if (!res.turns.length) say('AI gak nemu orang ngomong. Tandain dialognya manual ya');
     } else {
       await db.set(`bg:${c.id}`, { sr: 44100, data: interleave(c.audio.left, c.audio.right) });
       p = applyClusters(p, [], p.cluster);
