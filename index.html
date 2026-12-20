@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b2a6b" />
+  <title>Petak.io</title>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="joys"></div>
+  <div id="fx"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-p" data-p="0">
+      <div class="bar"><div class="fill"></div><div class="best"></div><span class="pct">0%</span></div>
+      <div class="sub"><span class="rank">#1</span><span class="kills">⚔ 0</span><span class="pus"></span></div>
+    </div>
+    <div class="hud-p" data-p="1">
+      <div class="bar"><div class="fill"></div><div class="best"></div><span class="pct">0%</span></div>
+      <div class="sub"><span class="rank">#1</span><span class="kills">⚔ 0</span><span class="pus"></span></div>
+    </div>
+    <div id="mini"><canvas width="160" height="160"></canvas></div>
+    <div id="board"></div>
+    <div id="timer" class="hidden">3:00</div>
+    <button id="btnPause" class="icon-btn" aria-label="Jeda"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+    <div id="feed"></div>
+    <div id="splitline" class="hidden"></div>
+  </div>
+
+  <!-- TITLE -->
+  <div id="title" class="screen">
+    <div class="topbar">
+      <div class="coins"><i class="coin-ic"></i><span id="coinVal">0</span></div>
+      <button id="btnGift" class="pill gift">🎁 Hadiah</button>
+      <div class="sp"></div>
+      <button id="btnHow" class="icon-btn" aria-label="Cara main">?</button>
+      <button id="btnSettings" class="icon-btn" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6.1-1.1-.1-1.1 2-1.6-2-3.4-2.4 1a8 8 0 0 0-1.9-1.1L15.7 3h-3.9l-.4 2.6a8 8 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.6-.1 1.1.1 1.1-2 1.6 2 3.4 2.4-1a8 8 0 0 0 1.9 1.1l.4 2.6h3.9l.4-2.6a8 8 0 0 0 1.9-1.1l2.4 1 2-3.4z"/></svg></button>
+    </div>
+    <div class="title-main">
+      <div class="logo"><span class="l1">Petak</span><span class="l2">.io</span></div>
+      <div class="tag">Rebut wilayah. Tanpa iklan. Selamanya.</div>
+      <div class="hero">
+        <button class="arrow" id="skinPrev">‹</button>
+        <div class="hero-cube"><canvas id="heroCv" width="220" height="220"></canvas><button id="btnSkins" class="pill">Ganti Skin</button></div>
+        <button class="arrow" id="skinNext">›</button>
+      </div>
+      <input id="nameIn" maxlength="14" placeholder="Nama kamu" autocomplete="off" />
+      <div class="modes" id="modes"></div>
+      <button id="btnPlay" class="btn big">MAIN!</button>
+      <div class="row2">
+        <button id="btnOnline" class="btn blue">🌐 Main Bareng Teman</button>
+        <button id="btnDuo" class="btn pink">👥 Berdua 1 Layar</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+
+  <!-- SKINS -->
+  <div id="skins" class="screen hidden panel-screen">
+    <div class="panel wide">
+      <div class="ph"><button class="back">‹</button><h2>Skin</h2><div class="coins"><i class="coin-ic"></i><span class="coinMirror">0</span></div></div>
+      <div class="skin-tabs"><button data-f="all" class="on">Semua</button><button data-f="own">Punyaku</button><button data-f="real">Tekstur Asli</button></div>
+      <div class="skin-grid" id="skinGrid"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settings" class="screen hidden panel-screen">
+    <div class="panel">
+      <div class="ph"><button class="back">‹</button><h2>Pengaturan</h2></div>
+      <div class="set-list">
+        <label class="set"><span>🎵 Musik</span><input type="checkbox" id="setMusic"><i class="tg"></i></label>
+        <label class="set"><span>🔊 Efek suara</span><input type="checkbox" id="setSfx"><i class="tg"></i></label>
+        <label class="set"><span>📳 Getar</span><input type="checkbox" id="setVib"><i class="tg"></i></label>
+        <label class="set"><span>🗺️ Peta mini</span><input type="checkbox" id="setMini"><i class="tg"></i></label>
+        <div class="set"><span>🎨 Grafis</span><div class="seg" id="setQ"><button data-v="rendah">Rendah</button><button data-v="sedang">Sedang</button><button data-v="tinggi">Tinggi</button></div></div>
+        <div class="set"><span>🤖 Bot</span><div class="seg" id="setBot"><button data-v="santai">Santai</button><button data-v="normal">Normal</button><button data-v="jago">Jago</button></div></div>
+      </div>
+      <div class="credit">Petak.io · tanpa iklan · suara dari myinstants.com · tekstur CC0 Poly Haven</div>
+    </div>
+  </div>
+
+  <!-- HOW TO -->
+  <div id="howto" class="screen hidden panel-screen">
+    <div class="panel wide">
+      <div class="ph"><button class="back">‹</button><h2>Cara Main</h2></div>
+      <div class="how">
+        <div class="hc"><div class="hi">👆</div><b>Geser jari</b><p>Sentuh di mana aja terus geser buat belok. Di PC pakai WASD / panah.</p></div>
+        <div class="hc"><div class="hi">🔁</div><b>Bikin lingkaran</b><p>Keluar dari wilayahmu, putar, balik lagi. Semua di dalam jadi milikmu.</p></div>
+        <div class="hc"><div class="hi">✂️</div><b>Potong jejak</b><p>Tabrak jejak lawan pas dia di luar wilayah = dia kalah.</p></div>
+        <div class="hc"><div class="hi">⚠️</div><b>Jaga jejakmu</b><p>Kalau jejakmu disentuh lawan atau kamu nabrak jejak sendiri, kamu kalah.</p></div>
+      </div>
+      <div class="how pu">
+        <div class="hc"><div class="hi">⚡</div><b>Ngebut</b><p>Lari 1,5x selama 5 detik.</p></div>
+        <div class="hc"><div class="hi">🛡️</div><b>Perisai</b><p>Jejakmu nggak bisa dipotong 6 detik.</p></div>
+        <div class="hc"><div class="hi">❤️</div><b>Nyawa +1</b><p>Sekali kalah, langsung hidup lagi di wilayahmu.</p></div>
+        <div class="hc"><div class="hi">🪣</div><b>Bom Cat</b><p>Langsung ngecat lingkaran di sekitarmu.</p></div>
+      </div>
+      <button class="btn big closeHow">Siap!</button>
+    </div>
+  </div>
+
+  <!-- ONLINE -->
+  <div id="online" class="screen hidden panel-screen">
+    <div class="panel">
+      <div class="ph"><button class="back">‹</button><h2>Main Bareng</h2></div>
+      <p class="hint">Butuh internet. Satu orang bikin room, yang lain masukin kodenya.</p>
+      <button id="btnHost" class="btn big">Bikin Room</button>
+      <div class="or">atau</div>
+      <div class="joinrow"><input id="codeIn" maxlength="5" placeholder="KODE" autocomplete="off" autocapitalize="characters" /><button id="btnJoin" class="btn blue">Gabung</button></div>
+      <div id="netStatus" class="netstatus"></div>
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobby" class="screen hidden panel-screen">
+    <div class="panel wide">
+      <div class="ph"><button class="back">‹</button><h2>Room</h2></div>
+      <div class="codebox"><span>Kode room</span><b id="roomCode">-----</b><button id="btnCopy" class="pill">Salin</button></div>
+      <div class="lobby-cols">
+        <div><h3>Pemain</h3><div id="lobbyList" class="lobby-list"></div></div>
+        <div id="hostSet" class="host-set">
+          <h3>Aturan</h3>
+          <div class="set"><span>Mode</span><div class="seg" id="lmMode"><button data-v="klasik">Klasik</button><button data-v="powerup">Power-Up</button><button data-v="waktu">3 Menit</button></div></div>
+          <div class="set"><span>Bot</span><div class="seg" id="lmBots"><button data-v="0">0</button><button data-v="4">4</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
+        </div>
+      </div>
+      <button id="btnStart" class="btn big">Mulai!</button>
+      <div id="lobbyWait" class="hint hidden">Nunggu host mulai…</div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pause" class="screen hidden panel-screen dim">
+    <div class="panel">
+      <h2 class="ptitle">Dijeda</h2>
+      <div id="pauseBy" class="hint"></div>
+      <button id="btnResume" class="btn big">Lanjut</button>
+      <button id="btnMap" class="btn blue">🗺️ Lihat Peta</button>
+      <button id="btnPSet" class="btn gray">⚙️ Pengaturan</button>
+      <button id="btnQuit" class="btn red">Keluar</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" class="screen hidden panel-screen dim">
+    <div class="panel">
+      <div class="rbadge hidden" id="newBest">REKOR BARU!</div>
+      <h2 id="rTitle">Yah, kalah!</h2>
+      <div id="rReason" class="hint"></div>
+      <div class="rgrid">
+        <div class="rc"><span>Wilayah</span><b id="rPct">0%</b></div>
+        <div class="rc"><span>Kill</span><b id="rKills">0</b></div>
+        <div class="rc"><span>Waktu</span><b id="rTime">0:00</b></div>
+        <div class="rc"><span>Peringkat</span><b id="rRank">#1</b></div>
+      </div>
+      <div id="rTable" class="rtable hidden"></div>
+      <div class="rcoins"><i class="coin-ic"></i>+<b id="rCoins">0</b></div>
+      <button id="btnCont" class="btn big">Lanjut Main</button>
+      <div class="row2">
+        <button id="btnAgain" class="btn blue">Main Baru</button>
+        <button id="btnMenu" class="btn gray">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="map-exit" class="hidden"><button class="btn">Tutup Peta</button></div>
+  <div id="countdown" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="boot"><div class="logo"><span class="l1">Petak</span><span class="l2">.io</span></div><div class="loadbar"><i></i></div></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
