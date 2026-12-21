@@ -1,0 +1,5 @@
+[{"wait":800,"shot":"setup"},
+ {"eval":"window.__app.goDemo()"},{"wait":1600,"shot":"demo1"},
+ {"wait":2400,"shot":"demo2"},{"wait":2600,"shot":"demo3"},{"wait":2600,"shot":"demo4"},{"wait":2600,"shot":"demo5"},{"wait":2600,"shot":"demo6"},{"wait":2600,"shot":"demo7"},{"wait":2600,"shot":"demo8"},
+ {"eval":"window.__app.openSheet('settings')"},{"wait":700,"shot":"settings"},
+ {"eval":"window.__app.powerOff()"},{"wait":700,"shot":"off"}]

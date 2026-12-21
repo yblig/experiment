@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lirikin</string>
+    <string name="title_activity_main">Lirikin</string>
+    <string name="package_name">com.yblig.lirikin</string>
+    <string name="custom_url_scheme">com.yblig.lirikin</string>
+</resources>

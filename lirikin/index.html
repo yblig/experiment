@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0a10" />
+  <title>Lirikin</title>
+</head>
+<body>
+  <div id="stage"><div id="scene"></div></div>
+  <div id="flash"></div>
+
+  <!-- top bar: song info + controls -->
+  <div id="hud" class="show">
+    <div class="song">
+      <div class="dot" id="srcDot"></div>
+      <div class="meta"><b id="title">Lirikin</b><span id="artist">Puter lagu di Spotify</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="ic" id="bPrev" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ic big" id="bPlay" aria-label="Play atau pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ic" id="bNext" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="tools">
+      <button class="pill" id="bSearch">Cari lirik</button>
+      <button class="ic off" id="bPower" aria-label="Matikan Lirikin"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+      <button class="ic" id="bSet" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.9 2.3-2-.3a7 7 0 0 0-.7-1.7l1.2-1.6-1.6-1.6-1.6 1.2a7 7 0 0 0-1.7-.7l-.3-2h-2.3l-.3 2a7 7 0 0 0-1.7.7L6.3 5.6 4.7 7.2l1.2 1.6a7 7 0 0 0-.7 1.7l-2 .3v2.3l2 .3c.2.6.4 1.2.7 1.7l-1.2 1.6 1.6 1.6 1.6-1.2c.5.3 1.1.6 1.7.7l.3 2h2.3l.3-2c.6-.2 1.2-.4 1.7-.7l1.6 1.2 1.6-1.6-1.2-1.6c.3-.5.6-1.1.7-1.7l2-.3z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- bottom bar: progress + sync offset -->
+  <div id="foot" class="show">
+    <span id="tNow">0:00</span>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <span id="tDur">0:00</span>
+    <div class="off">
+      <button class="pill sm" id="offMinus">-0.5s</button>
+      <span id="offVal">sync 0.0s</span>
+      <button class="pill sm" id="offPlus">+0.5s</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+
+  <!-- onboarding: notification access -->
+  <section id="setup" class="sheet full">
+    <div class="setupGrid">
+      <div class="hero">
+        <div class="logo H">LIRIK<span>IN</span></div>
+        <p class="lead">Puter lagu apa aja di Spotify, liriknya langsung muncul jadi animasi yang ngikutin lagu.</p>
+        <div class="demoWords H"><span>puter</span><span>lagu</span><span>nya</span></div>
+      </div>
+      <div class="steps">
+        <div class="step"><i>1</i><div><b>Izinin akses notifikasi</b><p>Biar Lirikin tau lagu apa yang lagi diputer dan detik ke berapa. Lirikin gak baca chat atau notif lain.</p>
+          <button class="btn y" id="bGrant">Buka pengaturan akses</button></div></div>
+        <div class="step"><i>2</i><div><b>Tombolnya abu abu?</b><p>Android 13 ke atas ngunci setelan ini buat aplikasi dari luar Play Store. Buka Info aplikasi, tekan titik tiga di pojok kanan atas, pilih <b>Izinkan setelan terbatas</b>, terus balik ke langkah 1.</p>
+          <button class="btn" id="bInfo">Buka info aplikasi</button></div></div>
+        <div class="step"><i>3</i><div><b>Puter lagu di Spotify</b><p>Spotify gratisan juga bisa. Gak perlu login apa apa di sini.</p>
+          <button class="btn" id="bDemo">Coba demo dulu</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- lyric search -->
+  <section id="search" class="sheet">
+    <div class="sheetHead"><b class="H">Cari lirik</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <form id="sForm"><input id="sq" type="search" placeholder="Judul lagu sama penyanyinya" autocomplete="off" /><button class="btn y">Cari</button></form>
+    <div id="sList" class="list"></div>
+  </section>
+
+  <!-- settings -->
+  <section id="settings" class="sheet">
+    <div class="sheetHead"><b class="H">Pengaturan</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div class="setBody">
+      <h4>Gaya animasi</h4>
+      <div id="styleList" class="chips"></div>
+      <h4>Efek</h4>
+      <label class="row"><span>Layar ngedenyut tiap kata</span><input type="checkbox" id="optPulse" /></label>
+      <label class="row"><span>Acak urutan gaya</span><input type="checkbox" id="optShuffle" /></label>
+      <label class="row"><span>Suara tombol</span><input type="checkbox" id="optSfx" /></label>
+      <label class="row"><span>Getar</span><input type="checkbox" id="optHap" /></label>
+      <h4>Lainnya</h4>
+      <button class="btn" id="bAccess">Cek akses notifikasi</button>
+      <button class="btn" id="bClear">Hapus cache lirik</button>
+      <p class="small">Lirik diambil dari lrclib.net, database lirik gratis yang diisi komunitas. Kalau liriknya telat atau kecepetan, geser pakai tombol sync di bawah.</p>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "appId": "com.yblig.lirikin",
+  "appName": "Lirikin",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b0a10"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "hidden": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
