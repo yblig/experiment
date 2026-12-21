@@ -8,6 +8,10 @@ import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.os.Build;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
 import android.os.SystemClock;
 import android.provider.Settings;
 import androidx.core.app.NotificationManagerCompat;
@@ -21,14 +25,14 @@ import java.util.List;
 @CapacitorPlugin(name = "NowPlaying")
 public class NowPlayingPlugin extends Plugin {
 
-    private boolean hasAccess() {
-        Context c = getContext();
+    private boolean hasAccess() { return hasAccess(getContext()); }
+    static boolean hasAccess(Context c) {
         return NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.getPackageName());
     }
 
-    private MediaController pick() {
-        if (!hasAccess()) return null;
-        Context c = getContext();
+    private MediaController pick() { return pick(getContext()); }
+    static MediaController pick(Context c) {
+        if (!hasAccess(c)) return null;
         MediaSessionManager m = (MediaSessionManager) c.getSystemService(Context.MEDIA_SESSION_SERVICE);
         if (m == null) return null;
         List<MediaController> list;
@@ -116,6 +120,68 @@ public class NowPlayingPlugin extends Plugin {
             r.put("speed", s.getPlaybackSpeed());
         }
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void art(PluginCall call) {
+        JSObject r = new JSObject();
+        MediaController mc = pick();
+        MediaMetadata md = mc == null ? null : mc.getMetadata();
+        Bitmap b = null;
+        if (md != null) {
+            b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+        }
+        if (b != null) {
+            try {
+                int w = b.getWidth(), h = b.getHeight(), m = Math.max(w, h);
+                if (m > 360) { float f = 360f / m; b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f)), true); }
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 82, o);
+                r.put("data", "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP));
+            } catch (Exception e) { /* no art */ }
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void canOverlay(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("granted", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(getContext()));
+        r.put("running", OverlayService.running);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(i); } catch (Exception e) {
+            Intent j = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(j);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void startOverlay(PluginCall call) {
+        Context c = getContext();
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) { call.reject("no_permission"); return; }
+        Intent i = new Intent(c, OverlayService.class);
+        i.putExtra("key", call.getString("key", ""));
+        i.putExtra("lrc", call.getString("lrc", ""));
+        Double off = call.getDouble("offset"); i.putExtra("offset", off == null ? 0.0 : off);
+        Double size = call.getDouble("size"); i.putExtra("size", size == null ? 18.0 : size);
+        Double sleep = call.getDouble("sleepAt"); i.putExtra("sleepAt", sleep == null ? 0L : sleep.longValue());
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopOverlay(PluginCall call) {
+        getContext().stopService(new Intent(getContext(), OverlayService.class));
+        call.resolve();
     }
 
     @PluginMethod

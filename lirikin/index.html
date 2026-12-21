@@ -8,12 +8,14 @@
 </head>
 <body>
   <div id="stage"><div id="scene"></div></div>
+  <div id="wipe"></div>
   <div id="flash"></div>
+  <div id="nextLine"></div>
 
-  <!-- top bar: song info + controls -->
+  <!-- top bar -->
   <div id="hud" class="show">
     <div class="song">
-      <div class="dot" id="srcDot"></div>
+      <div class="art" id="artThumb"><div class="dot" id="srcDot"></div></div>
       <div class="meta"><b id="title">Lirikin</b><span id="artist">Puter lagu di Spotify</span></div>
     </div>
     <div class="ctrls">
@@ -22,17 +24,19 @@
       <button class="ic" id="bNext" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     </div>
     <div class="tools">
-      <button class="pill" id="bSearch">Cari lirik</button>
+      <button class="pill tpl" id="bTpl"><i id="tplDot"></i><span id="tplName">Template</span><svg id="lockIco" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2.2" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/></svg></button>
+      <button class="ic" id="bFloat" aria-label="Lirik mengambang"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><rect x="11" y="10" width="8" height="6" rx="1.5" fill="currentColor"/></svg></button>
+      <button class="ic" id="bMore" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="ic off" id="bPower" aria-label="Matikan Lirikin"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
-      <button class="ic" id="bSet" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.9 2.3-2-.3a7 7 0 0 0-.7-1.7l1.2-1.6-1.6-1.6-1.6 1.2a7 7 0 0 0-1.7-.7l-.3-2h-2.3l-.3 2a7 7 0 0 0-1.7.7L6.3 5.6 4.7 7.2l1.2 1.6a7 7 0 0 0-.7 1.7l-2 .3v2.3l2 .3c.2.6.4 1.2.7 1.7l-1.2 1.6 1.6 1.6 1.6-1.2c.5.3 1.1.6 1.7.7l.3 2h2.3l.3-2c.6-.2 1.2-.4 1.7-.7l1.6 1.2 1.6-1.6-1.2-1.6c.3-.5.6-1.1.7-1.7l2-.3z"/></svg></button>
     </div>
   </div>
 
-  <!-- bottom bar: progress + sync offset -->
+  <!-- bottom bar -->
   <div id="foot" class="show">
     <span id="tNow">0:00</span>
     <div class="bar" id="bar"><i id="barFill"></i></div>
     <span id="tDur">0:00</span>
+    <span class="sleepTag" id="sleepTag"></span>
     <div class="off">
       <button class="pill sm" id="offMinus">-0.5s</button>
       <span id="offVal">sync 0.0s</span>
@@ -41,12 +45,12 @@
   </div>
   <div id="toast"></div>
 
-  <!-- onboarding: notification access -->
+  <!-- onboarding -->
   <section id="setup" class="sheet full">
     <div class="setupGrid">
       <div class="hero">
         <div class="logo H">LIRIK<span>IN</span></div>
-        <p class="lead">Puter lagu apa aja di Spotify, liriknya langsung muncul jadi animasi yang ngikutin lagu.</p>
+        <p class="lead">Puter lagu apa aja di Spotify, liriknya langsung muncul jadi animasi yang ngikutin lagu. 43 template, bisa ngambang di atas game juga.</p>
         <div class="demoWords H"><span>puter</span><span>lagu</span><span>nya</span></div>
       </div>
       <div class="steps">
@@ -60,25 +64,87 @@
     </div>
   </section>
 
-  <!-- lyric search -->
+  <!-- template picker -->
+  <section id="tplSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Template</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <p class="small">Tekan satu template buat dikunci di lagu ini. Tekan <b>Ganti ganti</b> biar tiap baris beda.</p>
+    <div class="segs"><button class="seg on" id="tAuto">Ganti ganti</button><button class="seg" id="tLockSong">Kunci di lagu ini aja</button></div>
+    <div id="tplGrid" class="tplGrid"></div>
+  </section>
+
+  <!-- more menu -->
+  <section id="moreSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Menu</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div class="menuGrid">
+      <button class="mi" id="mSearch"><b>Cari lirik</b><span>Kalau liriknya salah atau gak ketemu</span></button>
+      <button class="mi" id="mList"><b>Lirik full</b><span id="mListSub">Liat semua lirik lagu ini</span></button>
+      <button class="mi" id="mHist"><b>Riwayat lagu</b><span>Lagu yang barusan diputer</span></button>
+      <button class="mi" id="mSleep"><b>Sleep timer</b><span id="mSleepSub">Lagu berhenti otomatis</span></button>
+      <button class="mi" id="mSet"><b>Pengaturan</b><span>Font, ukuran, efek, foto</span></button>
+      <button class="mi" id="mDemo"><b>Mode demo</b><span>Coba template tanpa lagu</span></button>
+    </div>
+  </section>
+
+  <!-- search -->
   <section id="search" class="sheet">
     <div class="sheetHead"><b class="H">Cari lirik</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
     <form id="sForm"><input id="sq" type="search" placeholder="Judul lagu sama penyanyinya" autocomplete="off" /><button class="btn y">Cari</button></form>
     <div id="sList" class="list"></div>
   </section>
 
+  <!-- history -->
+  <section id="histSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Riwayat lagu</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div id="histList" class="list"></div>
+  </section>
+
+  <!-- lyric text view -->
+  <section id="textSheet" class="sheet">
+    <div class="sheetHead"><b class="H" id="textTitle">Lirik</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div id="textBody" class="lyrText"></div>
+  </section>
+
+  <!-- sleep -->
+  <section id="sleepSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Sleep timer</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <p class="small">Lagu di Spotify di-pause otomatis abis waktunya. Jalan juga pas lirik mengambang nyala.</p>
+    <div class="chips" id="sleepChips"></div>
+  </section>
+
+  <!-- power / floating -->
+  <section id="powerSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Mau ngapain?</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <button class="big2" id="pFloat"><b>Lirik ngambang di atas game</b><span>Lirikin nutup, tinggal bubble lirik kecil yang bisa digeser. Tap bubble buat ngecilin.</span></button>
+    <button class="big2 red" id="pOff"><b>Matiin total</b><span>Lirikin nutup, lagunya tetep jalan di Spotify.</span></button>
+    <button class="big2 ghost" id="pFloatOff">Matiin lirik ngambang</button>
+  </section>
+
   <!-- settings -->
   <section id="settings" class="sheet">
     <div class="sheetHead"><b class="H">Pengaturan</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
     <div class="setBody">
-      <h4>Gaya animasi</h4>
-      <div id="styleList" class="chips"></div>
-      <h4>Efek</h4>
+      <h4>Ukuran teks <span id="scaleVal">100%</span></h4>
+      <input type="range" id="optScale" min="70" max="130" step="5" />
+      <h4>Font</h4>
+      <div id="fontChips" class="chips"></div>
+      <label class="row"><span>HURUF KAPITAL semua</span><input type="checkbox" id="optCaps" /></label>
+      <h4>Tampilan</h4>
+      <label class="row"><span>Kasih liat baris berikutnya</span><input type="checkbox" id="optNext" /></label>
+      <label class="row"><span>Transisi geser antar baris</span><input type="checkbox" id="optWipe" /></label>
       <label class="row"><span>Layar ngedenyut tiap kata</span><input type="checkbox" id="optPulse" /></label>
-      <label class="row"><span>Acak urutan gaya</span><input type="checkbox" id="optShuffle" /></label>
+      <label class="row"><span>Acak urutan template</span><input type="checkbox" id="optShuffle" /></label>
+      <h4>Template yang dipake</h4>
+      <div class="segs"><button class="seg" id="allOn">Semua</button><button class="seg" id="favOnly">Rekomendasi</button></div>
+      <div id="styleList" class="chips"></div>
+      <h4>Foto kamu</h4>
+      <div class="photoRow"><div class="pv" id="photoPv"></div><label class="btn fileBtn">Pilih foto<input type="file" id="photoIn" accept="image/*" /></label><button class="btn" id="photoDel">Hapus</button></div>
+      <p class="small">Dipake di template "Foto kamu". Kalau kosong pake cover album.</p>
+      <h4>Lirik ngambang</h4>
+      <h4 style="margin-top:0">Ukuran <span id="fsVal">18</span></h4>
+      <input type="range" id="optFloatSize" min="12" max="30" step="1" />
+      <h4>Lainnya</h4>
       <label class="row"><span>Suara tombol</span><input type="checkbox" id="optSfx" /></label>
       <label class="row"><span>Getar</span><input type="checkbox" id="optHap" /></label>
-      <h4>Lainnya</h4>
       <button class="btn" id="bAccess">Cek akses notifikasi</button>
       <button class="btn" id="bClear">Hapus cache lirik</button>
       <p class="small">Lirik diambil dari lrclib.net, database lirik gratis yang diisi komunitas. Kalau liriknya telat atau kecepetan, geser pakai tombol sync di bawah.</p>
