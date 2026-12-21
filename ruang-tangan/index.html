@@ -256,7 +256,7 @@ function label(text, sub, col) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
   g.fillStyle = col; g.fillRect(0, 0, 512, 192);
   g.fillStyle = col === '#ffffff' || col === '#e3f20a' || col === '#22d3ee' ? '#111' : '#fff';
-  g.font = '900 70px "Archivo Black",Impact,sans-serif'; g.textBaseline = 'middle'; g.fillText(text, 34, sub ? 78 : 98);
+  let fs = 70; g.textBaseline = 'middle'; do { g.font = `900 ${fs}px "Archivo Black",Impact,sans-serif`; fs -= 4; } while (g.measureText(text).width > 450 && fs > 30); g.fillText(text, 34, sub ? 78 : 98);
   if (sub) { g.globalAlpha = .75; g.font = '700 34px Inter,sans-serif'; g.fillText(sub, 36, 146); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
