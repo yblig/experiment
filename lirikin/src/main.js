@@ -147,7 +147,7 @@ function setPlayIcon(playing) { $('playIco').innerHTML = playing ? '<path d="M7 
 function showOffset() { $('offVal').textContent = 'sync ' + (S.offset > 0 ? '+' : '') + S.offset.toFixed(1) + 's'; }
 
 /* ---------------- scenes ---------------- */
-const SC = makeScenes(scene, { lineIndex: () => S.cur, pulse: () => S.pulse });
+const SC = makeScenes(scene, { lineIndex: () => S.cur, pulse: () => S.pulse, time: () => now() });
 function shuffleOrder() {
   const ids = opts.styles.length ? opts.styles.slice() : ['pop'];
   if (opts.shuffle) for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
