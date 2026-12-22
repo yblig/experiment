@@ -46,7 +46,9 @@ import org.json.JSONObject;
  *  and fetches lyrics from lrclib when the song changes, so it keeps working while
  *  the Lirikin activity is closed. */
 public class OverlayService extends Service {
-    public static volatile boolean running = false;
+    public static volatile boolean running = false, bubbleOn = false, mcOn = false, mcConnected = false;
+    private MinecraftLink link;
+    private String sentSong = null, sentLine = null; private int gap = 150;
     private static final String CH = "lirikin_overlay";
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService ex = Executors.newSingleThreadExecutor();
@@ -63,19 +65,91 @@ public class OverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && "STOP".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        String act = intent == null ? null : intent.getAction();
+        if ("STOP".equals(act)) { keep(false, false); stopSelf(); return START_NOT_STICKY; }
+        android.content.SharedPreferences sp = getSharedPreferences("overlay", MODE_PRIVATE);
+        boolean wantBubble = "BUBBLE_OFF".equals(act) ? false : "MC".equals(act) ? bubbleOn : "MC_OFF".equals(act) ? bubbleOn : intent == null ? sp.getBoolean("bubble", true) : true;
+        boolean wantMc = "MC".equals(act) || (!"MC_OFF".equals(act) && (intent == null ? sp.getBoolean("mc", false) : mcOn));
+        if (wantBubble && Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) wantBubble = false;
+        bubbleOn = wantBubble; mcOn = wantMc; keep(wantBubble, wantMc);
         goForeground();
+        if (!wantBubble && !wantMc) { minecraft(false); stopSelf(); return START_NOT_STICKY; }
         running = true;
-        if (intent != null) {
+        minecraft(wantMc);
+        if (intent != null && !"BUBBLE_OFF".equals(act) && !"MC_OFF".equals(act)) {
             size = (float) intent.getDoubleExtra("size", 18.0);
             offset = intent.getDoubleExtra("offset", 0.0);
             sleepAt = intent.getLongExtra("sleepAt", 0L);
             String k = intent.getStringExtra("key");
             if (k != null && !k.isEmpty()) { key = k; setLyrics(intent.getStringExtra("lrc")); }
         }
-        if (box == null) makeView(); else applySize();
+        if (wantBubble) { if (box == null) makeView(); else applySize(); showBubble(); } else removeView();
+        gap = wantMc ? 60 : 150;
         h.removeCallbacks(tick); h.post(tick);
         return START_STICKY;
+    }
+
+    private void keep(boolean bubble, boolean mc) { getSharedPreferences("overlay", MODE_PRIVATE).edit().putBoolean("bubble", bubble).putBoolean("mc", mc).apply(); }
+
+    private void removeView() { if (box != null && wm != null) { try { wm.removeView(box); } catch (Exception ignored) {} } box = null; ttl = null; cur = null; nxt = null; }
+
+    /** the bubble steps aside while the lyrics are inside the game */
+    private void showBubble() { if (box != null) box.setVisibility(mcConnected ? View.GONE : View.VISIBLE); }
+
+    // ---- Minecraft: lines go into the game as script events, the lyric add-on draws them
+    private void minecraft(boolean on) {
+        if (!on) { if (link != null) { link.command("scriptevent lirik:mati x"); final MinecraftLink l = link; link = null; new Thread(() -> { SystemClock.sleep(300); l.stop(); }).start(); } mcConnected = false; showBubble(); return; }
+        if (link != null) return;
+        final MinecraftLink[] me = new MinecraftLink[1];
+        me[0] = new MinecraftLink(MinecraftLink.PORT, new MinecraftLink.Listener() {
+            @Override public void onLink(boolean c) { h.post(() -> { if (link != me[0]) return; mcConnected = c; sentSong = null; sentLine = null; showBubble(); goForeground(); }); }
+            @Override public void onMessage(String j) { h.post(() -> { if (link == me[0]) chat(j); }); }
+        });
+        link = me[0];
+        if (!link.start()) { link = null; mcOn = false; }
+    }
+
+    private void chat(String j) {
+        try {
+            JSONObject o = new JSONObject(j), hd = o.optJSONObject("header"), b = o.optJSONObject("body");
+            if (hd == null || b == null || !"PlayerMessage".equals(hd.optString("eventName", b.optString("eventName")))) return;
+            JSONObject pr = b.optJSONObject("properties"); String m = b.optString("message", pr == null ? "" : pr.optString("Message")).trim().toLowerCase(java.util.Locale.ROOT);
+            if (!m.startsWith("!")) return;
+            MediaController mc = NowPlayingPlugin.pick(this); MediaController.TransportControls t = mc == null ? null : mc.getTransportControls();
+            switch (m.substring(1).trim()) {
+                case "lirik": link.command("scriptevent lirik:menu x"); break;
+                case "lanjut": case "next": if (t != null) t.skipToNext(); break;
+                case "balik": case "prev": if (t != null) t.skipToPrevious(); break;
+                case "jeda": if (t != null) t.pause(); break;
+                case "putar": case "play": if (t != null) t.play(); break;
+                case "telat": offset += .5; sentLine = null; info(); break;
+                case "cepet": offset -= .5; sentLine = null; info(); break;
+            }
+        } catch (Exception ignored) {}
+    }
+    private void info() { link.command("scriptevent lirik:info Sync " + (offset > 0 ? "+" : "") + offset + " detik"); }
+
+    /** '@' would be read as a player selector by the game */
+    private static String clean(String s) { return s == null ? "" : s.replace('@', '\uFF20').replace('\n', ' ').trim(); }
+
+    private void song(String state, String t, String a) {
+        if (link == null || !mcConnected) return;
+        try {
+            String v = new JSONObject().put("s", state).put("t", clean(t)).put("a", clean(a)).toString();
+            if (v.equals(sentSong)) return; sentSong = v; sentLine = null; link.command("scriptevent lirik:lagu " + v);
+        } catch (Exception ignored) {}
+    }
+
+    private void line(double pos, boolean playing) {
+        if (link == null || !mcConnected) return;
+        pos += .12; // the way into the game takes about this long
+        int li = -1; for (int i = 0; i < ts.length; i++) { if (ts[i] <= pos) li = i; else break; }
+        String id = li + (playing ? "p" : "j"); if (id.equals(sentLine)) return; sentLine = id;
+        try {
+            String n = ""; for (int i = li + 1; i < tx.length; i++) if (!tx[i].isEmpty()) { n = tx[i]; break; }
+            double from = li < 0 ? 0 : ts[li], to = li + 1 < ts.length ? ts[li + 1] : from + 6;
+            link.command("scriptevent lirik:baris " + new JSONObject().put("c", li < 0 ? "" : clean(tx[li])).put("n", clean(n)).put("d", Math.round((to - from) * 1000)).put("m", Math.round((pos - from) * 1000)).put("p", playing));
+        } catch (Exception ignored) {}
     }
 
     private void goForeground() {
@@ -88,8 +162,8 @@ public class OverlayService extends Service {
         PendingIntent openPi = open == null ? null : PendingIntent.getActivity(this, 2, open, pf);
         Notification n = new NotificationCompat.Builder(this, CH)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Lirik mengambang nyala")
-            .setContentText("Geser bubble buat mindahin. Tekan Tutup buat matiin.")
+            .setContentTitle(mcOn ? (mcConnected ? "Lirik nyambung ke Minecraft" : "Nunggu Minecraft") : "Lirik mengambang nyala")
+            .setContentText(mcOn ? (mcConnected ? "Liriknya sekarang ada di dalam game." : "Di chat Minecraft ketik /connect 127.0.0.1:" + MinecraftLink.PORT) : "Geser bubble buat mindahin. Tekan Tutup buat matiin.")
             .setOngoing(true).setContentIntent(openPi)
             .addAction(0, "Tutup", stop).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -154,7 +228,7 @@ public class OverlayService extends Service {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             try { update(); } catch (Exception ignored) {}
-            if (running) h.postDelayed(this, 150);
+            if (running) h.postDelayed(this, gap);
         }
     };
 
@@ -166,7 +240,7 @@ public class OverlayService extends Service {
             if (mc != null) mc.getTransportControls().pause();
             stopSelf(); return;
         }
-        if (mc == null || mc.getMetadata() == null) { set(ttl, "Lirikin"); set(cur, "Nunggu lagu diputer..."); set(nxt, ""); return; }
+        if (mc == null || mc.getMetadata() == null) { set(ttl, "Lirikin"); set(cur, "Nunggu lagu diputer..."); set(nxt, ""); song("kosong", "", ""); return; }
         MediaMetadata md = mc.getMetadata();
         String t = md.getString(MediaMetadata.METADATA_KEY_TITLE);
         String a = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
@@ -174,6 +248,7 @@ public class OverlayService extends Service {
         String k = (t == null ? "" : t) + "|" + (a == null ? "" : a);
         if (!k.equals(key)) { key = k; ts = null; tx = null; offset = 0; fetch(t, a, md.getString(MediaMetadata.METADATA_KEY_ALBUM), md.getLong(MediaMetadata.METADATA_KEY_DURATION)); }
         set(ttl, (t == null ? "" : t) + (a == null ? "" : "  ·  " + a));
+        song(ts != null ? "ada" : loading != null ? "cari" : "gada", t, a);
         if (ts == null) { set(cur, loading != null ? "Nyari lirik..." : "Liriknya gak ketemu"); set(nxt, ""); return; }
         PlaybackState s = mc.getPlaybackState();
         double pos = 0;
@@ -183,6 +258,7 @@ public class OverlayService extends Service {
                 p += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
             pos = p / 1000.0 + offset;
         }
+        line(pos, s != null && s.getState() == PlaybackState.STATE_PLAYING);
         int li = -1;
         for (int i = 0; i < ts.length; i++) { if (ts[i] <= pos) li = i; else break; }
         String c = li >= 0 ? tx[li] : "";
@@ -263,11 +339,11 @@ public class OverlayService extends Service {
 
     @Override
     public void onDestroy() {
-        running = false;
+        running = false; bubbleOn = false; mcOn = false; mcConnected = false;
         h.removeCallbacksAndMessages(null);
+        if (link != null) { link.stop(); link = null; }
         ex.shutdownNow();
-        if (box != null && wm != null) { try { wm.removeView(box); } catch (Exception ignored) {} }
-        box = null;
+        removeView();
         super.onDestroy();
     }
 }

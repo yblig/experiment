@@ -338,6 +338,31 @@ async function stopFloat() {
   await NowPlaying.stopOverlay().catch(() => {});
   $('bFloat').classList.remove('on'); toast('Lirik ngambang dimatiin'); play('back');
 }
+/* ---------------- lyrics inside Minecraft ---------------- */
+const MC_CMD = '/connect 127.0.0.1:19555';
+let mcTimer = 0;
+async function mcRender() {
+  const s = await overlayState(), el = $('mcState');
+  el.className = 'mcState' + (s.mcConnected ? ' ok' : s.mc ? ' wait' : '');
+  el.textContent = s.mcConnected ? 'Nyambung. Liriknya ada di game' : s.mc ? 'Nyala, nunggu Minecraft nyambung' : 'Belum nyala';
+  $('mcOn').firstElementChild.textContent = s.mc ? 'Matiin' : 'Nyalain';
+  clearTimeout(mcTimer); if ($('mcSheet').classList.contains('open')) mcTimer = setTimeout(mcRender, 1000);
+  return s;
+}
+async function mcStart() {
+  if (!isNative) { toast('Cuma jalan di HP Android'); return false; }
+  if (!await checkAccess()) { closeSheets(true); showSetup(true); return false; }
+  const live = S.mode === 'live', lrc = S.status === 'ok' && S.synced && live ? toLRC(S.lines) : '';
+  try { await NowPlaying.startMinecraft({ key: lrc ? S.key : '', lrc, offset: S.offset, size: opts.floatSize, sleepAt: S.sleepAt || 0 }); } catch { toast('Gagal nyalain'); return false; }
+  play('confirm'); haptics.medium(); setTimeout(mcRender, 400); return true;
+}
+function mcBind() {
+  $('pMc').onclick = () => { tapFx(); openSheet('mcSheet'); mcRender(); };
+  $('mcOn').onclick = async () => { tapFx(); const s = await overlayState(); if (s.mc) { await NowPlaying.stopMinecraft().catch(() => {}); play('back'); setTimeout(mcRender, 400); } else mcStart(); };
+  const copy = async () => { try { if (isNative) await NowPlaying.copy({ text: MC_CMD }); else await navigator.clipboard.writeText(MC_CMD); return true; } catch { return false; } };
+  $('mcCmd').onclick = async () => { tapFx(); toast(await copy() ? 'Perintahnya kesalin' : 'Gagal nyalin'); };
+  $('mcOpen').onclick = async () => { tapFx(); const s = await overlayState(); if (!s.mc && !await mcStart()) return; await copy(); try { const r = await NowPlaying.openMinecraft(); if (!r.ok) toast('Minecraft gak ketemu, buka sendiri ya'); } catch { toast('Buka Minecraft sendiri ya'); } };
+}
 async function powerOff() {
   play('back'); haptics.medium();
   stopPoll(); S.mode = 'off'; closeSheets(true);
@@ -480,6 +505,7 @@ function bind() {
   $('bFloat').onclick = async e => { e.stopPropagation(); tapFx(); const s = await overlayState(); if (s.running) stopFloat(); else startFloat(false); };
   $('bPower').onclick = async e => { e.stopPropagation(); tapFx(); const s = await overlayState(); $('pFloatOff').style.display = s.running ? '' : 'none'; openSheet('powerSheet'); };
   $('pFloat').onclick = () => { tapFx(); closeSheets(true); startFloat(true); };
+  mcBind();
   $('pOff').onclick = () => powerOff();
   $('pFloatOff').onclick = () => { closeSheets(true); stopFloat(); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeSheets());

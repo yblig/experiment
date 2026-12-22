@@ -10,3 +10,4 @@ fetches synced lyrics from lrclib.net, and plays kinetic typography synced to th
 - Saved: options, lyric cache (150 songs), offsets per song.
 - Landscape (sensorLandscape), immersive, keep screen awake.
 - v2 features: floating lyric overlay over games (OverlayService, foreground specialUse, fetches lrclib itself), album art + accent colour, full lyric text, template lock, text size, font choice + caps, next-line preview, sleep timer (also in overlay), song history, own photo background, line-change wipe.
+- v2.1 Minecraft: MinecraftLink.java is a tiny loopback WebSocket server (port 19555) inside OverlayService. Minecraft Bedrock joins with /connect 127.0.0.1:19555; song and lines go out as `scriptevent lirik:lagu|baris|info|menu|mati`, chat lines starting with ! come back as controls. The add-on "Lirik Spotify" draws them. The bubble hides while the game is connected.

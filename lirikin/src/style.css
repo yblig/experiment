@@ -260,3 +260,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--p);outline-offs
 input[type=range]{width:100%;accent-color:#e3f20a;height:32px}
 .setBody h4 span{color:#e3f20a;float:right}
 .item .th{width:44px;height:44px;border-radius:8px;background:#2c2a36 center/cover;flex:none}
+
+.mcState{padding:12px 14px;border-radius:14px;background:#1d1c25;font-weight:800;margin:0}
+.mcState.wait{background:#4a3a08;color:#ffe27a}.mcState.ok{background:#12401f;color:#7df09a}
+.mcStep{margin:0;line-height:1.45;color:#ddd}
+.mcCmd{min-height:52px;border:2px dashed #7df09a;border-radius:14px;background:#0f1a12;color:#fff;font:700 18px ui-monospace,monospace;cursor:pointer}

@@ -115,8 +115,26 @@
   <section id="powerSheet" class="sheet">
     <div class="sheetHead"><b class="H">Mau ngapain?</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
     <button class="big2" id="pFloat"><b>Lirik ngambang di atas game</b><span>Lirikin nutup, tinggal bubble lirik kecil yang bisa digeser. Tap bubble buat ngecilin.</span></button>
+    <button class="big2" id="pMc" style="background:#2f7d3a"><b>Lirik di dalem Minecraft</b><span>Liriknya nongol di layar game, ngikutin detik lagunya.</span></button>
     <button class="big2 red" id="pOff"><b>Matiin total</b><span>Lirikin nutup, lagunya tetep jalan di Spotify.</span></button>
     <button class="big2 ghost" id="pFloatOff">Matiin lirik ngambang</button>
+  </section>
+
+  <!-- minecraft -->
+  <section id="mcSheet" class="sheet">
+    <div class="sheetHead"><b class="H">Minecraft</b><button class="ic" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button></div>
+    <div class="setBody">
+      <p class="mcState" id="mcState">Belum nyala</p>
+      <button class="big2" id="mcOn" style="background:#2f7d3a"><b>Nyalain</b></button>
+      <h4>Sekali aja di awal</h4>
+      <p class="mcStep">1. Pasang add-on Lirik Spotify di dunianya, terus nyalain Cheats.</p>
+      <p class="mcStep">2. Di Minecraft buka Pengaturan, Umum. Nyalain Websocket, matiin yang tulisannya butuh websocket terenkripsi.</p>
+      <h4>Tiap mau main</h4>
+      <p class="mcStep">Masuk dunia, buka chat, ketik ini:</p>
+      <button class="mcCmd" id="mcCmd">/connect 127.0.0.1:19555</button>
+      <button class="btn y" id="mcOpen">Salin terus buka Minecraft</button>
+      <p class="small">Di chat game bisa ketik !lirik buat ganti gaya, !lanjut, !balik, !jeda, !putar, sama !telat atau !cepet buat geser sync.</p>
+    </div>
   </section>
 
   <!-- settings -->

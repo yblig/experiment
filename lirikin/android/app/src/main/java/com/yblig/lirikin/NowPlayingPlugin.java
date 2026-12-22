@@ -149,7 +149,9 @@ public class NowPlayingPlugin extends Plugin {
     public void canOverlay(PluginCall call) {
         JSObject r = new JSObject();
         r.put("granted", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(getContext()));
-        r.put("running", OverlayService.running);
+        r.put("running", OverlayService.bubbleOn);
+        r.put("mc", OverlayService.mcOn);
+        r.put("mcConnected", OverlayService.mcConnected);
         call.resolve(r);
     }
 
@@ -180,8 +182,43 @@ public class NowPlayingPlugin extends Plugin {
 
     @PluginMethod
     public void stopOverlay(PluginCall call) {
-        getContext().stopService(new Intent(getContext(), OverlayService.class));
+        // the Minecraft link lives in the same service and stays on by itself
+        if (OverlayService.mcOn) getContext().startService(new Intent(getContext(), OverlayService.class).setAction("BUBBLE_OFF"));
+        else getContext().stopService(new Intent(getContext(), OverlayService.class));
         call.resolve();
+    }
+
+    @PluginMethod
+    public void startMinecraft(PluginCall call) {
+        Context c = getContext();
+        Intent i = new Intent(c, OverlayService.class).setAction("MC");
+        i.putExtra("key", call.getString("key", "")); i.putExtra("lrc", call.getString("lrc", ""));
+        Double off = call.getDouble("offset"); i.putExtra("offset", off == null ? 0.0 : off);
+        Double size = call.getDouble("size"); i.putExtra("size", size == null ? 18.0 : size);
+        Double sleep = call.getDouble("sleepAt"); i.putExtra("sleepAt", sleep == null ? 0L : sleep.longValue());
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopMinecraft(PluginCall call) {
+        if (OverlayService.running) getContext().startService(new Intent(getContext(), OverlayService.class).setAction("MC_OFF"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void copy(PluginCall call) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Lirikin", call.getString("text", "")));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openMinecraft(PluginCall call) {
+        Intent i = getContext().getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+        JSObject r = new JSObject(); r.put("ok", i != null);
+        if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); }
+        call.resolve(r);
     }
 
     @PluginMethod
