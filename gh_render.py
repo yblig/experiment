@@ -86,7 +86,7 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated shot ids")
     a = ap.parse_args()
     t0 = time.time()
-    git("fetch", "-q", "origin", BRANCH)
+    git("fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
     git("reset", "-q", "--hard", f"origin/{BRANCH}")
     for f in KIT:
         os.makedirs(os.path.dirname(os.path.join(HERE, "kit", f)), exist_ok=True)
