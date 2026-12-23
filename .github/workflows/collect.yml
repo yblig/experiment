@@ -1,0 +1,15 @@
+name: raiu-gabung
+on: {push: {branches: [raiu-gabung]}}
+permissions: {contents: write, actions: read}
+jobs:
+  c:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir a; for r in 51357563022 51361427848; do
+            [ $r = 51361427848 ] && for i in $(seq 40); do [ "$(gh run view $r --json status -q .status)" = completed ] && break; sleep 10; done
+            gh run download $r -D d$r || true; find d$r -name 's*.mp4' -exec cp {} a/ \; ; done
+          ls a | wc -l; tar -cf shots.tar -C a .
+          gh release create raiu-gabung-${{ github.run_number }} shots.tar --prerelease --target ${{ github.sha }} --title "raiu gabungan" --notes "potongan shot"
+        env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
