@@ -5,10 +5,10 @@ from core import ink,crv,poly,path,paint,col,mix,lerp,PLUS,LS
 from human import BI
 Z=1024;K=Z/.24
 INKC=(26,24,40)
+SK=(196,150,146)
 class Face:
     def __init__(s,f):
-        b=f.b;e=b.H[BI['eye.L']];s.k=f.k;s.fy=e[1];s.ex=e[0]*K;s.px=lambda P:(P[0]*K+Z/2,(s.fy+.13-P[1])*K)
-        V=b.V0[f.u];m=np.array([n=='head' or n.startswith(('jaw','special','oris','levator','risor','oculi','orbic','tempor')) for n in f.dom[f.u]]);H=V[m];s.nose=s.px(H[H[:,2].argmax()]);s.mouth=((Z/2),s.px((b.H[BI['oris05']]+b.H[BI['oris01']])/2)[1]);s.chin=s.px([0,H[np.abs(H[:,0])<.02][:,1].min(),0]);s.eye=s.px(e);s.c={}
+        ey,fw,D=f.b.anime;s.k=f.k;s.fy=f.b.H[BI['eye.L']][1];s.u=fw*K/205;s.v=D*K/320;s.y0=(s.fy+.13-ey)*K;s.c={}
     def __call__(s,**e):
         q=tuple(sorted((k,round(v,1) if isinstance(v,float) else v) for k,v in e.items()))
         if q not in s.c:
@@ -16,63 +16,59 @@ class Face:
             s.c[q]=s.draw(**dict(q))
         return s.c[q]
     def draw(s,open=1.,angry=.6,mouth='flat',mo=.5,gaze=0.,gy=0.,glow=0.,wide=0.,sad=0.,blood=0,wink=0):
-        S=skia.Surface(Z,Z);c=S.getCanvas();c.clear(0);LS[0]=1.;ren=s.k=='ren';ey=s.eye[1]
-        ic=(255,150,40) if ren else (70,225,245);ic2=(255,220,130) if ren else (205,255,255);br=(112,116,140) if ren else (24,26,42);skl=(150,118,128)
+        S=skia.Surface(Z,Z);c=S.getCanvas();c.clear(0);LS[0]=1.;ren=s.k=='ren';c.translate(Z/2,s.y0);c.scale(s.u,s.v)
+        ic=(255,150,40) if ren else (60,205,235);ic2=(255,214,120) if ren else (190,250,255);br=(104,108,136) if ren else (22,24,40);sh=(150,112,128);dk=(24,20,34);an=angry;o=open
+        # soft shade the fringe throws on the forehead
+        r=[-230,-190,-150,-118,-80,-44,-8,30,66,104,140,178,230];P=[(-240,-420)]
+        for i,x in enumerate(r): P+=[(x,-52+(i%2)*34-(18 if abs(x)<60 else 0))]
+        c.drawPath(poly(P+[(240,-420)]),paint(sh,.30,2))
         for sd in(-1,1):
-            c.save();c.translate(Z/2+sd*s.ex,ey);c.scale(sd*1.12,1.26 if ren else 1.08);o=open; g=gaze*sd
-            hU=(30 if ren else 25)*o*(1+.35*wide);hL=(24 if ren else 19)*(.55+.45*o)*(1-.25*(mouth in('grin','smirk')));an=angry
-            U=[(-90,16),(-54,-hU*.60+9*an),(-4,-hU*1.02+5*an),(50,-hU*.92-2*an),(98,-6-5*an+8*sad)]
-            Lw=[(98,-6-5*an+8*sad),(62,hL*.62),(6,hL),(-46,hL*.88),(-90,16)]
+            c.save();c.translate(sd*119,0);c.scale(sd,1);g=gaze*sd;w=1+.10*wide;hU=(21 if ren else 17.5)*o*(1+.28*wide);hL=(19 if ren else 16)*(.45+.55*o)*(1-.2*(mouth in('grin','smirk')))
+            # inner corner -, outer corner +
+            U=[(-56,8+5*an),(-40,-hU*.50+7*an),(-8,-hU*.98+4*an),(28,-hU*1.0),(58,-10-5*an+6*sad)]
+            Lw=[(58,-10-5*an+6*sad),(46,hL*.55),(14,hL),(-24,hL*.92),(-56,8+5*an)]
             if o>.12:
-                p=path([U[0]+(1,)]+U[1:4]+[U[4]+(1,)]+Lw[1:4]);c.drawPath(p,paint((236,240,248)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
-                gx=2+g*26;gy_=-3+gy*14;r=(41 if ren else 38)*(1-.24*wide)
-                c.drawOval(skia.Rect(gx-r*.86,gy_-r*1.12,gx+r*.86,gy_+r*1.12),paint(mix(ic,INKC,.78)))
-                q=r*.84;sh=skia.GradientShader.MakeLinear([(0,gy_-r),(0,gy_+r)],[col(mix(ic,INKC,.55)),col(ic),col(ic2)],[0,.55,1]);c.drawOval(skia.Rect(gx-q*.86,gy_-q*1.1,gx+q*.86,gy_+q*1.1),skia.Paint(AntiAlias=True,Shader=sh))
-                c.drawOval(skia.Rect(gx-r*.27,gy_-r*.46,gx+r*.27,gy_+r*.46),paint((16,14,26)))
-                c.drawPath(path([(x,y+13) for x,y in U]+[(120,-120),(-120,-120)]),paint((70,78,120),.45))
-                c.drawOval(skia.Rect(gx-16*sd-7,gy_-15,gx-16*sd+7,gy_-3),paint((255,255,255)))
-                if glow: c.drawCircle(gx,gy_,r*1.1,paint(ic,.55*glow,12,PLUS))
+                p=path([U[0]+(1,)]+U[1:4]+[U[4]+(1,)]+Lw[1:4]);c.drawPath(p,paint((240,242,248)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
+                gx=-3+g*15;gy_=-1+gy*8;R=(24.5 if ren else 22.5)*(1-.16*wide)
+                c.drawOval(skia.Rect(gx-R*.94,gy_-R*1.10,gx+R*.94,gy_+R*1.10),paint(mix(ic,INKC,.80)));q=R*.86
+                G=skia.GradientShader.MakeLinear([(0,gy_-R),(0,gy_+R)],[col(mix(ic,INKC,.72)),col(mix(ic,INKC,.12)),col(ic2)],[0,.5,1]);c.drawOval(skia.Rect(gx-q*.92,gy_-q*1.08,gx+q*.92,gy_+q*1.08),skia.Paint(AntiAlias=True,Shader=G))
+                c.drawOval(skia.Rect(gx-R*.36,gy_-R*.46,gx+R*.36,gy_+R*.46),paint((14,12,24)))
+                c.drawPath(path([(x,y+9) for x,y in U]+[(80,-90),(-80,-90)]),paint((70,74,112),.42))
+                c.drawOval(skia.Rect(gx-sd*10-5,gy_-R*.62,gx-sd*10+5,gy_-R*.16),paint((255,255,255)))
+                if glow: c.drawCircle(gx,gy_,R*1.1,paint(ic,.55*glow,7,PLUS))
                 c.restore();up=U
-            else: up=[(-90,18),(-50,24),(0,28),(50,22),(100,8)]
-            A=crv(up,9);n=len(A);th=lambda u:(3.5+13*min(1,u*1.5)**1.2*(1 if u<.86 else (1-u)/.14*.85+.15))*(.75 if o<=.12 else 1)
-            B=[(q[0]+(5 if i/n>.8 else 0),q[1]-th(i/n)) for i,q in enumerate(A)];c.drawPath(poly(A+[(112,-14-6*an+8*sad)]+B[::-1]),paint((20,18,32)))
-            if o>.12: ink(c,[(94,0),(62,hL*.72+2),(16,hL+3)],5,(70,52,72),1,.8,0);ink(c,[(q[0]+3,q[1]-20-3*o) for q in up[1:4]]+[(92,-22-8*an)],4.2,skl)
-            # tired lines under the eye, inner corner
-            ink(c,[(-80,30),(-48,44),(-14,50)],3.6,skl,.85);ink(c,[(-92,18),(-101,24)],4,(70,52,72))
-            ba=an;yB=-52-4*wide+10*(1-o)*.4
-            P=[(-104,yB+24*ba-22*sad),(-52,yB+4*ba-12*sad),(24,yB-15+2*sad),(116,yB+3+14*sad)];A=crv(P,7);n=len(A);B=[(q[0],q[1]+(17 if ren else 21)*(1-(i/n)**1.6)+3) for i,q in enumerate(A)];c.drawPath(poly(A+B[::-1]),paint(br))
-            if ba>.75: ink(c,[(-112,yB+30),(-106,yB+4)],4,skl,.8)
+            else: up=[(-56,12),(-30,17),(0,19),(30,15),(60,4)]
+            A=crv(up,9);n=len(A);th=lambda u:(2.0+6.6*min(1,u*1.7)**1.1*(1 if u<.88 else (1-u)/.12*.8+.2))*(.7 if o<=.12 else 1)
+            B=[(q_[0],q_[1]-th(i/n)) for i,q_ in enumerate(A)];c.drawPath(poly(A+[(69,-14-5*an+5*sad)]+B[::-1]),paint(dk))
+            if o>.12:
+                ink(c,[(55,-4),(40,hL*.72),(12,hL+1)],2.6,(84,56,72),1,.7,0)
+                ink(c,[(-44,-hU*.62-6+5*an),(-6,-hU-13+3*an),(34,-hU-12),(62,-20-4*an)],2.2,SK)          # lid fold
+            yB=-41-6*wide;P=[(-64,yB+20*an-10*sad+4),(-34,yB+6*an-6*sad),(12,yB-9+1*sad),(72,yB+2+8*sad)];A=crv(P,7);n=len(A);t0=(12 if ren else 13)
+            B=[(q_[0],q_[1]+t0*(1-(i/n)**1.35)+1) for i,q_ in enumerate(A)];c.drawPath(poly(A+B[::-1]),paint(br))
             c.restore()
-        # nose: one side plane, tip shadow, nostrils
-        nx,ny=s.nose;c.save();c.translate(nx,ny+8);c.scale(.82,.78);c.translate(-nx,-ny-8);c.drawPath(path([(nx-15,ny+11,1),(nx-2,ny+7),(nx+14,ny+11,1),(nx+8,ny+21),(nx-1,ny+18),(nx-9,ny+21)]),paint((168,150,168),.85));ink(c,[(nx+11,ny-30),(nx+17,ny-6),(nx+19,ny+8),(nx+9,ny+14)],4.2,(96,66,84));ink(c,[(nx-16,ny+13),(nx-9,ny+17)],4,(96,66,84))
-        c.restore()
-        # mouth
-        mx,my=s.mouth;c.save();c.translate(mx,my+2);c.scale(1.95,1.25);dk=(96,34,44);lp,lp2=((206,126,120),(180,98,100)) if ren else ((196,140,138),(168,112,116))
-        if mouth in('flat','sad','smile','smirk'):
-            c.drawPath(path([(-48,3,1),(-26,-6),(-8,-9),(0,-7),(8,-9),(26,-6),(50,3,1),(0,4)]),paint(lp2,.6,1));c.drawPath(path([(-44,3,1),(0,2),(46,3,1),(28,11),(0,15),(-28,11)]),paint(lp,.55,1))
-        def under(y): ink(c,[(-20,y),(0,y+5),(20,y)],4,skl,.9);c.drawPath(path([(-17,y+3),(0,y+6),(17,y+3),(0,y+13)]),paint((170,140,150),.45))
-        if mouth=='flat': ink(c,[(-50,3),(-22,-1),(0,2),(24,-1),(52,2)],6.5,dk,1,.5,.5);under(24)
-        elif mouth=='sad': ink(c,[(-46,7),(-20,-1),(0,1),(22,-1),(46,6)],6,dk);under(24)
-        elif mouth=='smile': ink(c,[(-50,-5),(-24,4),(2,5),(28,3),(52,-7)],6,dk);under(26)
-        elif mouth=='smirk': ink(c,[(-46,5),(-10,5),(30,-2),(66,-18)],7,dk,1,.4,.8);ink(c,[(62,-30),(76,-14),(72,0)],4,skl);under(26)
+        if angry>.75: ink(c,[(-15,-22),(-11,2)],2.4,SK,.9);ink(c,[(14,-24),(11,-4)],2.0,SK,.7)
+        c.save();c.translate(0,-8);ink(c,[(2,70),(3,96),(1,122)],3.2,(255,246,240),.55);ink(c,[(15,52),(17,78)],1.8,SK,.55)
+        ink(c,[(-27,148),(-19,154),(-10,154)],3.0,(92,62,74));ink(c,[(25,147),(17,154),(8,154)],3.0,(92,62,74));c.drawPath(path([(-15,154,1),(0,151),(14,154,1),(1,166)]),paint(sh,.62))
+        c.restore();c.save();c.translate(0,211);ml=(70,34,44)
+        def under(y,a=.9): ink(c,[(-28,y),(0,y+3),(28,y)],2.8,(150,104,106),a)
+        if mouth=='flat': ink(c,[(-62,4),(-34,-1),(0,2),(34,-1),(62,4)],4.2,ml,1,.45,.45);under(19)
+        elif mouth=='sad': ink(c,[(-50,8),(-22,0),(0,2),(22,0),(50,8)],4.0,ml,1,.5,.5);under(20)
+        elif mouth=='smile': ink(c,[(-58,-6),(-28,4),(0,6),(28,4),(58,-7)],4.0,ml,1,.4,.4);under(22)
+        elif mouth=='smirk': ink(c,[(-56,4),(-14,6),(34,-1),(72,-17)],4.6,ml,1,.35,.7);ink(c,[(70,-27),(80,-15),(77,-4)],2.6,SK);under(22)
         else:
             m=mo
-            if mouth=='talk': W_,up_,dn=36+6*m,-3-3*m,10+26*m;P=[(-W_,1,1),(-14,up_),(0,up_+2),(14,up_),(W_,1,1),(20,dn*.8),(0,dn),(-20,dn*.8)]
-            elif mouth=='grin': W_=66;dn=16+20*m;P=[(-W_,-17,1),(-30,0),(0,3),(30,0),(W_+4,-20,1),(40,dn*.72),(0,dn),(-40,dn*.76)]
-            elif mouth=='shout': W_=46+8*m;dn=34+52*m;P=[(-W_,-2,1),(-22,-13),(0,-10),(22,-13),(W_,-2,1),(W_*.86,dn*.6),(18,dn),(-18,dn),(-W_*.86,dn*.6)]
-            else: W_=54;dn=24;P=[(-W_,-6,1),(-20,-9),(0,-7),(20,-9),(W_,-6,1),(W_*.88,dn*.7,1),(0,dn),(-W_*.88,dn*.7,1)]
-            p=path(P);c.drawPath(p,paint(lp,.7,stroke=9));c.drawPath(p,paint((92,28,46)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
+            if mouth=='talk': W_=40+12*m;P=[(-W_,0,1),(-16,-4-4*m),(0,-3-3*m),(16,-4-4*m),(W_,0,1),(24,10+24*m),(0,13+30*m),(-24,10+24*m)]
+            elif mouth=='grin': W_=74;dn=18+24*m;P=[(-W_,-18,1),(-34,-2),(0,1),(34,-2),(W_+3,-21,1),(48,dn*.70),(0,dn),(-48,dn*.72)]
+            elif mouth=='shout': W_=52+10*m;dn=36+42*m;P=[(-W_,-6,1),(-26,-17),(0,-14),(26,-17),(W_,-6,1),(W_*.80,dn*.62),(18,dn),(-18,dn),(-W_*.80,dn*.62)]
+            else: W_=58;dn=24;P=[(-W_,-7,1),(-24,-11),(0,-9),(24,-11),(W_,-7,1),(W_*.88,dn*.72,1),(0,dn),(-W_*.88,dn*.72,1)]
+            p=path(P);ys=[q[1] for q in P];lo,hi=min(ys),max(ys);c.drawPath(p,paint((96,30,46)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
             if mouth=='grit' or (mouth=='grin' and m<.5):
-                c.drawPaint(paint((238,240,246)));ink(c,[(-70,dn*.36-2),(0,dn*.44),(70,dn*.36-2)],4,(96,80,104),1,1,1);[c.drawLine(x,-30,x*.94,60,paint((160,152,178),.7,stroke=1.6)) for x in range(-60,61,12)]
+                c.drawPaint(paint((240,241,247)));ink(c,[(-90,(lo+hi)/2),(0,(lo+hi)/2+4),(90,(lo+hi)/2)],2.4,(110,92,112),1,1,1);[c.drawLine(x,lo-5,x*.95,hi+5,paint((170,162,186),.6,stroke=1.1)) for x in range(-70,71,14)]
             else:
-                c.drawOval(skia.Rect(-26,dn*.52,26,dn*1.6),paint((196,84,96)));c.drawRect(skia.Rect(-90,-30,90,(7 if mouth=='shout' else 5)+3*m),paint((244,244,250)));
-                if mouth=='grin': [c.drawPath(poly([(x-6,6),(x+6,6),(x,18)]),paint((244,244,250))) for x in(-34,34)]
-                if mouth=='shout': c.drawRect(skia.Rect(-90,dn-9,90,dn+20),paint((230,230,240)))
-            c.restore();c.drawPath(p,paint((44,20,34),stroke=4.2))
-            if mouth in('shout','grin','grit'):
-                for q in(-1,1): ink(c,[(q*(W_+18),-46),(q*(W_+25),-14),(q*(W_+14),14)],4,skl,.9)
-            under(dn+13)
+                c.drawOval(skia.Rect(-30,hi*.55,30,hi*1.7),paint((206,92,100)));c.drawRect(skia.Rect(-100,lo-20,100,lo+10+5*m),paint((246,246,251)))
+                if mouth=='shout': c.drawRect(skia.Rect(-100,hi-6,100,hi+20),paint((232,232,241)))
+            c.restore();c.drawPath(p,paint((52,24,36),stroke=2.8));under(hi+10,.8)
+            if mouth in('shout','grin','grit'): [ink(c,[(q*(W_+16),-46),(q*(W_+24),-18),(q*(W_+15),8)],2.4,SK,.9) for q in(-1,1)]
         c.restore()
-        if ren: ink(c,[(Z/2-s.ex-46,ey+62),(Z/2-s.ex-4,ey+84)],6,(186,112,118));ink(c,[(Z/2-s.ex-34,ey+82),(Z/2-s.ex-18,ey+60)],4,(186,112,118))
-        if blood: ink(c,[(mx+40,my+6),(mx+46,my+34),(mx+42,my+62)],7,(168,30,44));ink(c,[(Z/2+s.ex+70,ey-96),(Z/2+s.ex+82,ey-40),(Z/2+s.ex+74,ey+30)],8,(168,30,44))
+        if ren: ink(c,[(-150,52),(-118,70)],3.4,(190,112,112));ink(c,[(-142,70),(-128,50)],2.4,(190,112,112))
         return np.ascontiguousarray(S.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType,alphaType=skia.kPremul_AlphaType))

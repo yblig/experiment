@@ -73,19 +73,31 @@ class Body:
         for p,w in targets:
             i,d=target(p); V[i]+=d*w
         V*=.1; s.V0=V;s.F=F;s.G=G
-        # anime head: shorter below the eyes, a little wider; the neck takes up the difference
-        J_=SK['joints'];pj=lambda b:V[J_[SK['bones'][b]['head']]].mean(0);ey=pj('eye.L')[1];nk=pj('neck01');bd=V[np.unique(np.concatenate([f for f,g in zip(F,G) if g=='body']))]
-        ch=bd[(np.abs(bd[:,0])<.015)&(bd[:,2]>pj('head')[2]+.05)&(bd[:,1]<ey)&(bd[:,1]>ey-.16)];ch=ch[ch[:,2]>ch[:,2].max()-.045][:,1].min();s.dbg=(ey,ch,nk[1])
-        top=bd[:,1].max();nb=bd[(np.abs(bd[:,0])<.004)&(bd[:,1]<ey-.015)&(bd[:,1]>ch+.02)];nt=nb[nb[:,2].argmax()];yn=nt[1]-.012;ym=ch+.62*(yn-ch)
-        # nose tip pulled in
-        fz=np.median(bd[(np.abs(np.abs(bd[:,0])-.030)<.008)&(np.abs(bd[:,1]-nt[1])<.012)&(bd[:,2]>pj('head')[2])][:,2]);w=np.exp(-(V[:,0]/.016)**4)*np.interp(V[:,1],[ym,yn,nt[1],ey],[0,.6,1,0])*(V[:,2]>fz);V[:,2]-=w*(V[:,2]-fz)*.15
-        near=(np.abs(V[:,0])<.12)&(V[:,1]>nk[1]-.01);y=V[:,1].copy()
-        k1,k2,k3=.30,.17,.03                      # shorten: eye-nose, nose-chin, skull above the brows
-        dn=k1*(ey-yn);dc=dn+k2*(yn-ch);of=np.interp(y,[nk[1]-.01,ch,yn,ey,ey+.03,top],[0,dc,dn,0,0,-k3*(top-ey-.03)]);V[near,1]+=of[near]
-        kx=np.interp(y,[ch-.03,ch,yn,ey,top],[0,.05,.085,.095,.07]);V[near,0]*=1+kx[near]
+        # ---- anime head: contour and proportions of a drawn face, flat front, tiny nose
+        J_=SK['joints'];pj=lambda b:V[J_[SK['bones'][b]['head']]].mean(0);ey=pj('eye.L')[1];nk=pj('neck01');hz=pj('head')[2];BB=np.unique(np.concatenate([f for f,g in zip(F,G) if g=='body']));bd=V[BB]
+        ch=bd[(np.abs(bd[:,0])<.015)&(bd[:,2]>hz+.05)&(bd[:,1]<ey)&(bd[:,1]>ey-.16)];ch=ch[ch[:,2]>ch[:,2].max()-.045][:,1].min();top=bd[:,1].max()
+        q=bd[(np.abs(bd[:,1]-ey)<.012)&(bd[:,2]>hz+.03)&(np.abs(bd[:,0])<.09)];fw=np.abs(q[:,0]).max()*1.10;D=.73*2*fw
+        near=(np.abs(V[:,0])<.12)&(V[:,1]>nk[1]-.01);y=V[:,1].copy();of=np.interp(y,[nk[1]-.01,ch,ey,top],[0,(ey-ch)-D,0,0]);V[near,1]+=of[near];c1=ey-D
+        # front contour: measured half width per height -> wanted half width
+        bd=V[BB];T_=np.array([[-.35,.98],[-.12,1.0],[0,1.],[.19,.96],[.375,.90],[.5,.84],[.625,.755],[.75,.62],[.875,.42],[.96,.26],[1.02,.16]]);ys=np.linspace(ey+.05,c1-.004,40);hw=[]
+        for yy in ys: w_=bd[(np.abs(bd[:,1]-yy)<.007)&(bd[:,2]>hz+.028)&(np.abs(bd[:,0])<.10)];hw.append(np.abs(w_[:,0]).max() if len(w_) else np.nan)
+        hw=np.array(hw);ok=~np.isnan(hw);hw=np.interp(ys,ys[ok][::-1],hw[ok][::-1]);hw=np.convolve(np.pad(hw,3,'edge'),np.ones(7)/7,'valid');want=np.interp((ey-ys)/D,T_[:,0],T_[:,1])*fw;k_=np.clip(want/hw,.45,1.5)
+        kk=np.interp(V[:,1],[nk[1]-.01,c1-.03,*ys[::-1],ey+.09,top],[1,1,*k_[::-1],1.07,1.07]);fr=np.clip((V[:,2]-hz+.045)/.04,0,1);kk=1+(kk-1)*np.where(V[:,1]<ey,fr,1);V[near,0]*=kk[near]
+        # flat front: one smooth surface through brow, cheeks and chin; then a small nose ridge
+        bd=V[BB];Y=lambda y:(ey-y)/D;X_=lambda x:x/fw;bas=lambda x,y:np.stack([np.ones_like(x),y,y*y,y**3,x*x,x*x*y,x*x*y*y,x**4],1)
+        fz=bd[(bd[:,2]>hz+.05)&(np.abs(bd[:,0])<fw*.8)&(Y(bd[:,1])>-.5)&(Y(bd[:,1])<1.0)];xx,yy,zz=X_(fz[:,0]),Y(fz[:,1]),fz[:,2];m_=~((np.abs(xx)<.32)&(yy>.02)&(yy<.80))&~((np.abs(np.abs(xx)-.5)<.32)&(np.abs(yy)<.14))
+        for _ in range(4):
+            co=np.linalg.lstsq(bas(xx[m_],yy[m_]),zz[m_],rcond=None)[0];m_&=zz>bas(xx,yy)@co-.004
+        x_,y_=X_(V[:,0]),Y(V[:,1]);S_=bas(x_,np.clip(y_,-.5,1.02))@co;st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+        w=st(.97,.74,np.abs(x_))*st(-.62,-.38,y_)*st(1.03,.93,y_)*np.where((V[:,2]>hz+.03)|((np.abs(x_)<.6)&(y_>.3)&(y_<.98)&(V[:,2]>hz-.03)),1.,0.)
+        nose=.0125*np.exp(-(x_/.115)**2)*st(.0,.40,y_)*st(.545,.455,y_)+.0025*np.exp(-(x_/.10)**2)*st(-.1,.1,y_)*st(.5,.4,y_)
+        near&=np.isin(np.arange(len(V)),BB);V[near,2]+=(w*(S_+nose-V[:,2]))[near]
+        for g_ in('helper-l-eye','helper-r-eye'):
+            i=np.unique(np.concatenate([f for f,g in zip(F,G) if g==g_]));c=V[i].mean(0);V[i]=c+(V[i]-c)*[1.5,1.2,.0]+[0,0,0];V[i,2]=bas(X_(V[i,0]),Y(V[i,1]))@co-.0012
+        s.anime=[ey,fw,D]
         J=SK['joints'];jp=lambda k:V[J[k]].mean(0)
         s.H=np.array([jp(SK['bones'][b]['head']) for b in ORDER]);s.T_=np.array([jp(SK['bones'][b]['tail']) for b in ORDER])
-        fl=V[np.unique(np.concatenate([f for f,g in zip(F,G) if g=='body']))][:,1].min(); s.V0[:,1]-=fl;s.H[:,1]-=fl;s.T_[:,1]-=fl
+        fl=V[np.unique(np.concatenate([f for f,g in zip(F,G) if g=='body']))][:,1].min(); s.V0[:,1]-=fl;s.anime[0]-=fl;s.H[:,1]-=fl;s.T_[:,1]-=fl
         W=np.zeros((len(V),len(ORDER)),np.float32)
         for b,l in WT.items():
             if b in BI:

@@ -60,7 +60,7 @@ void shade(int w,int h,const float*z,const uint32_t*nb,const uint16_t*mb,const u
       float vl=1.f/sqrtf(V3[0]*V3[0]+V3[1]*V3[1]+V3[2]*V3[2]);for(int c=0;c<3;c++)V3[c]*=-vl; float n[3];unpackn(nb[p],n);
       const float*m=mats+mb[p]*16;const float*a=ab+p*3;int type=(int)m[0]; if(m[10]>=0&&a[2]>0&&type!=1){m=mats+(int)m[10]*16;type=(int)m[0];}
       float ndl=n[0]*L[0]+n[1]*L[1]+n[2]*L[2]; float sh=1;
-      if(sz&&type!=2){float q[3]={P[0]+n[0]*.012f-S[9],P[1]+n[1]*.012f-S[10],P[2]+n[2]*.012f-S[11]};float sx=(S[0]*q[0]+S[1]*q[1]+S[2]*q[2])*S[12]+sn*.5f,syy=(S[3]*q[0]+S[4]*q[1]+S[5]*q[2])*S[12]+sn*.5f,sd=S[6]*q[0]+S[7]*q[1]+S[8]*q[2];
+      if(sz&&type!=2&&!(type==3&&a[1]>-1)){float q[3]={P[0]+n[0]*.012f-S[9],P[1]+n[1]*.012f-S[10],P[2]+n[2]*.012f-S[11]};float sx=(S[0]*q[0]+S[1]*q[1]+S[2]*q[2])*S[12]+sn*.5f,syy=(S[3]*q[0]+S[4]*q[1]+S[5]*q[2])*S[12]+sn*.5f,sd=S[6]*q[0]+S[7]*q[1]+S[8]*q[2];
         if(sx>1&&syy>1&&sx<sn-2&&syy<sn-2){float fx=sx-.5f,fy=syy-.5f;int ix=fx,iy=fy;fx-=ix;fy-=iy;float b=S[13];float s00=sd-b<sz[iy*sn+ix],s10=sd-b<sz[iy*sn+ix+1],s01=sd-b<sz[(iy+1)*sn+ix],s11=sd-b<sz[(iy+1)*sn+ix+1];sh=(s00*(1-fx)+s10*fx)*(1-fy)+(s01*(1-fx)+s11*fx)*fy;}}
       float C[3];
       if(type==2){for(int c=0;c<3;c++)C[c]=m[1+c];}
