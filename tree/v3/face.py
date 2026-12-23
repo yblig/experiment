@@ -70,5 +70,9 @@ class Face:
             c.restore();c.drawPath(p,paint((52,24,36),stroke=2.8));under(hi+10,.8)
             if mouth in('shout','grin','grit'): [ink(c,[(q*(W_+16),-46),(q*(W_+24),-18),(q*(W_+15),8)],2.4,SK,.9) for q in(-1,1)]
         c.restore()
+        if blood:
+            B=(170,22,34);mx=54
+            ink(c,[(mx-8,212),(mx+4,222),(mx+7,246),(mx+3,276),(mx+5,300)],13,B,1,.85,.45);c.drawOval(skia.Rect(mx-1,290,mx+11,310),paint(B));ink(c,[(mx+2,222),(mx+4,250)],2.2,(228,96,100),.8)
+            ink(c,[(-20,226),(-22,246),(-19,262)],8.0,B,1,.8,.4);ink(c,[(-46,214),(0,219),(50,213)],3.4,B,.9)
         if ren: ink(c,[(-150,52),(-118,70)],3.4,(190,112,112));ink(c,[(-142,70),(-128,50)],2.4,(190,112,112))
         return np.ascontiguousarray(S.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType,alphaType=skia.kPremul_AlphaType))

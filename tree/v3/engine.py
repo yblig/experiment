@@ -19,9 +19,10 @@ class Mesh:
         s.V=f32(V);s.T=np.ascontiguousarray(T,np.int32);s.N=f32(N);s.A=f32(A) if A is not None else np.zeros((len(V),3),np.float32)-1
         s.M=np.ascontiguousarray(np.broadcast_to(np.asarray(mat,np.uint16),(len(T),)));s.G=np.ascontiguousarray(np.broadcast_to(np.asarray(grp,np.uint16),(len(T),)));s.cut,s.cull,s.cast=cut,cull,cast
 class Cam:
+    K=1.   # below 1 widens every lens (room for a letterbox)
     def __init__(s,pos,look,fov=40,roll=0,near=.03,w=W,h=H):
         s.pos=np.array(pos,float);f=np.array(look,float)-s.pos;f/=np.linalg.norm(f);r=np.cross(f,[0,1,0]);r/=np.linalg.norm(r)+1e-9;u=np.cross(r,f);a=np.radians(roll);r,u=r*np.cos(a)+u*np.sin(a),u*np.cos(a)-r*np.sin(a)
-        s.R=np.array([r,u,f]);s.fl=h/2/np.tan(np.radians(fov)/2);s.w,s.h,s.near=w,h,near;s.fov=fov
+        s.R=np.array([r,u,f]);s.fl=h/2/np.tan(np.radians(fov)/2)*Cam.K;s.w,s.h,s.near=w,h,near;s.fov=fov
     def arr(s,k=1.): return f32([*s.R.ravel(),*s.pos,s.fl*k,s.fl*k,s.w*k/2,s.h*k/2,s.near])
     def proj(s,P):
         d=s.R@(np.asarray(P,float)-s.pos);z=max(d[2],1e-3);return s.w/2+s.fl*d[0]/z,s.h/2-s.fl*d[1]/z,d[2]

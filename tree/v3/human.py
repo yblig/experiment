@@ -1,5 +1,5 @@
 """human.py - builds a muscular anatomical body from the CC0 MakeHuman mesh; skinning, subdivision, mocap retarget"""
-import numpy as np, json, os, glob
+import numpy as np, json, os, glob, math as math_
 from scipy.sparse import csr_matrix, coo_matrix
 MH='/home/claude/src/mh/makehuman/data/'
 def load_obj():
@@ -134,7 +134,7 @@ class BVH:
         s.off=np.array(s.off);L=tk[1].strip().splitlines();s.dt=float(L[1].split()[-1]);s.M=np.array([l.split() for l in L[2:]],float);s.I={n:i for i,n in enumerate(s.names)}
     def pose(s,f):
         """global rotations and positions at (float) frame"""
-        f=max(0,min(len(s.M)-1,f));m=s.M[int(round(f))];k=0;n=len(s.names);G=np.zeros((n,3,3));P=np.zeros((n,3))
+        f=max(0,min(len(s.M)-1.001,f));i0=int(f);m=s.M[i0];d_=(s.M[i0+1]-m+180)%360-180;m=m+np.where(np.abs(d_)<25,d_,0)*(f-i0);k=0;n=len(s.names);G=np.zeros((n,3,3));P=np.zeros((n,3))
         for i in range(n):
             R=np.eye(3);t=s.off[i].copy()
             for c in s.ch[i]:
@@ -168,9 +168,27 @@ class Retarget:
         G,P=s.m.pose(f); g={}
         for src,tg,ch,te in MAP:
             for t in tg: g[t]=G[s.m.I[src]]@s.al[src]
-        # split spine smoothly
         q=P[0]*s.scale
-        return g,q
+        return s.heroic(g),q
+    def heroic(s,g):
+        """fighter's carriage: shoulders down and back, chest out, arms clear of the body, feet under the hips"""
+        H=s.b.H;T=g['spine01'];K=g['root'];yv=lambda R:R@np.array([0,1.,0])
+        for b in('spine03','spine02','spine01'): g[b]=T@ax([1,0,0],-5)@T.T@g[b]
+        T=g['spine01'];up=T@np.array([0,1.,0]);lat=T@np.array([1.,0,0]);fw=T@np.array([0,0,1.])
+        def sm_(a,b,x): t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)
+        for sd,sg in(('.L',1),('.R',-1)):
+            # collar bone: the rest pose of this body, a third of the captured motion, lowered
+            R0=T;R1=g['clavicle'+sd]@s.al['LeftShoulder' if sg>0 else 'RightShoulder'].T;d=R0.T@R1;an=math_.degrees(math_.acos(max(-1,min(1,(np.trace(d)-1)/2))));v=np.array([d[2,1]-d[1,2],d[0,2]-d[2,0],d[1,0]-d[0,1]])
+            m=ax(v,min(an,40)*.30) if np.linalg.norm(v)>1e-4 else np.eye(3)
+            au=H[BI['lowerarm01'+sd]]-H[BI['upperarm01'+sd]];lf=H[BI['wrist'+sd]]-H[BI['lowerarm01'+sd]];ua=g['upperarm01'+sd]@(au/np.linalg.norm(au));raised=sm_(-.35,.55,ua@up)
+            g['clavicle'+sd]=T@ax([0,0,1],-sg*(13-15*raised))@ax([0,1,0],sg*5*(1-raised))@m
+            # hanging arms: out from the ribs
+            low=sm_(-.45,-.85,ua@up);Q=ax(fw,sg*9*low);[g.__setitem__(b+sd,Q@g[b+sd]) for b in('upperarm01','upperarm02','lowerarm01','lowerarm02','wrist')]
+            fa=g['lowerarm01'+sd]@(lf/np.linalg.norm(lf));x=(fa@lat)*sg;hl=sm_(.35,-.25,fa@up)*sm_(.1,-.5,ua@up)
+            if x<.04: tg=fa+lat*sg*((.04+x*.15)-x)*hl;Q=rotv(fa,tg);[g.__setitem__(b+sd,Q@g[b+sd]) for b in('lowerarm01','lowerarm02','wrist')]
+            # legs: no catwalk
+            fk=K@np.array([0,0,1.]);Q=ax(fk,sg*4.5);[g.__setitem__(b+sd,Q@g[b+sd]) for b in('upperleg01','upperleg02','lowerleg01','lowerleg02')]
+        return g
 def compose(body,g,q,over=None):
     """global target rotations g (some bones) -> all bones. over: {bone: local extra rotation}"""
     n=len(ORDER);GR=np.zeros((n,3,3));Pp=np.zeros((n,3))

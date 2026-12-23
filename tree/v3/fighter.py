@@ -15,11 +15,11 @@ def body(k):
     mus=1.25 if k=='ren' else 1.1
     T=[('macrodetails/universal-male-young-maxmuscle-averageweight.target',mus),('macrodetails/asian-male-young.target',.7),('macrodetails/caucasian-male-young.target',.3),('macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions.target',1),
        ('macrodetails/height/male-young-maxmuscle-averageweight-maxheight.target',.55),
-       ('torso/torso-muscle-dorsi-incr.target',.8),('torso/torso-muscle-pectoral-incr.target',.9),('torso/torso-vshape-incr.target',.55),('torso/torso-scale-depth-incr.target',.35),('stomach/stomach-tone-incr.target',1.),('measure/measure-shoulder-dist-incr.target',.45),
+       ('torso/torso-muscle-dorsi-incr.target',.8),('torso/torso-muscle-pectoral-incr.target',.9),('torso/torso-vshape-incr.target',.55),('torso/torso-scale-depth-incr.target',.35),('stomach/stomach-tone-incr.target',1.),('measure/measure-shoulder-dist-incr.target',.25),
        ('measure/measure-hips-circ-decr.target',.3),('measure/measure-upperleg-height-incr.target',.5),('measure/measure-lowerleg-height-incr.target',.5),
        # face: narrow jaw, small nose, pointed chin
        ('chin/chin-width-decr.target',.8),('chin/chin-triangle.target',.7),('chin/chin-height-incr.target',.1),('nose/nose-scale-horiz-decr.target',1.),('nose/nose-nostrils-width-decr.target',1.),('nose/nose-point-width-decr.target',1.),('nose/nose-volume-decr.target',.8),('nose/nose-flaring-decr.target',1.),('nose/nose-hump-decr.target',.4),('nose/nose-point-up.target',.4),('mouth/mouth-scale-depth-decr.target',.8),('mouth/mouth-lowerlip-volume-decr.target',1),('mouth/mouth-upperlip-volume-decr.target',1),('head/head-fat-decr.target',.8),('head/head-scale-horiz-decr.target',.25)]
-    T+=lr('armslegs/X-upperarm-muscle-incr.target',.9)+lr('armslegs/X-lowerarm-muscle-incr.target',1.2)+lr('armslegs/X-upperarm-shoulder-muscle-incr.target',.45)+lr('armslegs/X-hand-scale-incr.target',.35)+lr('armslegs/X-hand-fingers-diameter-incr.target',.4)+lr('cheek/X-cheek-volume-decr.target',.8)+lr('cheek/X-cheek-bones-incr.target',.3)+lr('eyes/X-eye-bag-decr.target',1)
+    T+=lr('armslegs/X-upperarm-muscle-incr.target',.9)+lr('armslegs/X-lowerarm-muscle-incr.target',1.2)+lr('armslegs/X-upperarm-shoulder-muscle-incr.target',.3)+lr('armslegs/X-hand-scale-incr.target',.35)+lr('armslegs/X-hand-fingers-diameter-incr.target',.4)+lr('cheek/X-cheek-volume-decr.target',.8)+lr('cheek/X-cheek-bones-incr.target',.3)+lr('eyes/X-eye-bag-decr.target',1)
     return Body(T)
 C_=dict(
  ren=dict(skin=((240,216,200),(168,146,162),(124,112,146)),top=((62,60,76),(36,36,52),(24,24,38)),pant=((168,176,196),(98,108,140),(68,76,108)),boot=((46,44,54),(26,26,38)),sash=((50,48,62),(28,28,42)),hair=((232,234,242),(158,166,196),(116,124,160)),scarf=((206,44,50),(122,24,42),(84,16,34)),eye=(255,150,40),wrap=((214,210,206),(134,134,160))),
@@ -189,11 +189,27 @@ class Fighter:
             nk=s.H[BI['neck01']]
             for i in(0,1): grid(lambda u,v,i=i:nk+np.array([.045-i*.09+(u-.5)*.12*(1+.7*v),.045+.02*(u-.5)-.12*v,-.085-.86*v+(.14*i*v)]),6,20,'scarf','spine01',grav=.55)
             for i in(-1,1): grid(lambda u,v,i=i:rc+np.array([.0+i*.026+(u-.5)*.06+i*.02*v,-.02-.24*v,.140+.012*v]),4,8,'sash','spine05')
+    def make_wound(s):
+        """a cut across the belly with runs of blood: ribbons laid on the skin and skinned with it"""
+        from scipy.spatial import cKDTree
+        P=s.S@s.X;Wd=s.S@s.W;H=s.H;fz=P[:,2]>H[BI['spine05']][2]+.02;I=np.where(fz&(np.abs(P[:,0])<.13)&(P[:,1]>s.yw-.03)&(P[:,1]<s.yw+.42))[0];tr=cKDTree(P[I][:,:2])
+        X=[];T=[];Mt=[];src=[];r=rng(5)
+        def rib(pts,wd,mat,up):
+            pts=np.array(pts);t=np.gradient(pts,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;n=np.stack([-t[:,1],t[:,0]],1);o=len(X)
+            for p,q,w in zip(pts,n,wd):
+                for e in(-1,1): a=p+q*w*e;d,k=tr.query(a,k=6);wt=1/(d+1e-3);z=(P[I[k]][:,2]*wt).sum()/wt.sum();X.append([a[0],a[1],z+up]);src.append(I[k[0]])
+            for i in range(len(pts)-1): a=o+2*i;T.extend([(a,a+1,a+2),(a+1,a+3,a+2)]);Mt.extend([mat]*2)
+        u=np.linspace(0,1,26);cx=.088-.176*u;cy=s.yw+.245-.150*u-.018*np.sin(u*np.pi);L=np.stack([cx,cy],1);pr=np.sin(np.pi*u)**.6
+        rib(L,.0125*pr*(1+.25*np.sin(u*37))+.0004,M.n['blood'],.0040);rib(L,.0050*pr+.0002,M.n['cutc'],.0058)
+        for a,ln,w in((.16,.045,.0034),(.30,.105,.0046),(.42,.060,.0036),(.55,.120,.0050),(.68,.070,.0038),(.82,.050,.0034)):
+            p0=np.array([np.interp(a,u,cx),np.interp(a,u,cy)]);v=np.linspace(0,1,14);q=np.stack([p0[0]+.004*np.sin(v*5+a*9),np.maximum(p0[1]-ln*v,s.yw+.012)],1);rib(q,w*(.75+.25*np.sin(v*7))*(1-v**6)*(1+.5*np.exp(-((v-.92)/.07)**2)),M.n['blood'],.0046)
+        X=np.array(X);s.wnd=(X,Wd[src],np.array(T),np.array(Mt,np.uint16));s.wT=np.array(T)
     def reset(s): s.state=None;s.hdisp=np.zeros((len(s.htip),3))
     def hands(s,L_=.35,R_=.35,thL=.5,thR=.5,spL=0,spR=0):
         """local finger rotations; 0 flat .. 1 fist"""
         o={};H=s.H
         for sd,c,th,sp in(('.L',L_,thL,spL),('.R',R_,thR,spR)):
+            c=float(np.interp(c,[0,.16,.35,.8,1.05],[0,.16,.84,.92,1.05]))   # relaxed means a loose fist, never limp fingers
             k1,k2=H[BI['finger2-1'+sd]],H[BI['finger5-1'+sd]];w=H[BI['wrist'+sd]];mid=H[BI['finger3-1'+sd]];across=k2-k1;across/=np.linalg.norm(across);fw=mid-w;fw/=np.linalg.norm(fw);pn=np.cross(fw,across);pn/=np.linalg.norm(pn);thb=H[BI['finger1-1'+sd]]
             if sd=='.R': pn=-pn
             # palm side: where the thumb bends to
@@ -238,6 +254,9 @@ class Fighter:
         for _ in range(5): V1=.4*V1+.6*(s.lp@V1)
         N=N+(N-s.no(s.S@V1))*1.5;N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;N=N*(1-s.headmask)+(s.nh@Rh.T)*s.headmask;out.append(Mesh(V,s.T,N,s.tm,s.tg,s.A,cull=2))
         out.append(Mesh(hx(s.Xe),s.Te,s.ne@Rh.T,s.m_face,s.Ge,s.Ae))
+        if getattr(s,'wound',0):
+            if not hasattr(s,'wnd'): s.make_wound()
+            wx,ww,wt,wm=s.wnd;Vw=skin(wx,ww,mats);nn=np.tile(GR[BI['spine03']]@np.array([0,.1,1.]),(len(Vw),1));out.append(Mesh(Vw,wt,nn,wm,s.gid+7,cull=2,cast=0))
         kb=[max(0,1-(GR[BI['upperleg01'+d]][:,1]@GR[BI['lowerleg01'+d]][:,1])) for d in('.L','.R')]
         V=s.pS@skin(s.pX,s.pW,mats);N=s.pno(V);R0=np.asarray((s.pS@s.pX)[:,0]);kk=np.where(R0>0,kb[0],kb[1]);V=V+N*(s.pfold[:,0]*(1+.5*kk)+s.pfold[:,1]*np.minimum(1.6,kk*1.8))[:,None];out.append(Mesh(V,s.pT,s.pno(V),M.n[s.k+'pant'],s.gid+1,s.pA))
         V=s.fS@skin(s.fX,s.fW,mats);out.append(Mesh(V,s.fT,s.fno(V),M.n[s.k+'boot'],s.gid+2,s.fA))

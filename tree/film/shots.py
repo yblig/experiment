@@ -770,7 +770,7 @@ SUBS=[(1,'Kau terlambat... Ren.'),(2,'Kembalikan cahaya kota ini, Kuroha.'),(3,'
 VDUR={1:2.9,2:3.1,3:4.4,4:2.9,5:3.0,6:2.3,7:3.4,8:2.6,9:3.4,10:1.9,11:1.9,12:4.7,13:1.9}
 def subs(c,T):
     for i,s in SUBS:
-        if VO[i]<=T<VO[i]+VDUR[i]+.15: text(c,s,W/2,985,52,WH,1,'NotoSansCJK-Bold.ttc' if os.path.exists(FN+'NotoSansCJK-Bold.ttc') else 'NotoSansCJK-Black.ttc',True,9,(8,8,20))
+        if VO[i]<=T<VO[i]+VDUR[i]+.15: text(c,s,W/2,1044,44,WH,1,'NotoSansCJK-Bold.ttc' if os.path.exists(FN+'NotoSansCJK-Bold.ttc') else 'NotoSansCJK-Black.ttc',True,9,(8,8,20))
 _s=surf()
 _o=surf()
 def frame(name_or_i,F=None):

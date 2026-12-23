@@ -37,8 +37,11 @@ class Act:
     """a piece of motion placed in the scene. yaw: heading of the chest at frame f0 (0 = +z)"""
     def __init__(s,k,clip,f0,sp=1.,pos=(0,0,0),yaw=0.,travel=1.,ground=True):
         s.a=actor(k);s.r=s.a.clip(clip);s.f0,s.sp,s.pos,s.travel,s.ground=f0,sp,np.array(pos,float),travel,ground;g,q=s.r(f0);d=(g['spine01']+g['root'])@np.array([0,0,1.]);s.Y=yawm(yaw-math.degrees(math.atan2(d[0],d[2])));s.q0=q
-    def __call__(s,t,hands=(.35,.35),over=None,lift=0,arms=(),aim=None,look=None,lean=None,rot=None,off=(0,0,0),twist=0,frame=None,elbow=None,thumb=(.5,.5),two=False):
-        a=s.a;F=a.f;g,q=s.r(s.f0+t*120*s.sp if frame is None else frame);g={k:s.Y@v for k,v in g.items()};d=(q-s.q0)*[1,0,1]*s.travel;r=s.pos+s.Y@d+np.array(off,float);o=F.hands(hands[0],hands[1],*thumb)
+    def __call__(s,t,hands=(.35,.35),over=None,lift=0,arms=(),aim=None,look=None,lean=None,rot=None,off=(0,0,0),twist=0,frame=None,elbow=None,thumb=(.5,.5),two=False,pose=None):
+        a=s.a;F=a.f
+        if pose is not None: g=pose[0];q=np.array([s.q0[0],pose[1],s.q0[2]])
+        else: g,q=s.r(s.f0+t*120*s.sp if frame is None else frame);g={k:s.Y@v for k,v in g.items()}
+        d=(q-s.q0)*[1,0,1]*s.travel;r=s.pos+s.Y@d+np.array(off,float);o=F.hands(hands[0],hands[1],*thumb)
         if over: o.update(over)
         GR,Pp=compose(F.b,g,np.array([0,q[1],0]),o)
         if s.ground: lo=min(Pp[BI[n+sd]][1]-F.H[BI[n+sd]][1] for n in('foot','toe2-1') for sd in('.L','.R'));Pp[:,1]-=lo
@@ -60,11 +63,13 @@ BLUEW=(.75,.85,1.)
 def NIGHT(**k): d=dict(key=(.86,.90,.98),shade=(.66,.78,1.0),amb=(.24,.31,.48),fog=.0035,fogc=(.09,.15,.29),sh=.35,rimc=(.62,.82,1.),rim=.75);d.update(k);return d
 def TRAIN(on=1.,**k): d=dict(key=(.90,.92,.98),shade=(.74,.82,1.0),amb=(.34*on+.06,.38*on+.07,.50*on+.10),fog=.030,fogc=(.06*on+.03,.085*on+.04,.15*on+.07),sh=.22,rimc=(.78,.88,1.),rim=.7,pts=[((0,2.12,z),(.80*on,.90*on,1.06*on),4.6,0) for z in range(-20,21,4)]);d.update(k);return d
 def DAWNL_(**k): d=dict(key=(1.04,.98,.92),shade=(1.0,.88,.96),amb=(.62,.54,.60),fog=.022,fogc=(.86,.64,.56),sh=.5,rimc=(1.,.88,.66),rim=.95,thr=.18);d.update(k);return d
+FPS=30
+Cam.K=.86
 class Stage:
     def __init__(s): s.cache={}
     def begin(s,T,f):
         s.T=T;s.f=f;s.m=[];s.B=[];s.Fr=[];s.L=None;s.mirror=None;s.focus=np.zeros(3);s.sr=2.2;s.nc=0;s.line=1.;s.tex=None;s.skyim=None;s.dofb=0;s.fgz=0;s.blurbg=None;s.texk=None;s.linec=(.05,.055,.11)
-        s.d=f//2;s.texs={};s.two=None
+        s.d=int(f*.4);s.texs={};s.two=None
     def act(s,*a,**k):
         q=('a',a,tuple(sorted((x,str(y)) for x,y in k.items())))
         if q not in s.cache: s.cache[q]=Act(*a,**k)
@@ -72,16 +77,18 @@ class Stage:
     def memo(s,k,fn):
         if k not in s.cache: s.cache[k]=fn()
         return s.cache[k]
-    def put(s,act,GRP,e=None,sword='hand',fire=0.,wind=(0,0,0),t=0.,floor=0.,cloth=True):
+    def put(s,act,GRP,e=None,sword='hand',fire=0.,wind=(0,0,0),t=0.,floor=0.,cloth=True,wound=0):
         """add an actor for this frame"""
-        a=act.a if isinstance(act,Act) else act;F=a.f;GR,Pp=GRP
-        nf=round(s.T*24);new=s.first or getattr(a,'nf',-9) not in(nf,nf-1);a.nf=nf   # just entered: settle hair and cloth first
-        if new or cloth and s.f%2==0:
+        a=act.a if isinstance(act,Act) else act;F=a.f;GR,Pp=GRP;F.wound=wound
+        nf=round(s.T*FPS);new=s.first or getattr(a,'nf',-9) not in(nf,nf-1);a.nf=nf   # just entered: settle hair and cloth first
+        if new or cloth:
             if new: F.reset()
-            for _ in range(7 if new else 1): F.step(GR,Pp,1/12.,wind,4,floor)
+            for _ in range(7 if new else 1):
+                if new: F.step(GR,Pp,1/12.,wind,4,floor)
+                else: F.step(GR,Pp,1/FPS,wind,2,floor)
         v=np.zeros(3)
         if getattr(a,'lastP',None) is not None and not new: v=np.clip((a.lastP-Pp[BI['head']])*10,-1.6,1.6)
-        if s.f%2==0: a.lastP=Pp[BI['head']].copy()
+        a.lastP=Pp[BI['head']].copy()
         ms=F.meshes(GR,Pp,t,sway=v*1.0+np.array(wind)*.05)
         if a.k=='ren':
             if sword=='hand':
@@ -108,6 +115,7 @@ S=Stage()
 _cs=core.surf()
 def finish(S,r):
     """render the 3D, lay the 2D effects behind and in front, grade"""
+    T=S.T;S.cam.pos=S.cam.pos+S.cam.R[0]*.012*sin(T*1.1+.4)*1.+S.cam.R[1]*.010*sin(T*1.7+2)
     c0=S.focus/max(1,S.nc);im,dp,cm=render(S.m,S.cam,S.L,S.skyim,atlas(S.texs),shadow_c=c0,shadow_r=S.sr,line=S.line,linec=S.linec,mirror=S.mirror) if not S.two else S.two
     m=cm.astype(np.float32)/252.
     if S.dofb or S.blurbg:

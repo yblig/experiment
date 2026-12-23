@@ -11,7 +11,7 @@ def roof(cam,dark=1.,kind='night',**k):
     S.cam=cam;S.m+=ROOF()+[CITY()];S.skyim=sky(cam,kind,dark=dark);S.mirror=0.
     S.key(**{**dict(side=k.pop('side',1)),**NIGHT(**k)})
 def rail(cam,on=1.,hole=False,sw=.12,side=1,kind='nightlit',spd=1.,**k):
-    S.cam=cam;S.m+=TR(hole=HOLE,broken=True) if hole else TR();S.m.append(straps(sw,HOLE if hole else None));S.skyim=sky(cam,kind if not hole else 'nightlit',shift=S.f*.0016*spd,dark=.85,blur=70);S.mirror=0.;S.key(side=side,**TRAIN(on,**k))
+    S.cam=cam;S.m+=TR(hole=HOLE,broken=True) if hole else TR();S.m.append(straps(sw,HOLE if hole else None));S.skyim=sky(cam,kind if not hole else 'nightlit',shift=(S.f/FPS)*.0384*spd,dark=.85,blur=70);S.mirror=0.;S.key(side=side,**TRAIN(on,**k))
 def rrain(n=120,**k): S.Fr.append(lambda c:rain(c,S.f,n,**k))
 def sp(p): x,y,d=S.pt(p);return x,y,S.cam.fl/max(.05,d)
 def orbit(c,r,a,h,fov,roll=0): a=math.radians(a);return Cam((c[0]+r*sin(a),c[1]+h,c[2]+r*cos(a)),c,fov,roll)
@@ -97,12 +97,12 @@ def s08(t,f,td):
     a=S.act('ren','82_08',300,.6,(0,0,2.2),180);o=eo(seg(td,.55,.8));G=a(td,(.4,.6),look=(0,1.45,-1.5));h=G[1][BI['head']]+[0,.05,0];roof(orbit(h+[0,-.05,0],1.0-.07*t,180,-.04,28),side=-1);S.put(a,G,dict(angry=1.,open=.0 if o<.1 else .95*o,glow=.7*o,**lip(4,S.T)),'hip',wind=(3,0,2),t=td);S.dofb=12;S.sr=.8;rrain(60,L=200,a=.35,w=3.5);return {}
 @shot(2.0)
 def s09(t,f,td):
-    a=S.act('ren','82_08',300,.5,(0,0,2.2),180);G0=a(td);F=a.a.f;hp=G0[1][0];Rr=G0[0][0];o=hp+Rr@(np.array([.185,F.yw-.03,.03])-F.H[0]);d=Rr@ax([1,0,0],-112)@ax([0,0,1],10)@np.array([0,1.,0]);k=eo(seg(td,.1,.5));dr=.10*back(seg(td,.75,.95),2.) if td>.72 else 0;base=.13;gp=o-d*(base-.02+dr);far=gp-d*.22+np.array([0,.16,0])+Rr@np.array([-.10,0,.05]);tg=lerp(far,gp,k);w=tg.copy();look=None
-    for _ in range(4):
-        G=a(td,(.5,.22+.56*k),arms=[('.R',w,(-1,-.35,.25)),('.L',o+d*.03+np.array([0,.09,0])+Rr@np.array([.03,0,0]),(1,-.4,-.5))],aim=d,thumb=(.6,.6));c,_r=a.a.grip(*G);w=w+(tg-c)
+    a=S.act('ren','82_08',300,.5,(0,0,2.2),180);G0=a(td);F=a.a.f;hp=G0[1][0];Rr=G0[0][0];o=hp+Rr@(np.array([.185,F.yw-.03,.03])-F.H[0]);d=Rr@ax([1,0,0],-112)@ax([0,0,1],10)@np.array([0,1.,0]);k=eo(seg(td,.1,.5));dr=.10*back(seg(td,.75,.95),2.) if td>.72 else 0;base=.13;gp=o-d*(base-.035+dr);far=gp-d*.22+np.array([0,.16,0])+Rr@np.array([-.10,0,.05]);tg=lerp(far,gp,k);w=tg.copy();look=None
+    for _ in range(9):
+        G=a(td,(.5,.30+.56*k),arms=[('.R',w,(-1,-.35,.25)),('.L',o+d*.03+np.array([0,.09,0])+Rr@np.array([.03,0,0]),(1,-.4,-.5))],aim=d,thumb=(.6,.6),twist=16*k,lean=((1,0,0),7*k));c,_r=a.a.grip(*G);w=w+(tg-c)
     roof(orbit(gp+d*.04+[0,.03,0],1.0-.07*t,150+4*t,.16,31,6),side=-1);S.put(a,G,{},'hip',wind=(2,0,2),t=td);S.dofb=9;S.sr=.8;S.line=.9
     for q in S.m:
-        if q.V.shape in(SWORD[0].V.shape,SWORD[1].V.shape): q.V=f32(q.V-d*(base-.075+dr))
+        if q.V.shape in(SWORD[0].V.shape,SWORD[1].V.shape): q.V=f32(q.V-d*(base-.035+dr))
     if .8<td<1.35:
         u=seg(td,.8,1.35);g_=o-d*(.03+dr*.5)
         def fl(c):
@@ -116,14 +116,14 @@ def s10(t,f,td):
     # two strips
     T=S.T;ims=[]
     for i,(k,cl_,yaw,look,e,sd) in enumerate((('ren',300,180,(0,1.46,-1.5),dict(angry=1.,open=1.,glow=.5),-1),('kur',120,0,(0,1.46,1.5),dict(angry=.7,open=.9,glow=.7),1))):
-        S.begin(T,f);a=S.act(k,'82_08',cl_,.6,(0,0,0),yaw);G=a(td,look=look);h=G[1][BI['head']]+G[0][BI['head']]@np.array([0,.004,0]);S.cam=orbit(h,.58-.03*t,yaw+(7-6*t)*(1 if i else -1),0,24);S.skyim=np.full((H,W,3),(46,12,14) if i==0 else (8,30,52),np.uint8);S.key(side=sd,**NIGHT());S.put(a,G,e,'hip',wind=(2,0,0),t=td);S.sr=.6
+        S.begin(T,f);a=S.act(k,'82_08',cl_,.6,(0,0,0),yaw);G=a(td,look=look);h=G[1][BI['head']]+G[0][BI['head']]@np.array([0,.004,0]);S.cam=orbit(h,.47-.03*t,yaw+(7-6*t)*(1 if i else -1),0,24);S.skyim=np.full((H,W,3),(46,12,14) if i==0 else (8,30,52),np.uint8);S.key(side=sd,**NIGHT());S.put(a,G,e,'hip',wind=(2,0,0),t=td);S.sr=.6
         S.B.append(lambda c,i=i:hspeed(c,S.d+i*50,30,((255,120,70),(80,210,250))[i],.45,-2));ims.append(finish(S,dict(vig=False,bloom=.4)))
     S.begin(T,f);k=eo(t/.18);j=eo(seg(t,.35,.53))
     def dr(c):
         c.clear(core.col((4,6,18)))
-        for im,(y0,y1),x,on in((ims[0],(40,515),lerp(-1900,0,k),1),(ims[1],(590,1065),lerp(1900,0,j),t>.35)):
+        for im,(y0,y1),x,on in((ims[0],(100,500),lerp(-1900,0,k),1),(ims[1],(555,955),lerp(1900,0,j),t>.35)):
             if on: c.save();c.clipPath(poly([(0,y0+40),(W,y0-30),(W,y1-30),(0,y1+40)]),skia.ClipOp.kIntersect,True);c.drawImage(np2img(im),x,(y0+y1)/2-H/2);c.restore()
-        for y in(40,515,590,1065): c.drawLine(0,y+40,W,y-30,paint(WH,.95,stroke=5))
+        for y in(100,500,555,955): c.drawLine(0,y+40,W,y-30,paint(WH,.95,stroke=5))
     S.raw=dr;return dict(vig=False,bloom=.2,grade='flat',flash=.5*(1-seg(t,0,.12))+(.5*(1-seg(t,.35,.47)) if t>.35 else 0))
 @shot(1.5)
 def s11(t,f,td):
@@ -168,15 +168,47 @@ def s16(t,f,td):
     S.put(a,a(td,(.7,.7),arms=[('.R',(.1,1.2,.3),(-1,-.5,.3))],aim=(-.3,.8,-.5)),{},wind=(0,0,6),t=td);S.put(b,b(td,arms=[('.L',(0,1.5,-.16),(1,-.4,-.4))]),{},wind=(0,0,-6),t=td);S.sr=3;S.focus=np.zeros(3);S.nc=1;x,y,k=sp((0,1,0))
     S.B.append(lambda c:[shock(c,x,y,k*8*eo(max(0,t/1.8-i*.05))*(1-.1*i)+4,min(1,t/1.8+.05),i+5,(190,226,255),.96,90) for i in range(5)])
     S.m.append(chunks((0,.2,0),lambda r:r.normal(size=3)*[4,2,4]+[0,3,0],td,4,34,(.05,.22),('conc','concd')));S.Fr.append(lambda c:(glow(c,x,y,260,(150,220,255),.8),arcs(c,x,y,70,S.d,5,4)));rrain(50,a=.3);return dict(flash=.4*(1-seg(t,0,.12)))
+SW=dict(A=('02_07',107,164,206),B=('02_07',221,266,312),C=('02_07',1073,1106,1151),D=('02_07',827,881,929),E=('02_07',1424,1463,1493),F=('02_09',692,767,815),G=('02_09',420,500,545),H=('02_08',1238,1280,1319))
+SEQ='CADFAHDGCAFD'
+def swing_at(hits,seq,yaw,t):
+    """timeline of cuts -> (act, frame) now, blended between the end of one cut and the wind-up of the next"""
+    A=[S.act('ren',SW[c][0],SW[c][1],0.,(0,0,0),yaw,0) for c in seq[:len(hits)]];P=[SW[c] for c in seq[:len(hits)]]
+    i=len([h for h in hits if h-.075<=t])-1
+    def cut(i,t):
+        _,a,m,b=P[i];u=t-hits[i]
+        if u<0: return a+(m-a)*cl((u+.075)/.075)**1.6
+        if u<.055: return m+(b-m)*.06
+        if u<.115: return m+(b-m)*(.06+.94*eo((u-.055)/.06,2))
+        return b+6*eo((u-.115)/.4)
+    if i<0: j=0;_,a,m,b=P[0];return A[0],a-14*eio(cl((hits[0]-.075-t)/.25)),None,0,0.
+    f=cut(i,t);
+    if i+1<len(hits):
+        t0=hits[i]+.13;t1=hits[i+1]-.085;L_=t1-t0
+        if t>t0: 
+            k=eio(cl((t-t0-L_*.25)/(L_*.60)));return A[i],f,(A[i+1],P[i+1][1]),k,0.
+    return A[i],f,None,0,1.
+def ren_pose(hits,seq,yaw,t,**k):
+    a,f,nx,u,_=swing_at(hits,seq,yaw,t);g,q=a.r(f);g={b:a.Y@v for b,v in g.items()};y=q[1]
+    if nx and u>0:
+        g2,q2=nx[0].r(nx[1]);y=y+(q2[1]-y)*u
+        for b in g: 
+            U,_,V=np.linalg.svd(g[b]*(1-u)+(nx[0].Y@g2[b])*u);g[b]=U@np.diag([1,1,np.linalg.det(U@V)])@V
+    return a(0,pose=(g,y),**k)
+def arc_trail(fn,cc,n=9,dt=.085):
+    """the path of the blade over the last moments, from the pose itself"""
+    act=actor('ren');q=[]
+    for i in range(n):
+        G=fn(S.lt-dt*(1-i/(n-1)));c,R=act.grip(*G);q.append((c+R[:,1]*.16,c+R[:,1]*.92))
+    if sum(np.linalg.norm(q[i+1][1]-q[i][1]) for i in range(n-1))>.45: S.Fr.append(trail(q,cc))
 def duel(t,td,hits,cams,ra,kb,loc,fire=0.,wr=(0,0,4)):
     """two performances played against each other; new camera set-up on hits"""
     h=[x for x in hits if x<=t];last=t-h[-1] if h else 9;n=len(h);cz=0. if loc=='roof' else -.6
     slow=lambda x:x
-    a=S.act('ren',*ra[0],pos=(0,0,cz+ra[1]),yaw=180,travel=ra[2]);b=S.act('kur',*kb[0],pos=(0,0,cz-kb[1]),yaw=0,travel=kb[2]);Ga=a(td,(.75,.75),look=(0,1.5,cz-1.),two=False);pk=Ga[1][0];Gb=b(td,(.9,.9),look=pk+np.array([0,.55,0]))
+    S.lt=t;rp=lambda tt,off=(0,0,0):ren_pose(hits,SEQ if loc=='roof' else SEQ[4:]+SEQ,180,tt,hands=(.9,.9),look=(0,1.5,cz-1.),off=off);a=actor('ren');b=S.act('kur',*kb[0],pos=(0,0,cz-kb[1]),yaw=0,travel=kb[2]);Ga=rp(t);Ga[1][:]+=np.array([0,0,cz+ra[1]]);pk=Ga[1][0];rk=max(0,1-last/.22) if h else 0;Gb=b(td,(.9,.9),look=pk+np.array([0,.55,0]),lean=((1,0,0),-15*rk*rk),off=(0,0,-.10*rk))
     # keep them at arm's length
-    d=(Ga[1][0]-Gb[1][0])*[1,0,1];L_=np.linalg.norm(d)+1e-6;want=1.12;mid=(Ga[1][0]+Gb[1][0])/2*[1,0,1];fix=d/L_*(want-L_)/2;Ga[1][:]+=fix;Gb[1][:]-=fix
+    d=(Ga[1][0]-Gb[1][0])*[1,0,1];L_=np.linalg.norm(d)+1e-6;want=1.42;mid=(Ga[1][0]+Gb[1][0])/2*[1,0,1];fix=d/L_*(want-L_)/2;shift_=np.array([0,0,cz+ra[1]])+fix;Ga[1][:]+=fix;Gb[1][:]-=fix
     if loc!='roof':
-        sx=np.clip(mid[0],-.25,.25)-mid[0];Ga[1][:,0]+=sx;Gb[1][:,0]+=sx;mid[0]+=sx
+        sx=np.clip(mid[0],-.25,.25)-mid[0];Ga[1][:,0]+=sx;shift_=shift_+[sx,0,0];Gb[1][:,0]+=sx;mid[0]+=sx
     ang,r,hh,fov,rl=cams[min(n,len(cams)-1)] if last>.12 or not h else cams[min(n-1,len(cams)-1)]
     if h and last>.12: pass
     cam=orbit(mid+[0,1.20+hh*.10,0],r+.15-.12*min(1,last),ang+10*(t-(h[-1] if h else 0)),hh,fov+4,rl)
@@ -187,16 +219,12 @@ def duel(t,td,hits,cams,ra,kb,loc,fire=0.,wr=(0,0,4)):
     else: rail(cam,.5,True,.3*sin(t*5),side=1 if n%2 else -1,pts=TRAIN(.5)['pts']+lt)
     S.put(a,Ga,dict(angry=1.,mouth='shout' if last<.2 else 'grit',mo=.6),fire=fire,wind=wr,t=td);tp,hl=S.tip.copy(),S.hilt.copy();S.put(b,Gb,dict(angry=.7,mouth='grin' if last<.3 else 'smirk',mo=.4),wind=(-wr[0],0,-wr[2]),t=td);S.sr=1.9;S.dofb=3 if fov>40 else 6
     if fire: S.Fr.append(fireb(hl,tp,.75))
-    # blade trail from the last drawings
-    q=S.memo('trail'+loc,list);
-    if S.first: q.clear()
-    if f_even(): q.append((hl,tp));del q[:-5]
-    if len(q)>2 and np.linalg.norm(q[-1][1]-q[-2][1])>.13: S.Fr.append(trail(list(q),(255,140,50) if fire else (200,226,255)))
+    if any(-.075<=t-x<=.20 for x in hits): arc_trail(lambda tt:(lambda G:(G[0],G[1]+shift_))(rp(tt)),(255,140,50) if fire else (200,226,255))
     for i,x in enumerate(hits):
         u=t-x
         if 0<=u<.5: S.Fr.append(hit(X,u,i,s=.8))
     S.n=n;S.last_=last;S.X=X;return n,last
-def f_even(): return S.f%2==0
+def f_even(): return True
 def trail(q,cc):
     def f(c):
         try: A=[S.cam.proj(b) for a,b in q];B=[S.cam.proj(a*.45+b*.55) for a,b in q]
@@ -231,7 +259,7 @@ def s19(t,f,td):
 @shot(1.9)
 def s20(t,f,td):
     a=S.act('ren','77_16',395,.18,(0,0,3.),180,travel=0);k=eo(t/1.3,3);z=lerp(-1.6,2.6,k);G=a(td,(.05,.8),off=(0,0,z-0),look=(0,1.4,-6),aim=(-.9,.12,.6));r=G[1][0]
-    roof(jit(Cam(r+[1.9-.2*t,-.30,-2.0+.5*k],r+[0,.10,.05],40,3),1.6*(1-seg(t,0,1))),side=-1);S.put(a,G,dict(angry=1.,mouth='grit'),wind=(0,0,-6*(1-k)),t=td);S.sr=1.6;S.dofb=3
+    roof(jit(Cam(r+[1.9-.2*t,-.30,-2.0+.5*k],r+[0,.24,.05],43,3),1.6*(1-seg(t,0,1))),side=-1);S.put(a,G,dict(angry=1.,mouth='grit'),wind=(0,0,-6*(1-k)),t=td);S.sr=1.6;S.dofb=3
     for i in range(8):
         u=t-i*.12
         if 0<u<.6: zz=lerp(-1.6,2.6,eo(i*.12/1.3,3))-3+3.0;S.Fr.append(wspl((r[0]+.15*(-1)**i,0,3.+zz-3.0-.35+0),u,i,.62*(1-i*.08),-.9))
@@ -248,7 +276,7 @@ def s22(t,f,td):
     H_=[.15,.5,.85,1.2,1.5];n,l=duel(t,td,H_,[(70,2.8,-.3,50,0),(110,2.4,.4,50,-10),(40,2.6,-.5,50,10),(140,2.5,.8,48,-6),(65,2.2,-.6,54,12),(100,2.6,.2,48,-10)],(('02_09',150,2.6),.6,.4),(('14_01',2400,2.4),.6,.5),'roof')
     for i,h in enumerate(H_):
         u=t-h
-        if 0<=u<.34: S.Fr.append(arc3(S.X+[0,-.1,.35],[(1,.2,0),(.9,-.5,0),(1,0,.3),(.2,1,0),(1,.6,0)][i],[(0,1,-.4),(.4,.9,-.5),(0,.2,-1),(0,.2,-1),(-.4,.8,-.4)][i],1.05,-70,130,u/.34,w=.26))
+        if 0<=u<.16: S.Fr.append(arc3(S.X+[0,-.1,.35],[(1,.2,0),(.9,-.5,0),(1,0,.3),(.2,1,0),(1,.6,0)][i],[(0,1,-.4),(.4,.9,-.5),(0,.2,-1),(0,.2,-1),(-.4,.8,-.4)][i],1.05,-70,130,u/.16,w=.20))
     rrain(110,ang=25)
     if l<.042 and n in(3,5): x,y,_=S.pt(S.X);return dict(ink_=dict(cx=x,cy=y,seed=n,inv=n==5,dens=90,hole=380))
     return dict(chroma=5*(1-seg(l,0,.15)),bloom=.5)
@@ -424,7 +452,12 @@ def s46(t,f,td):
         r=random.Random(2)
         for i in range(24): x=r.uniform(100,1800);y=r.uniform(100,900)+t*30;q=r.uniform(3,9);c.drawOval(skia.Rect(x-q,y-q*1.4,x+q,y+q*1.4),paint((20,20,40),.75))
         if t>1.35:
-            x,y,_=sp((-1.4,1.3,0));[ink(c,[(x,y),(x+cos(i*.7)*90,y+sin(i*.7)*90),(x+cos(i*.7+.2)*280*eo((t-1.35)/.2),y+sin(i*.7+.2)*280*eo((t-1.35)/.2))],14,(40,170,210)) for i in range(9)]
+            x,y,_=sp((-1.36,1.12,0));u=t-1.35;RD=(196,20,34);ink(c,[(x+70,y-70),(x,y),(x-74,y+58)],15*min(1,u/.05),RD,1,.3,.3);r=random.Random(8)
+            for i in range(70):
+                a=r.uniform(-2.5,-.35);v=r.uniform(200,1250);q=r.uniform(3,17)*(1-.35*u);px,py=x+cos(a)*v*u*(1-.35*u),y+sin(a)*v*u*.8+1250*u*u*r.uniform(.6,1.1);vx,vy=cos(a)*v,sin(a)*v*.8+2500*u;L_=min(70,q*3.2);n_=math.hypot(vx,vy)+1e-6
+                if py<g: ink(c,[(px-vx/n_*L_,py-vy/n_*L_),(px,py)],q*1.5,RD,1,.1,.9)
+                else: c.drawOval(skia.Rect(px-q*1.6,g-2,px+q*1.6,g+5),paint(RD))
+            for k in range(5): an=-2.3+k*.42;e=eo(cl(u/.16));ink(c,[(x,y),(x+cos(an)*110*e,y+sin(an)*90*e),(x+cos(an+.12)*300*e,y+sin(an+.12)*215*e)],24*(1-.5*cl(u/.6)),RD,1,.9,.05)
     S.Fr.append(fr);return dict(grade='flat',bloom=0,vig=False,flash=seg(t,1.75,2.))
 # ================================================================ E. DAWN
 def dawn(cam,side=1,**k):
@@ -438,21 +471,29 @@ def rays(c):
     for i in range(5): x=W*(.95-.22*i);c.drawPath(poly([(x,-20),(x+150,-20),(x-420,H+20),(x-700,H+20)]),paint((255,226,170),.10,30,SCREEN))
 @shot(3.4)
 def s47(t,f,td):
-    k=eio(seg(td,1.5,2.3));a=S.act('ren','82_08',300,.4,(.45,0,1.2),20);b=S.act('kur','82_08',120,.4,(-.30,0,-1.2),180);bb=S.act('kur','111_06',905,.0,(-.30,0,-1.2),180,travel=0);dawn(Cam((-.45+.1*t,1.15,4.3-.3*t),(.05,1.08,-1.),52));S.put(a,a(td,(.4,.75),aim=(.1,-.9,.3)),dict(angry=.2,open=.6),wind=(1,0,.6),t=td);Gb=b(td,(.3,.3),lift=-.52*k,lean=((1,0,0),24*k))
+    k=eio(seg(td,1.55,2.25));st=eo(seg(td,.25,.7));a=S.act('ren','82_08',300,.4,(.85,0,-2.6),195);b=S.act('kur','82_08',120,.4,(-.05,0,.2),12);dawn(Cam((-.55+.12*t,1.12-.12*k,3.15-.22*t),(.06,1.12-.30*k,0),46));S.put(a,a(td,(.4,.75),aim=(.1,-.9,-.3)),dict(angry=.2,open=.6),wind=(1,0,.6),t=td)
+    kw=dict(lift=-.52*k,lean=((1,0,0),9*st+15*k+1.2*sin(td*7)*st),look=(.1,1.0-.55*k,2.2));G0=b(td,(.3,.3),**kw);bp=G0[1][BI['spine04']]+G0[0][BI['spine04']]@np.array([.055,.045,.165]);Gb=b(td,(.35,.4),arms=[('.L',lerp(G0[1][BI['wrist.L']],bp+G0[0][0]@np.array([.075,.015,.03]),st),(1,-.35,-.2))],**kw)
     for sd in('.L','.R'): turn(Gb[0],Gb[1],'upperleg01'+sd,Gb[0][0]@ax([1,0,0],-(74 if sd=='.L' else 12)*k)@Gb[0][0].T);turn(Gb[0],Gb[1],'lowerleg01'+sd,Gb[0][0]@ax([1,0,0],(84 if sd=='.L' else 92)*k)@Gb[0][0].T)
-    S.put(b,Gb,dict(angry=.1,open=.4),wind=(1,0,.6),t=td);S.focus=np.array([0,.9,-.4]);S.nc=1;S.sr=4.5;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.22,flash=1-seg(t,0,1.),flashc=(255,252,244))
+    co=td>1.2;S.put(b,Gb,dict(angry=.7,open=.35 if co else .7,sad=.5,mouth='grit' if td<1.15 else ('shout' if td<1.5 else 'grit'),mo=.5,blood=int(co)),wind=(1,0,.6),t=td,wound=1);m=S.last['head']+Gb[0][BI['head']]@np.array([0,-.075,.10])
+    if 1.2<t<2.:
+        def cough(c):
+            x,y,z=sp(m);u=t-1.2;r=random.Random(3)
+            for i in range(26): vx,vy=r.uniform(-.5,.8),r.uniform(-.1,.9);px,py=x+z*vx*u,y+z*(vy*u*.6+2.6*u*u);q=r.uniform(3,9)*(1-u*.6);ink(c,[(px-vx*14,py-20),(px,py)],q,(170,22,34),1,.1,.9)
+        S.Fr.append(cough)
+    S.focus=np.array([0,.9,.2]);S.nc=1;S.sr=3.2;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.22,flash=1-seg(t,0,.8),flashc=(255,252,244))
 @shot(5.0)
 def s48(t,f,td):
-    b=S.act('kur','82_08',120,.4,(.1,0,-.4),60);q=S.T-VO[12];G=b(td,(.3,.3),look=(1.6,1.62 if q>2.6 else 1.35,.4));h=G[1][BI['head']]+[0,.03,0];dawn(orbit(h+[0,-.06,0],1.12-.03*t,32+2*t,-.04,31));S.put(b,G,dict(angry=.05,open=.4 if q<1. else (0. if q<2.7 else .9*blink(td,[4.2])),sad=.6 if q<2.6 else .2,gaze=.1 if q>2.7 else 0.,**lip(12,S.T,'smile' if q>2.6 else 'sad','talk',1.6)),wind=(1.2,0,.4),t=td);S.dofb=9;S.sr=.8;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.2)
+    b=S.act('kur','82_08',120,.4,(.1,0,-.4),40);q=S.T-VO[12];G=b(td,(.3,.3),look=(1.6,1.12 if q>2.6 else .75,1.),lift=-.50,lean=((1,0,.0),7));h=G[1][BI['head']]+[0,.03,0];w=G[1][BI['spine04']]+[0,.06,0];k=eio(seg(t,.55,1.75));cc=lerp(w,h+np.array([0,-.10,0]),k);dawn(orbit(cc,lerp(1.18,1.10,k)-.02*t,26+2*t,lerp(.02,-.03,k),34))
+    S.put(b,G,dict(angry=.05,open=.4 if q<1. else (0. if q<2.7 else .8*blink(td,[4.2])),sad=.6 if q<2.6 else .3,gaze=.1 if q>2.7 else 0.,blood=1,**lip(12,S.T,'smile' if q>2.6 else 'sad','talk',1.6)),wind=(1.2,0,.4),t=td,wound=1);S.dofb=9;S.sr=.9;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.2)
 @shot(2.6)
 def s49(t,f,td):
-    a=S.act('ren','82_08',300,.4,(-.2,0,.2),160);k=back(seg(td,.25,.7),1.1);c=np.array([.05,1.05,-1.35]);G0=a(td);tg=lerp(G0[1][BI['wrist.L']],np.array([-.28,1.16,-.44]),k);G=a(td,(.16*k+.35*(1-k),.5),arms=[('.L',tg,(-1,-.7,.2))],look=(.1,1.40,-2.),thumb=(.15,.5));turn(G[0],G[1],'wrist.L',G[0][BI['lowerarm01.L']]@ax([0,1,0],0)@G[0][BI['lowerarm01.L']].T);h=G[1][BI['head']];dawn(Cam((.62,1.36,-1.75+.1*t),(-.02,1.40,.1),44,-3),1);S.put(a,G,dict(angry=0.,open=blink(td,[1.9],.95),sad=.2,**lip(13,S.T,'smile','talk',1.6)),'hip',wind=(1.2,0,.4),t=td);S.dofb=8;S.sr=1.1;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.2)
+    a=S.act('ren','82_08',300,.4,(-.2,0,.2),160);k=back(seg(td,.25,.7),1.1);c=np.array([.05,1.05,-1.35]);G0=a(td);tg=lerp(G0[1][BI['wrist.L']],np.array([-.28,1.16,-.44]),k);G=a(td,(.16*k+.35*(1-k),.5),arms=[('.L',tg,(-1,-.7,.2))],look=(.1,1.05,-2.),thumb=(.15,.5));turn(G[0],G[1],'wrist.L',G[0][BI['lowerarm01.L']]@ax([0,1,0],0)@G[0][BI['lowerarm01.L']].T);h=G[1][BI['head']];dawn(Cam((.62,1.36,-1.75+.1*t),(-.02,1.47,.1),45,-3),1);S.put(a,G,dict(angry=0.,open=blink(td,[1.9],.95),sad=.2,**lip(13,S.T,'smile','talk',1.6)),'hip',wind=(1.2,0,.4),t=td);S.dofb=8;S.sr=1.1;S.Fr+=[rays,motes(t)];return dict(grade='sun',bloom=.2)
 @shot(2.4)
 def s50(t,f,td):
     k=eio(seg(td,.4,1.4));a=S.act('ren','82_08',300,.3,(0,0,.55),180);b=S.act('kur','82_08',120,.3,(0,0,-.62),0);X=np.array([0,1.02+.06*k,-.02]);cam=Cam((-1.05,.95,-.05),(1.2,1.08+.05*t,-.03),70);cam=Cam((-1.25,1.12,-.03),(1.,1.14,-.03),80);S.cam=cam;S.m+=TR(hole=HOLE,broken=True,lit=False);S.skyim=sky(cam,'dawn');S.L=Light(dir=(.9,.35,.1),**DAWNL_(key=(.30,.22,.34),shade=(.26,.20,.36),rim=1.,sh=.3));S.mirror=0.
     S.put(a,a(td,(.5,.5),arms=[('.R',X+[0,0,.05],(-.4,-1,.3))],look=(0,1.4,-1)),{},'hip',wind=(0,0,1),t=td);G=b(td,(.5,.5),lift=-.38*(1-k),lean=((1,0,0),22*(1-k)),arms=[('.R',X-[0,0,.05],(-.4,-1,-.3))],look=(0,1.5,1))
     for sd in('.L','.R'): turn(G[0],G[1],'upperleg01'+sd,ax([1,0,0],-(62 if sd=='.L' else 20)*(1-k)));turn(G[0],G[1],'lowerleg01'+sd,ax([1,0,0],(70 if sd=='.L' else 78)*(1-k)))
-    S.put(b,G,{},wind=(0,0,1),t=td);S.B.append(lambda c:(glow(c,W*.5,H*.42,900,(255,232,180),.75),c.drawCircle(W*.5,H*.42,70,paint((255,250,232)))));S.sr=2;S.Fr+=[motes(t)];return dict(grade='sun',bloom=.35)
+    S.put(b,G,dict(blood=1),wind=(0,0,1),t=td,wound=1);S.B.append(lambda c:(glow(c,W*.5,H*.42,900,(255,232,180),.75),c.drawCircle(W*.5,H*.42,70,paint((255,250,232)))));S.sr=2;S.Fr+=[motes(t)];return dict(grade='sun',bloom=.35)
 @shot(2.9)
 def s51(t,f,td):
     cam=Cam((14-2*t,10+2.4*t,30),(-4,15+1.6*t,-30),50);S.cam=cam;q,v=S.memo('trout',train_out);C=S.memo('cd',lambda:city(4,t<9,150,60,keep=lambda x,z,w,l:abs(x)<34));S.m+=[q,v,C];S.skyim=sky(cam,'dawnlit' if t>.4 else 'dawn');S.L=Light(dir=(.7,.5,-.4),**DAWNL_(amb=(.95,.86,.92),fog=.0042,fogc=(.98,.78,.68)));S.focus=np.zeros(3);S.nc=1;S.sr=20;a=seg(t,1.,1.5)
@@ -462,21 +503,27 @@ def s51(t,f,td):
         o.text(c,'終',W/2,470,240,WH,.9*a,blur=26);o.text(c,'終',W/2,470,240,(58,40,86),a)
     S.Fr.append(tx);return dict(grade='sun',bloom=.2,fade=seg(t,2.3,2.88))
 _t=0;TL=[]
-for D,fn in SH: n=round((_t+D)*24)-round(_t*24);TL.append((fn.__name__,round(_t*24),n,fn));_t+=D
-TOTAL=round(_t*24)
+for D,fn in SH: n=round((_t+D)*FPS)-round(_t*FPS);TL.append((fn.__name__,round(_t*FPS),n,fn));_t+=D
+TOTAL=round(_t*FPS)
 S.raw=None
 def frame(i,run=None):
     """render film frame i. run: previous frame rendered in order (keeps cloth alive)"""
     for n,a,k,fn in TL:
         if a<=i<a+k: break
-    f=i-a;seq=run==i-1 and f>0;S.first=not seq;S.raw=None;S.begin(i/24,f)
-    r=fn(f/24,f,(f//2)*2/24)
+    f=i-a;seq=run==i-1 and f>0;S.first=not seq;S.raw=None;S.begin(i/FPS,f)
+    r=fn(f/FPS,f,f/FPS)
     if r=='old': return 'old'
     if S.raw: 
         c=_cs2.getCanvas();S.raw(c);im=post(img2np(_cs2.makeImageSnapshot()),i,**r)
     else: im=finish(S,r)
-    S.first=False;return sub(im,i/24)
+    S.first=False;return sub(cine(im),i/FPS)
 _cs2=core.surf()
+BAR=104
+def cine(im):
+    """2.2:1 frame, long blue streaks from the brightest lights"""
+    q=cv2.resize(im,(480,270),interpolation=cv2.INTER_AREA);l=q.min(2);k=cv2.subtract(q,np.full_like(q,205))
+    if l.mean()<150: k=cv2.blur(cv2.blur(k,(121,1)),(61,3));k=cv2.multiply(k,np.array([.55,.85,1.25,0.]),scale=1.7);im=cv2.add(im,cv2.resize(k,(W,H)))
+    im=np.ascontiguousarray(im);im[:BAR]=0;im[-BAR:]=0;return im
 import importlib.util
 def sub(im,T):
     global _old
