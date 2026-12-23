@@ -77,13 +77,16 @@ class Stage:
     def memo(s,k,fn):
         if k not in s.cache: s.cache[k]=fn()
         return s.cache[k]
-    def put(s,act,GRP,e=None,sword='hand',fire=0.,wind=(0,0,0),t=0.,floor=0.,cloth=True,wound=0):
+    def put(s,act,GRP,e=None,sword='hand',fire=0.,wind=(0,0,0),t=0.,floor=0.,cloth=True,wound=0,carry=None):
         """add an actor for this frame"""
-        a=act.a if isinstance(act,Act) else act;F=a.f;GR,Pp=GRP;F.wound=wound
+        a=act.a if isinstance(act,Act) else act;F=a.f;GR,Pp=GRP;F.wound=wound;F.sagk=1.6 if carry is not None else 7.5
         nf=round(s.T*FPS);new=s.first or getattr(a,'nf',-9) not in(nf,nf-1);a.nf=nf   # just entered: settle hair and cloth first
+        if carry is not None and not new and F.state:   # the camera falls with him: move the simulation along
+            dv=np.array(carry,float);F.hp=F.hp+dv;F.hT0=F.hT0+dv
+            for z in F.state: z[0][:]+=f32(dv);z[1][:]+=f32(dv);z[2]=z[2]+dv
         if new or cloth:
             if new: F.reset()
-            for _ in range(7 if new else 1):
+            for _ in range(18 if new else 1):
                 if new: F.step(GR,Pp,1/12.,wind,4,floor)
                 else: F.step(GR,Pp,1/FPS,wind,2,floor)
         v=np.zeros(3)

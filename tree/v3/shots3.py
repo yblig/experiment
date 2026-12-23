@@ -330,7 +330,7 @@ def s28(t,f,td):
 def s29(t,f,td):
     y0=S.fy if False else 0;a=S.act('ren','90_12',500,.03,(0,0,0),90,travel=0,ground=False);S.fy=-120-24*t;G=a(td,(.1,.1),off=(0,S.fy-.92,14.2),rot=((0,0,1),12));hd=G[1][BI['head']]+G[0][BI['head']]@np.array([0,.05,.03]);n_=G[0][BI['head']]
     d=n_@np.array([.42,.10,.90]);cam=Cam(hd+d*(1.12-.04*t),hd,30);up=cam.R[1];cam=Cam(hd+d*(1.12-.04*t),hd,30,-62+3*t+math.degrees(math.atan2((n_@np.array([0,1.,0]))@cam.R[0],(n_@np.array([0,1.,0]))@cam.R[1]))*-1);S.cam=cam;S.m+=[S.memo('tow',lambda:(lambda g:(g.box((0,-400,0),(28.6,900,24.6),'glass'),g.mesh(cast=0))[1])(Geo())),CITY()];S.skyim=sky(cam,'night');S.key(side=1,**NIGHT());S.blurbg=('dir',120,1.2);S.dofb=9
-    S.put(a,G,dict(open=0.,angry=.15,**lip(7,S.T,'flat','talk',1.6)),'none',wind=(0,12,0),t=td,floor=-9999);S.sr=.7
+    S.put(a,G,dict(open=0.,angry=.15,**lip(7,S.T,'flat','talk',1.6)),'none',wind=tuple(-d*1.2+n_@np.array([0,1.3,0])),t=td,floor=-9999,carry=(0,-24/FPS,0));S.sr=.7
     def dr(c):
         r=random.Random(4)
         for i in range(46):

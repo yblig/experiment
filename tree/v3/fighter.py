@@ -231,7 +231,7 @@ class Fighter:
         cp=f32(caps);hb=BI['head'];hcw=P[hb]+GR[hb]@(s.hc-s.H[hb]);hcap=f32([[*(hcw+[0,.01,0]),*(hcw-[0,.03,0]),.098]])
         new=s.state is None
         if new: s.state=[]
-        R_=GR[hb];T_=(s.htip-s.H[hb])@R_.T+P[hb];gr=np.array([0,-1.,0]);sag=(gr-R_@gr)*7.5;s.clock=0. if new else s.clock+dt;ph=np.arange(len(T_))
+        R_=GR[hb];T_=(s.htip-s.H[hb])@R_.T+P[hb];gr=np.array([0,-1.,0]);sag=(gr-R_@gr)*getattr(s,'sagk',7.5);s.clock=0. if new else s.clock+dt;ph=np.arange(len(T_))
         if new or np.abs(T_-s.hT0).max()>.9: s.hp=T_+sag/150;s.hv=T_*0;s.hT0=T_.copy()
         for k_ in range(6):
             tk=s.hT0+(T_-s.hT0)*(k_+1)/6;h_=dt/6;gst=.62+.38*np.sin(s.clock*9+ph*.7)+.25*np.sin(s.clock*17+ph*1.9);ac=(tk-s.hp)*150-s.hv*8.5+sag+np.array(wind)[None]*2.1*gst[:,None];s.hv=s.hv+ac*h_;s.hp=s.hp+s.hv*h_
