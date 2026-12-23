@@ -1,12 +1,12 @@
 name: raiu-render
-on: {push: {branches: [raiu-render]}}
+on: {push: {branches: [raiu-ulang]}}
 permissions: {contents: write}
-concurrency: {group: raiu, cancel-in-progress: true}
+concurrency: {group: raiu2, cancel-in-progress: true}
 jobs:
   r:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
-    strategy: {fail-fast: false, matrix: {j: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}
+    strategy: {fail-fast: false, matrix: {j: [0,1,2,3]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,7 +15,7 @@ jobs:
           sudo mkdir -p /home/claude && sudo chown $USER /home/claude
           cp -r tree/v3 tree/film /home/claude/ && tar -xzf tree/data.tgz -C /home/claude
           for i in 1 2 3; do timeout 90 bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra ffmpeg libegl1 libgl1 >/dev/null' && break; sudo pkill apt || true; sleep 3; sudo dpkg --configure -a || true; done
-          timeout 150 pip install -q numpy==2.5.3 scipy==1.18.1 skia-python==144.1 opencv-python-headless==5.0.0.93
+          timeout 300 pip install -q numpy==2.5.3 scipy==1.18.1 skia-python==144.1 opencv-python-headless==5.0.0.93
           cd /home/claude/v3 && gcc -O3 -march=native -ffast-math -shared -fPIC -o rast.so rast.c -lm
           ONLY="$(cat $GITHUB_WORKSPACE/only.txt 2>/dev/null)" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python render3.py ${{ matrix.j }} 16 ${{ hashFiles('only.txt') != '' && 1 || 4 }}
       - uses: actions/upload-artifact@v4
@@ -30,5 +30,5 @@ jobs:
         with: {path: a, merge-multiple: true}
       - run: |
           ls -la a; tar -cf shots.tar -C a .
-          gh release create raiu-${{ github.run_number }} shots.tar --prerelease --target ${{ github.sha }} --title "raiu render ${{ github.run_number }}" --notes "potongan shot"
+          gh release create raiu-u${{ github.run_number }} shots.tar --prerelease --target ${{ github.sha }} --title "raiu render ${{ github.run_number }}" --notes "potongan shot"
         env: {GH_TOKEN: '${{ github.token }}'}
