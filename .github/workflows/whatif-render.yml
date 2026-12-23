@@ -21,7 +21,7 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix: {include: '${{ fromJSON(needs.plan.outputs.shots) }}'}
@@ -37,15 +37,18 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
       - name: Install Blender and ffmpeg
+        timeout-minutes: 15
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null
-          pip install -q "bpy${BPY:+==$BPY}" pillow numpy
+          # an install that hangs is killed and tried again
+          t() { for n in 1 2 3; do timeout -k 10 "$@" && return 0; echo "try $n failed"; sleep 5; done; return 1; }
+          t 90 sudo apt-get update -qq
+          t 180 sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null
+          t 180 pip install -q "bpy${BPY:+==$BPY}" pillow numpy
       - name: Render shot
         run: |
           cp -r jobs/"$ID" kit/"$ID"
           cd kit/"$ID"
-          python ../tools/render_shots.py story.py --work work --engine CYCLES --samples 4 --scale 0.45 --jobs 1 --timeout 2400 --only "$SHOT"
+          python ../tools/render_shots.py story.py --work work --engine CYCLES --samples 4 --scale 0.45 --jobs 1 --timeout 1500 --only "$SHOT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
