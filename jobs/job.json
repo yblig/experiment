@@ -1,0 +1,46 @@
+{
+ "stamp": 1798036815,
+ "bpy": "",
+ "shots": [
+  {
+   "id": "lemontest",
+   "shot": "s01"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s02"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s03"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s04"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s05"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s06"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s07"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s08"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s09"
+  },
+  {
+   "id": "lemontest",
+   "shot": "s99"
+  }
+ ]
+}
