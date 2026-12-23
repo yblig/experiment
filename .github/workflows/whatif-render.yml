@@ -1,0 +1,57 @@
+name: whatif-render
+on: {push: {branches: [whatif-render], paths: ['jobs/job.json']}}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: {shots: '${{ steps.p.outputs.shots }}', bpy: '${{ steps.p.outputs.bpy }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          j = json.load(open('jobs/job.json'))
+          for s in j['shots']:
+              assert re.fullmatch(r'[A-Za-z0-9_-]+', s['id']) and re.fullmatch(r'[A-Za-z0-9_-]+', s['shot'])
+          assert re.fullmatch(r'[0-9.]*', j.get('bpy', ''))
+          print('shots=' + json.dumps(j['shots']))
+          print('bpy=' + j.get('bpy', ''))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {include: '${{ fromJSON(needs.plan.outputs.shots) }}'}
+    name: ${{ matrix.id }} ${{ matrix.shot }}
+    env:
+      ID: ${{ matrix.id }}
+      SHOT: ${{ matrix.shot }}
+      BPY: ${{ needs.plan.outputs.bpy }}
+      WHATIF_STEP: '2'
+      WHATIF_CACHE: ${{ github.workspace }}/cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Install Blender and ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null
+          pip install -q "bpy${BPY:+==$BPY}" pillow numpy
+      - name: Render shot
+        run: |
+          cp -r jobs/"$ID" kit/"$ID"
+          cd kit/"$ID"
+          python ../tools/render_shots.py story.py --work work --engine CYCLES --samples 4 --scale 0.45 --jobs 1 --timeout 2400 --only "$SHOT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.id }}--${{ matrix.shot }}
+          path: |
+            kit/${{ matrix.id }}/work/shots/${{ matrix.shot }}.mp4
+            kit/${{ matrix.id }}/work/logs/${{ matrix.shot }}.log
+          retention-days: 7
+          overwrite: true
