@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Kucing Siapa?</title>
+<meta name="claude:search" content="Game cerita interaktif berbahasa Indonesia, gaya visual novel point and click dengan gambar kartun hangat bergaris coklat. Pemain ikut dua kakak adik yang sadar ada kucing asing di sofa, memilih jawaban, mencari petunjuk pakai senter, dan jalan diam-diam mengikuti kucing. Ada tiga akhir cerita dan dialog bersuara.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Caveat:wght@700&display=swap">
+<style>
+:root{--ink:#4a231a;--kertas:#fffdf8;--jingga:#e8743f;--pinggir:#f6bd86;--luar:#e9b57c;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--luar);color:var(--ink);font:500 clamp(16px,2.1vmin + 5px,24px)/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;transition:background .8s;-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #3f79a8;outline-offset:3px}
+[hidden]{display:none!important}
+#main{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;overflow:hidden;background:#f6e3c6}
+#cv{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.goyang{border:3px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;background:var(--kertas)}
+#judul{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5%;text-align:center}
+#judul h1{margin:0;font-weight:800;font-size:clamp(38px,9.4vmin,104px);line-height:1;color:var(--jingga);paint-order:stroke;-webkit-text-stroke:16px var(--kertas);filter:drop-shadow(0 5px 0 rgba(74,35,26,.22))}
+#judul p{margin:.5em 0 0;padding:.1em 1em;background:var(--kertas);border-radius:99px;font-weight:700}
+#mulai{position:absolute;bottom:8%;min-height:60px;padding:.25em 1.6em;font-weight:800;font-size:1.5em;background:var(--jingga);color:#fff}
+#mulai:hover{background:#d65f2b}#mulai:disabled{background:#c9a58c;cursor:wait}
+#atas{position:absolute;top:2%;right:1.6%;display:flex;gap:8px;z-index:6}
+#atas button{min-width:44px;min-height:44px;padding:0 .8em;font-weight:700;font-size:16px;border:3px solid var(--ink);border-radius:16px 14px 17px 13px;background:var(--kertas)}
+#atas button[aria-pressed=true]{background:var(--jingga);color:#fff}
+#dlg{position:absolute;left:7%;right:7%;bottom:3.5%;min-height:22%;padding:.75em 1.5em .7em;z-index:4;box-shadow:0 0 0 7px rgba(255,214,166,.85),0 0 26px 8px rgba(246,160,84,.55);cursor:pointer;text-align:left}
+#nama{position:absolute;top:-1.05em;left:1.3em;padding:.02em 1em;background:var(--jingga);color:#fff;font-weight:800;border:3px solid var(--ink);border-radius:14px 18px 13px 19px}
+#nama.r{background:#4f7a70}#nama.k{background:#8a5a34}
+#teks{margin:.2em 0 0;font-size:1.28em;font-weight:700;line-height:1.3}
+#dlg.narasi #teks{font-weight:500;color:#7a4b36}
+#lanjut{position:absolute;right:1.1em;bottom:.35em;width:.9em;height:.9em;background:var(--jingga);clip-path:polygon(0 0,100% 50%,0 100%);animation:kedut .7s infinite alternate}
+@keyframes kedut{to{transform:translateX(6px)}}
+#pilih{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;background:rgba(60,28,22,.34);z-index:5;padding:4%}
+#pilih button{width:min(560px,86%);min-height:58px;padding:.35em 1.2em;font-weight:700;font-size:1.2em;box-shadow:0 5px 0 rgba(74,35,26,.35);animation:naik .28s backwards}
+#pilih button:hover{background:#ffe3bd}
+@keyframes naik{from{transform:translateY(24px);opacity:0}}
+#tugas{position:absolute;top:2.4%;left:1.8%;padding:.12em 1em;font-weight:700;z-index:3}
+#chat{position:absolute;inset:6% auto 6% 50%;width:min(340px,46%);transform:translateX(-50%);z-index:7;background:#2b2436;border:4px solid var(--ink);border-radius:30px;padding:12px;display:flex;flex-direction:column;box-shadow:0 0 0 8px var(--kertas)}
+#chat header{background:#4f7a70;color:#fff;border-radius:18px 18px 0 0;padding:.35em 1em;font-weight:700}
+#isi{flex:1;background:#f6ead8;border-radius:0 0 18px 18px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden}
+.b{max-width:86%;padding:.25em .8em;border-radius:16px;animation:naik .2s backwards;font-size:.95em}.b.aku{align-self:flex-end;background:#cfe6b8;border-bottom-right-radius:4px}.b.ibu{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+#jalanHUD{position:absolute;left:12%;right:12%;bottom:5%;z-index:3;display:flex;gap:16px;align-items:center}
+#rel{flex:1;height:26px;border:3px solid var(--ink);border-radius:20px;background:var(--kertas);overflow:hidden}#rel i{display:block;height:100%;width:0;background:var(--jingga)}
+#tahan{min-height:64px;padding:.2em 1.3em;font-weight:800;font-size:1.15em;background:#ffe3bd;touch-action:none}#tahan.on{background:var(--jingga);color:#fff;transform:translateY(3px)}
+#tamat{position:absolute;inset:0;z-index:7;display:grid;place-items:center;padding:3%;background:rgba(60,28,22,.45)}
+#tamat>div{width:min(760px,94%);padding:1em 1.6em 1.2em;text-align:center;max-height:100%;overflow:auto}
+#tamat h2{margin:0;font-weight:800;font-size:2em;line-height:1.1;color:var(--jingga)}#tamat p{margin:.3em 0 .7em}
+#daftar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 .9em;padding:0;list-style:none;font-size:.82em;line-height:1.25}
+#daftar li{padding:.6em .5em;border:3px dashed #cfa788;border-radius:16px;color:#8a614b}#daftar li.ok{border:3px solid var(--ink);background:#ffe3bd;color:var(--ink)}#daftar b{display:block;font-weight:800}
+#ulang{min-height:54px;padding:.15em 1.6em;font-weight:800;background:var(--jingga);color:#fff}
+@media(max-aspect-ratio:11/10){#main{place-items:start center;overflow:hidden}#stage{overflow:visible;margin-top:max(8px,calc(18vh))}#cv{border-block:4px solid var(--ink)}
+#dlg{top:calc(100% + 34px);bottom:auto;left:16px;right:16px;min-height:130px}#pilih{inset:calc(100% + 14px) 0 auto;background:none}#atas{top:-58px}#tugas{top:-56px;left:12px}#jalanHUD{top:calc(100% + 24px);bottom:auto;left:16px;right:16px;flex-direction:column;align-items:stretch}#tahan{min-height:96px}#rel{flex:none}
+#tamat{inset:-10vh 0 auto;height:86vh;background:none}#daftar{grid-template-columns:1fr}#mulai{bottom:-90px}#judul{padding-top:3%}#judul h1{-webkit-text-stroke-width:10px;font-size:11vw}#chat{inset:-8vh auto auto 50%;height:64vh;width:300px}}
+</style>
+<div id="main"><div id="stage">
+<canvas id="cv" width="1600" height="900" aria-label="Gambar adegan game"></canvas>
+<div id="judul"><h1>Kucing Siapa?</h1><p>cerita pendek, 3 akhir</p><button id="mulai" class="goyang" disabled>memuat 0%</button></div>
+<div id="atas"><button id="oto" aria-pressed="false" hidden>Otomatis</button><button id="bisu" aria-pressed="true">Suara</button></div>
+<div id="tugas" class="goyang" hidden></div>
+<div id="dlg" class="goyang" hidden aria-live="polite"><div id="nama"></div><p id="teks"></p><i id="lanjut"></i></div>
+<div id="pilih" hidden></div>
+<div id="chat" hidden><header>Ibu</header><div id="isi"></div></div>
+<div id="jalanHUD" hidden><div id="rel"><i></i></div><button id="tahan" class="goyang">Tahan buat jalan</button></div>
+<div id="tamat" hidden><div class="goyang"><h2></h2><p></p><ul id="daftar"></ul><button id="ulang" class="goyang">Main lagi</button></div></div>
+</div></div>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>
