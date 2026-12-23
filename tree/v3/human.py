@@ -80,9 +80,9 @@ class Body:
         # nose tip pulled in
         fz=np.median(bd[(np.abs(np.abs(bd[:,0])-.030)<.008)&(np.abs(bd[:,1]-nt[1])<.012)&(bd[:,2]>pj('head')[2])][:,2]);w=np.exp(-(V[:,0]/.016)**4)*np.interp(V[:,1],[ym,yn,nt[1],ey],[0,.6,1,0])*(V[:,2]>fz);V[:,2]-=w*(V[:,2]-fz)*.15
         near=(np.abs(V[:,0])<.12)&(V[:,1]>nk[1]-.01);y=V[:,1].copy()
-        k1,k2,k3=.40,.24,.13                      # shorten: eye-nose, nose-chin, skull above the brows
+        k1,k2,k3=.30,.17,.03                      # shorten: eye-nose, nose-chin, skull above the brows
         dn=k1*(ey-yn);dc=dn+k2*(yn-ch);of=np.interp(y,[nk[1]-.01,ch,yn,ey,ey+.03,top],[0,dc,dn,0,0,-k3*(top-ey-.03)]);V[near,1]+=of[near]
-        kx=np.interp(y,[ch-.03,ch,yn,ey,top],[0,.02,.09,.125,.11]);V[near,0]*=1+kx[near]
+        kx=np.interp(y,[ch-.03,ch,yn,ey,top],[0,.05,.085,.095,.07]);V[near,0]*=1+kx[near]
         J=SK['joints'];jp=lambda k:V[J[k]].mean(0)
         s.H=np.array([jp(SK['bones'][b]['head']) for b in ORDER]);s.T_=np.array([jp(SK['bones'][b]['tail']) for b in ORDER])
         fl=V[np.unique(np.concatenate([f for f,g in zip(F,G) if g=='body']))][:,1].min(); s.V0[:,1]-=fl;s.H[:,1]-=fl;s.T_[:,1]-=fl

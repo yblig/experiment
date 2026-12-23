@@ -19,7 +19,7 @@ class Face:
         S=skia.Surface(Z,Z);c=S.getCanvas();c.clear(0);LS[0]=1.;ren=s.k=='ren';ey=s.eye[1]
         ic=(255,150,40) if ren else (70,225,245);ic2=(255,220,130) if ren else (205,255,255);br=(112,116,140) if ren else (24,26,42);skl=(150,118,128)
         for sd in(-1,1):
-            c.save();c.translate(Z/2+sd*s.ex,ey);c.scale(sd*1.12,1.26);o=open; g=gaze*sd
+            c.save();c.translate(Z/2+sd*s.ex,ey);c.scale(sd*1.12,1.26 if ren else 1.08);o=open; g=gaze*sd
             hU=(30 if ren else 25)*o*(1+.35*wide);hL=(24 if ren else 19)*(.55+.45*o)*(1-.25*(mouth in('grin','smirk')));an=angry
             U=[(-90,16),(-54,-hU*.60+9*an),(-4,-hU*1.02+5*an),(50,-hU*.92-2*an),(98,-6-5*an+8*sad)]
             Lw=[(98,-6-5*an+8*sad),(62,hL*.62),(6,hL),(-46,hL*.88),(-90,16)]
@@ -40,16 +40,16 @@ class Face:
             # tired lines under the eye, inner corner
             ink(c,[(-80,30),(-48,44),(-14,50)],3.6,skl,.85);ink(c,[(-92,18),(-101,24)],4,(70,52,72))
             ba=an;yB=-52-4*wide+10*(1-o)*.4
-            P=[(-104,yB+24*ba-22*sad),(-52,yB+4*ba-12*sad),(24,yB-15+2*sad),(116,yB+3+14*sad)];A=crv(P,7);n=len(A);B=[(q[0],q[1]+(17 if ren else 14)*(1-(i/n)**1.6)+2) for i,q in enumerate(A)];c.drawPath(poly(A+B[::-1]),paint(br))
+            P=[(-104,yB+24*ba-22*sad),(-52,yB+4*ba-12*sad),(24,yB-15+2*sad),(116,yB+3+14*sad)];A=crv(P,7);n=len(A);B=[(q[0],q[1]+(17 if ren else 21)*(1-(i/n)**1.6)+3) for i,q in enumerate(A)];c.drawPath(poly(A+B[::-1]),paint(br))
             if ba>.75: ink(c,[(-112,yB+30),(-106,yB+4)],4,skl,.8)
             c.restore()
         # nose: one side plane, tip shadow, nostrils
         nx,ny=s.nose;c.save();c.translate(nx,ny+8);c.scale(.82,.78);c.translate(-nx,-ny-8);c.drawPath(path([(nx-15,ny+11,1),(nx-2,ny+7),(nx+14,ny+11,1),(nx+8,ny+21),(nx-1,ny+18),(nx-9,ny+21)]),paint((168,150,168),.85));ink(c,[(nx+11,ny-30),(nx+17,ny-6),(nx+19,ny+8),(nx+9,ny+14)],4.2,(96,66,84));ink(c,[(nx-16,ny+13),(nx-9,ny+17)],4,(96,66,84))
         c.restore()
         # mouth
-        mx,my=s.mouth;c.save();c.translate(mx,my+2);c.scale(.78,.84);dk=(96,34,44);lp=(206,126,120);lp2=(180,98,100)
+        mx,my=s.mouth;c.save();c.translate(mx,my+2);c.scale(1.95,1.25);dk=(96,34,44);lp,lp2=((206,126,120),(180,98,100)) if ren else ((196,140,138),(168,112,116))
         if mouth in('flat','sad','smile','smirk'):
-            c.drawPath(path([(-48,3,1),(-28,-13),(-9,-18),(0,-15),(9,-18),(28,-13),(50,3,1),(0,4)]),paint(lp2,.85,1));c.drawPath(path([(-44,3,1),(0,2),(46,3,1),(30,18),(0,24),(-30,18)]),paint(lp,.85,1))
+            c.drawPath(path([(-48,3,1),(-26,-6),(-8,-9),(0,-7),(8,-9),(26,-6),(50,3,1),(0,4)]),paint(lp2,.6,1));c.drawPath(path([(-44,3,1),(0,2),(46,3,1),(28,11),(0,15),(-28,11)]),paint(lp,.55,1))
         def under(y): ink(c,[(-20,y),(0,y+5),(20,y)],4,skl,.9);c.drawPath(path([(-17,y+3),(0,y+6),(17,y+3),(0,y+13)]),paint((170,140,150),.45))
         if mouth=='flat': ink(c,[(-50,3),(-22,-1),(0,2),(24,-1),(52,2)],6.5,dk,1,.5,.5);under(24)
         elif mouth=='sad': ink(c,[(-46,7),(-20,-1),(0,1),(22,-1),(46,6)],6,dk);under(24)
@@ -61,7 +61,7 @@ class Face:
             elif mouth=='grin': W_=66;dn=16+20*m;P=[(-W_,-17,1),(-30,0),(0,3),(30,0),(W_+4,-20,1),(40,dn*.72),(0,dn),(-40,dn*.76)]
             elif mouth=='shout': W_=46+8*m;dn=34+52*m;P=[(-W_,-2,1),(-22,-13),(0,-10),(22,-13),(W_,-2,1),(W_*.86,dn*.6),(18,dn),(-18,dn),(-W_*.86,dn*.6)]
             else: W_=54;dn=24;P=[(-W_,-6,1),(-20,-9),(0,-7),(20,-9),(W_,-6,1),(W_*.88,dn*.7,1),(0,dn),(-W_*.88,dn*.7,1)]
-            p=path(P);c.drawPath(p,paint(lp,.95,stroke=15));c.drawPath(p,paint((92,28,46)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
+            p=path(P);c.drawPath(p,paint(lp,.7,stroke=9));c.drawPath(p,paint((92,28,46)));c.save();c.clipPath(p,skia.ClipOp.kIntersect,True)
             if mouth=='grit' or (mouth=='grin' and m<.5):
                 c.drawPaint(paint((238,240,246)));ink(c,[(-70,dn*.36-2),(0,dn*.44),(70,dn*.36-2)],4,(96,80,104),1,1,1);[c.drawLine(x,-30,x*.94,60,paint((160,152,178),.7,stroke=1.6)) for x in range(-60,61,12)]
             else:

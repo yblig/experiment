@@ -57,7 +57,7 @@ class Fighter:
         # thickness of the shirt
         n0=NormalOp(q2t(Q),len(u))(X); 
         eyc=H_('eye.L');hdm=np.array([b_head(n) or n.startswith('neck') for n in vd]);cz=H_('head')[2]+.018;az=np.degrees(np.arctan2(np.abs(X[:,0]),X[:,2]-cz))
-        yl=np.interp(az,[0,18,36,52,66,78,86,92,108,118,140,180],([.082,.080,.068,.046,.026,-.012,-.014,.020,.022,-.020,-.052,-.060] if k=='ren' else [.092,.082,.072,.050,.028,.000,-.002,.020,.022,-.016,-.046,-.056]))
+        yl=np.interp(az,[0,18,36,52,66,78,86,92,108,118,140,180],([.082,.080,.068,.046,.026,-.012,-.014,.020,.022,-.020,-.052,-.060] if k=='ren' else [.058,.056,.046,.022,-.002,-.034,-.030,.012,.022,-.016,-.046,-.056]))
         s.hf=np.where(hdm,(X[:,1]-eyc[1]-yl)*30,-1.); vol=sm(-.1,1.2,s.hf)*(.013 if k=='ren' else .010)
         X=X+n0*vol[:,None]
         s.X=X+n0*(sm(-.05,.12,top)*(.007 if k=='ren' else 0))[:,None]+n0*(sm(-.05,.1,wr)*.003)[:,None]
@@ -104,7 +104,7 @@ class Fighter:
         s.hair(k);s.cloths(k);s.state=None
     # -------------------------------------------------------------- hair
     def hair(s,k):
-        hc=s.H[BI['head']];top=s.b.V0[s.u][:,1].max();s.hc=c=np.array([0,top-.094,hc[2]+.004]);r=rng(4 if k=='ren' else 9);L=[]
+        hc=s.H[BI['head']];top=s.b.V0[s.u][:,1].max();s.hc=c=np.array([0,top-.097,hc[2]+.004]);r=rng(4 if k=='ren' else 9);L=[]
         def sp(az,el,k_=1.): a,e=np.radians(az),np.radians(el);return np.array([math.sin(a)*math.cos(e)*.082,math.sin(e)*.102,math.cos(a)*math.cos(e)*.100])*k_
         if k=='ren':   # short, thick, wind-blown
             for el,n,ln in((84,5,.075),(66,10,.085),(48,14,.09),(30,17,.09),(13,18,.082),(-4,14,.07),(-20,11,.06),(-34,9,.05)):
@@ -125,8 +125,10 @@ class Fighter:
                     if el<20 and abs(a)<74: continue
                     if el<0 and abs(a)<108: continue
                     o=sp(az,el,1.05);tie=sp(180,12,1.24);d=tie-o;tn=d-(d@o)/(o@o)*o;L.append((o,tn/ (np.linalg.norm(tn)+1e-6)+o/np.linalg.norm(o)*.18,.088,.046,tuple(-o/np.linalg.norm(o)*.8),0.))
-            for az,ln,w,sw in((-58,.19,.036,-.22),(-46,.17,.036,-.30),(-32,.13,.036,-.34),(28,.12,.036,.40),(44,.165,.036,.34),(56,.19,.036,.24),(-16,.095,.034,-.40),(-3,.10,.034,.20),(13,.108,.034,.42),(-52,.185,.030,-.30),(-40,.150,.028,-.26),(-24,.105,.027,-.35),(-10,.085,.024,-.42),(7,.118,.027,.38),(20,.100,.026,.46),(36,.142,.028,.34),(50,.180,.030,.30),(60,.21,.026,.16),(-62,.215,.026,-.16)):
-                o=sp(az*.5+2,62,1.12);L.append((o,np.array([sw*.55+az/125,.10,.95]),ln*1.25,w*1.15,(sw*.35-az/240,-2.5,-.85),1.))
+            for i,az in enumerate(np.linspace(-64,64,17)):   # straight fringe down to the brows, parted into points
+                o=sp(az*.62,60+r.uniform(-3,3),1.13);L.append((o,np.array([az/66*.50+r.uniform(-.10,.10)+.10,-.10,1.0]),(.132 if abs(az)<40 else .150)*r.uniform(.84,1.16),.034*r.uniform(.85,1.2),(az/66*.18-.05,-2.1,-.62),1.))
+            for az,ln,w,sw in((-60,.215,.034,-.10),(-52,.19,.032,-.16),(-44,.165,.030,-.18),(46,.17,.030,.18),(54,.195,.032,.14),(62,.22,.034,.10)):
+                o=sp(az*.62+2,52,1.13);L.append((o,np.array([sw*.55+az/125,.0,.9]),ln*1.1,w*1.1,(sw*.35-az/240,-2.5,-.75),1.))
         Vs=[];Ns=[];Ts=[];Gs=[];Sw=[];nv=0;K=8
         for i,(o,d,ln,w,cv,fr) in enumerate(L):
             d=np.array(d,float);d/=np.linalg.norm(d);P=[o*.93];q=o*.99;dd=d.copy()
@@ -145,7 +147,7 @@ class Fighter:
             for j in range(K):
                 for a in range(4): p,q_=nv+j*4+a,nv+j*4+(a+1)%4;Ts+=[(p,q_,p+4),(q_,q_+4,p+4)];Gs+=[(s.gid+8+(i%23)) if (k=='ren' or fr) else s.gid+31]*2
             nv+=(K+1)*4
-        s.hV=np.array(Vs)*[1.09,.95,1.]+c;s.hN=np.array(Ns);s.hT=np.array(Ts);s.hG=np.array(Gs);s.hS=np.array(Sw)
+        s.hV=np.array(Vs)*[1.06,1.,1.]+c;s.hN=np.array(Ns);s.hT=np.array(Ts);s.hG=np.array(Gs);s.hS=np.array(Sw)
         # skull cap under the locks
         n,m=14,24;cap=[];
         for i in range(n+1):
