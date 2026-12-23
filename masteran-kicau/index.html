@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4efe1">
+<title>Masteran Kicau</title>
+<style>
+/* VOICE: calm, sturdy, big and obvious, made for a bird keeper outdoors
+   IDEA: a little mixing desk for a bird's practice, one channel per bird song
+   PICTURE: three big channel cards with a bird, a level meter and a fat volume slider
+   COLOUR and TYPE: warm paper cream, forest green, sun yellow for the main button; Nunito, large
+   LAYOUT: status + one huge play button on top, the channels, then timers and schedule */
+:root{color-scheme:light;--bg:#f4efe1;--card:#fffdf7;--ink:#17342a;--dim:#5d6f66;--green:#2f8f5b;--deep:#1d5c3c;--sun:#ffc845;--line:#e3dccb;--red:#c8463a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+input{-webkit-user-select:text;user-select:text}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus{outline:none}:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+svg.i{width:26px;height:26px;fill:currentColor;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="bird" viewBox="0 0 64 64"><path d="M44 10c-6 0-10.5 4-11.6 9.4L20 26C11 30 6 37 6 46c0 2 1.6 3.2 3.4 2.4l7.2-3.2c2.4 6 8.4 10.2 15.4 10.2 9.4 0 17-7.6 17-17V22l7.8-3.4c1.2-.5 1.2-2.2 0-2.8L52 13.6C50 11.4 47.2 10 44 10z"/><circle cx="45" cy="19" r="2.6" fill="#fff"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M10 4h9v3h-7v10a3 3 0 1 1-2-2.8z"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm1 2v5.4l3.6 2.1-1 1.7L11 13.6V7z"/></symbol>
+</svg>
+
+<style>
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{width:54px;height:54px;border-radius:16px;background:var(--green);color:#fff;display:grid;place-items:center;box-shadow:0 6px 0 var(--deep)}
+.logo svg{width:36px;height:36px;fill:currentColor}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:900}
+h1 small{display:block;font-size:16px;font-weight:700;color:var(--dim)}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--deep);color:#fff;border-radius:24px;padding:18px 18px 18px 22px;box-shadow:0 8px 0 #143f29}
+.st b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;font-weight:900}
+.st>span{display:block;font-size:17px;opacity:.85;margin-top:4px}.st b span{display:inline}.st b .pulse{display:inline-block}
+.st .time{font-variant-numeric:tabular-nums}
+.big{min-width:220px;min-height:96px;border-radius:22px;background:var(--sun);color:#3a2a00;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 26px;box-shadow:0 7px 0 #c79413;transition:transform .12s,box-shadow .12s}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #c79413}
+.big.on{background:#fff;color:var(--red);box-shadow:0 7px 0 #d8cfbd}
+.big svg{width:40px;height:40px}
+.pulse{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sun);margin-right:10px;vertical-align:2px;opacity:.35}
+.running .pulse{opacity:1;animation:pu 1.4s ease-in-out infinite}
+@keyframes pu{50%{transform:scale(1.5);opacity:.5}}
+@media(max-width:620px){.deck{grid-template-columns:minmax(0,1fr)}.big{width:100%}}
+</style>
+<div class="wrap" id="app">
+<header>
+  <div class="logo"><svg><use href="#bird"/></svg></div>
+  <h1>Masteran Kicau<small>Putar suara burung barengan, terus-terusan</small></h1>
+</header>
+<section class="deck" id="deck" aria-live="polite">
+  <div class="st"><b><span class="pulse"></span><span id="stT">Siap diputar</span></b><span id="stS">Pilih suara MP3 di kotak bawah, terus tekan Putar</span></div>
+  <button class="big" id="bigBtn"><svg class="i"><use href="#play"/></svg><span>PUTAR</span></button>
+</section>
+
+<style>
+h2{font-size:24px;margin:28px 4px 12px;font-weight:900;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 small{font-size:16px;color:var(--dim);font-weight:700}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.slot{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:12px;position:relative;transition:border-color .2s,box-shadow .2s}
+.slot.live{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.slot.off{opacity:.62}
+.sh{display:flex;align-items:center;gap:12px}
+.bi{width:58px;height:58px;border-radius:18px;background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--c);display:grid;place-items:center;flex:none}
+.bi svg{width:42px;height:42px;fill:currentColor}
+.slot.live .bi svg{animation:sing 1.1s ease-in-out infinite;transform-origin:50% 80%}
+@keyframes sing{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg) translateY(-2px)}60%{transform:rotate(5deg)}}
+.nm{flex:1;text-align:left;font-size:22px;font-weight:900;line-height:1.15;padding:4px 0}
+.nm small{display:block;font-size:15px;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--dim)}
+.mb:active{background:var(--bg)}
+.pick{min-height:64px;border-radius:16px;border:2px dashed var(--c);color:var(--c);font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;background:color-mix(in srgb,var(--c) 6%,#fff)}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.meter{height:14px;border-radius:7px;background:#efe9da;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 60%,#ffc845));border-radius:7px;transition:width .08s linear}
+.vr{display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-weight:800}
+.vr output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--green)) var(--v,50%),#e6dfcf var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid var(--c,var(--green));margin-top:-11px;box-shadow:0 2px 6px #0003}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:#e6dfcf}
+input[type=range]::-moz-range-progress{height:12px;border-radius:6px;background:var(--c,var(--green))}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--c,var(--green))}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800}
+.sw{appearance:none;-webkit-appearance:none;width:64px;height:38px;border-radius:19px;background:#d9d1bf;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:left .2s}
+.sw:checked{background:var(--c,var(--green))}.sw:checked::after{left:30px}
+.add{min-height:120px;border-radius:22px;border:3px dashed #cfc6b2;color:var(--dim);font-weight:900;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.add:active{background:#efe9da}
+</style>
+<h2>Suara burung <small id="slotInfo"></small></h2>
+<div class="slots" id="slots"></div>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:14px;align-content:start}
+.box h3{margin:0;font-size:21px;font-weight:900;display:flex;align-items:center;gap:10px}
+.box h3 svg{color:var(--green)}
+.box p{margin:0;color:var(--dim);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:52px;padding:0 18px;border-radius:14px;border:2px solid var(--line);font-weight:800;background:#fff}
+.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.tr2{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-weight:800}
+.tr2 input[type=time],.tr2 input[type=number]{min-height:54px;border-radius:14px;border:2px solid var(--line);padding:0 12px;font-size:20px;font-weight:800;background:#fff;width:8.2em}
+.tr2 input[type=number]{width:5.2em}
+.tips{margin-top:22px;background:#e9f2e9;border-radius:20px;padding:16px 18px;color:var(--deep);font-size:16px;font-weight:700;display:grid;gap:6px}
+</style>
+<h2>Pengaturan</h2>
+<div class="opts">
+  <div class="box">
+    <h3><svg class="i"><use href="#music"/></svg>Cara muter</h3>
+    <div class="chips" id="modeC"><button class="chip" data-mode="bareng">Barengan semua</button><button class="chip" data-mode="gantian">Gantian satu-satu</button></div>
+    <div class="tr2" id="swapRow">Ganti suara tiap <input type="number" id="swapMin" min="1" max="240" inputmode="numeric"> menit</div>
+    <p id="modeP"></p>
+  </div>
+  <div class="box">
+    <h3><svg class="i"><use href="#clock"/></svg>Berhenti otomatis</h3>
+    <div class="chips" id="stopC"></div>
+    <p>Kalau mati, suara muter terus sampai kamu tekan Berhenti.</p>
+  </div>
+  <div class="box">
+    <h3><svg class="i"><use href="#clock"/></svg>Jadwal tiap hari</h3>
+    <div class="tg">Nyala otomatis tiap hari<input type="checkbox" class="sw" id="schOn"></div>
+    <div class="tr2">Dari <input type="time" id="schA"> sampai <input type="time" id="schB"></div>
+    <p>Aplikasi harus tetap kebuka (boleh layar mati) biar jadwalnya jalan.</p>
+  </div>
+  <div class="box">
+    <h3><svg class="i"><use href="#bird"/></svg>Istirahat buat burung</h3>
+    <div class="tg">Ada jeda istirahat<input type="checkbox" class="sw" id="restOn"></div>
+    <div class="tr2">Putar <input type="number" id="restPlay" min="1" max="240" inputmode="numeric"> menit, diam <input type="number" id="restOff" min="1" max="120" inputmode="numeric"> menit</div>
+  </div>
+  <div class="box">
+    <h3><svg class="i"><use href="#vol"/></svg>Suara</h3>
+    <div class="tg"><span>Suara ekstra kenceng<br><small style="color:var(--dim);font-weight:700">Buat speaker kecil, suara dikerasin tapi gak pecah</small></span><input type="checkbox" class="sw" id="boost"></div>
+    <div class="tg"><span>Layar tetap nyala</span><input type="checkbox" class="sw" id="awake"></div>
+  </div>
+</div>
+<div class="tips">
+  <span>Tips: sambungin ke speaker bluetooth dan colok charger kalau mau muter berjam-jam.</span>
+  <span>Suara tetap jalan walau layar HP dimatiin. Buat berhenti, tekan Berhenti atau dari notifikasi.</span>
+  <span>Kalau masih suka mati sendiri: Pengaturan HP → Aplikasi → Masteran Kicau → Baterai → Tidak dibatasi.</span>
+</div>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0007;display:none;place-items:end center;z-index:50;padding:0}
+.dlg.on{display:grid}
+.dlg form{background:var(--card);border-radius:26px 26px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));width:min(620px,100%);display:grid;gap:14px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:700px){.dlg{place-items:center}.dlg form{border-radius:26px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.dlg h3{margin:0;font-size:24px;font-weight:900}
+.dlg input[type=text]{min-height:58px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font-size:21px;font-weight:800;background:#fff}
+.bt{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.pill{min-height:56px;padding:0 22px;border-radius:16px;font-weight:900;font-size:19px;background:#efe9da}
+.pill.pr{background:var(--green);color:#fff}.pill.rd{background:#fbe3df;color:var(--red)}
+.menu{display:grid;gap:8px}.menu button{min-height:60px;border-radius:14px;background:#f4efe1;font-weight:800;font-size:19px;text-align:left;padding:0 18px;position:relative;overflow:hidden}
+.menu input{position:absolute;inset:0;opacity:0}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:14px 20px;border-radius:16px;font-weight:800;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<div class="dlg" id="dlg"><form id="dlgF"></form></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
