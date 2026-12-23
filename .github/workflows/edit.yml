@@ -1,23 +1,14 @@
 name: render edit
 on: {push: {branches: [claude-edit-render]}}
-permissions: {contents: write}
+permissions: {contents: read}
 jobs:
   part:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright && (which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg))
+      - run: pip install -q playwright imageio-ffmpeg && sudo ln -sf $(python3 -c 'import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())') /usr/local/bin/ffmpeg
       - run: cd edit && I=${{ matrix.i }} && SUB=8 CH=chrome python3 render.py $((I*1895/16)) $(((I+1)*1895/16)) p$(printf %02d $I).mp4
       - uses: actions/upload-artifact@v4
-        with: {name: 'p${{ matrix.i }}', path: edit/p*.mp4}
-  gabung:
-    needs: part
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {merge-multiple: true, path: x}
-      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      - run: |
-          cd x && ls p*.mp4 | sort | sed "s/.*/file '&'/" > l.txt && mkdir o && ffmpeg -v error -f concat -safe 0 -i l.txt -c copy o/edit_bisu.mp4 && ls -l o
-          cd o && git init -q -b claude-edit-hasil && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "hasil render ${{ github.sha }}" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude-edit-hasil
+        with: {name: 'p${{ matrix.i }}', compression-level: 0, path: edit/p*.mp4}
