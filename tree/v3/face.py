@@ -23,7 +23,7 @@ class Face:
         for i,x in enumerate(r): P+=[(x,-52+(i%2)*34-(18 if abs(x)<60 else 0))]
         c.drawPath(poly(P+[(240,-420)]),paint(sh,.30,2))
         for sd in(-1,1):
-            c.save();c.translate(sd*119,0);c.scale(sd,1);g=gaze*sd;w=1+.10*wide;hU=(21 if ren else 17.5)*o*(1+.28*wide);hL=(19 if ren else 16)*(.45+.55*o)*(1-.2*(mouth in('grin','smirk')))
+            c.save();c.translate(sd*102,0);c.scale(sd*1.03,1.03);g=gaze*sd;w=1+.10*wide;hU=(21 if ren else 17.5)*o*(1+.28*wide);hL=(19 if ren else 16)*(.45+.55*o)*(1-.2*(mouth in('grin','smirk')))
             # inner corner -, outer corner +
             U=[(-56,8+5*an),(-40,-hU*.50+7*an),(-8,-hU*.98+4*an),(28,-hU*1.0),(58,-10-5*an+6*sad)]
             Lw=[(58,-10-5*an+6*sad),(46,hL*.55),(14,hL),(-24,hL*.92),(-56,8+5*an)]

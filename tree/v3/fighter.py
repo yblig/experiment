@@ -125,10 +125,10 @@ class Fighter:
                     if el<20 and abs(a)<74: continue
                     if el<0 and abs(a)<108: continue
                     o=sp(az,el,1.05);tie=sp(180,12,1.24);d=tie-o;tn=d-(d@o)/(o@o)*o;L.append((o,tn/ (np.linalg.norm(tn)+1e-6)+o/np.linalg.norm(o)*.18,.088,.046,tuple(-o/np.linalg.norm(o)*.8),0.))
-            for i,az in enumerate(np.linspace(-64,64,17)):   # straight fringe down to the brows, parted into points
-                o=sp(az*.62,60+r.uniform(-3,3),1.13);L.append((o,np.array([az/66*.50+r.uniform(-.10,.10)+.10,-.10,1.0]),(.132 if abs(az)<40 else .150)*r.uniform(.84,1.16),.034*r.uniform(.85,1.2),(az/66*.18-.05,-2.1,-.62),1.))
-            for az,ln,w,sw in((-60,.215,.034,-.10),(-52,.19,.032,-.16),(-44,.165,.030,-.18),(46,.17,.030,.18),(54,.195,.032,.14),(62,.22,.034,.10)):
-                o=sp(az*.62+2,52,1.13);L.append((o,np.array([sw*.55+az/125,.0,.9]),ln*1.1,w*1.1,(sw*.35-az/240,-2.5,-.75),1.))
+            for i,az in enumerate(np.linspace(-66,66,17)):   # fringe down to the brows, lying on the forehead
+                o=sp(az*.80,64+r.uniform(-2,2),1.07);L.append((o,np.array([math.sin(math.radians(az))*.42+r.uniform(-.08,.08)+.06,-.30,.72]),(.138 if abs(az)<40 else .135)*r.uniform(.86,1.16),.036*r.uniform(.85,1.2),(az/66*.10-.03,-1.0,-.75),1.))
+            for az,ln,w,sw in((-74,.20,.036,-.04),(-64,.185,.034,-.08),(-54,.165,.032,-.10),(54,.165,.032,.10),(64,.185,.034,.08),(74,.205,.036,.04)):
+                o=sp(az*.86,54,1.07);L.append((o,np.array([math.sin(math.radians(az))*.6+sw,-.5,.5]),ln,w,(sw*.2-az/400,-1.2,-.55),1.))
         Vs=[];Ns=[];Ts=[];Gs=[];Sw=[];nv=0;K=8
         for i,(o,d,ln,w,cv,fr) in enumerate(L):
             d=np.array(d,float);d/=np.linalg.norm(d);P=[o*.93];q=o*.99;dd=d.copy()
@@ -145,9 +145,15 @@ class Fighter:
                 if j==K: wd=.0004
                 for a,bb in((1,0),(.0,.42),(-1,0),(0,-.25)): Vs.append(P[j]+sd*a*wd*.5+out*bb*wd*.5);n=sd*a*.75+out*(1. if bb>=0 else -1);Ns.append(.45*n/np.linalg.norm(n)+.55*P[j]/np.linalg.norm(P[j]));Sw.append((u**2,i))
             for j in range(K):
-                for a in range(4): p,q_=nv+j*4+a,nv+j*4+(a+1)%4;Ts+=[(p,q_,p+4),(q_,q_+4,p+4)];Gs+=[(s.gid+8+(i%23)) if (k=='ren' or fr) else s.gid+31]*2
+                for a in range(4): p,q_=nv+j*4+a,nv+j*4+(a+1)%4;Ts+=[(p,q_,p+4),(q_,q_+4,p+4)];Gs+=[(s.gid+8+(i%23)) if k=='ren' else s.gid+31]*2
             nv+=(K+1)*4
-        s.hV=np.array(Vs)*([1.20,1.15,1.13] if k=='ren' else [1.17,1.12,1.16])+c;s.hN=np.array(Ns);s.hT=np.array(Ts);s.hG=np.array(Gs);s.hS=np.array(Sw)
+        s.hV=np.array(Vs)*([1.20,1.15,1.13] if k=='ren' else [1.14,1.12,1.12])+c;s.hN=np.array(Ns);s.hT=np.array(Ts);s.hG=np.array(Gs);s.hS=np.array(Sw)
+        s.hS=np.array(Sw);id_=s.hS[:,1].astype(int);frn=np.array([q[5] for q in L])[id_]>0;s.hln=np.array([q[2] for q in L])*1.12
+        # front surface of the head: fringes rest on it instead of floating in front
+        from scipy.spatial import cKDTree
+        VV=s.b.V0[s.u];hzz=s.H[BI['head']][2];ok=(VV[:,2]>hzz+.02)&(VV[:,1]>s.H[BI['jaw']][1]-.02)&(np.abs(VV[:,0])<.1);s.fpts=VV[ok];s.ftree=cKDTree(s.fpts[:,:2]);s.frn=frn
+        gap=.007 if k=='kur' else .014;u_=np.sqrt(s.hS[:,0]);d_,i_=s.ftree.query(s.hV[:,:2]);z_=s.fpts[i_][:,2];on=frn&(d_<.012)&(s.hV[:,2]>hzz);pu=(sm(.12,.45,u_)*.85 if k=='kur' else u_*0);tgt=z_+gap+.018*(1-u_)*(k!='kur')+.010*(1-u_)+.0016*(id_%4);s.hV[on,2]=np.where(s.hV[on,2]>tgt[on],s.hV[on,2]+(tgt[on]-s.hV[on,2])*pu[on],np.maximum(s.hV[on,2],z_[on]+.004))
+        tipi=np.array([np.where(id_==i)[0][-1] for i in range(len(L))]);s.htip=s.hV[tipi];s.hw=np.where(frn,1.,.55 if k=='ren' else .12)[tipi]
         # skull cap under the locks
         n,m=14,24;cap=[];
         for i in range(n+1):
@@ -174,16 +180,16 @@ class Fighter:
         wy=s.yw;rc=s.ring_c
         if k=='kur':
             def f(u,v):  # long open coat from the waist
-                a=math.radians(180-148+296*u);r=1+.62*v;return rc+np.array([math.sin(a)*.150*r,.005-.80*v,math.cos(a)*.118*r-.02*v])
+                a=math.radians(180-148+296*u);r=1+.80*v;return rc+np.array([math.sin(a)*.150*r,.005-.88*v,math.cos(a)*.118*r-.02*v])
             grid(f,34,18,'coat','spine05')
             for i in range(5): # tied hair
                 a=(i-2)*.32; grid(lambda u,v,a=a,i=i:s.hc+np.array([(u-.5)*.052*(1-v**2.2)+math.sin(a)*.035*(1+v),-.0+.012*math.cos(a)*2-.42*v-.0,-.125-.05*min(1,v*3)-.012*abs(a)]),3,13,'hair','head',grav=.75)
             for i in(-1,1): grid(lambda u,v,i=i:rc+np.array([.03+i*.022+(u-.5)*.045+i*.02*v,-.03-.34*v,.135+.01*v]),4,10,'sash','spine05')
         else:
             nk=s.H[BI['neck01']]
-            for i in(0,1): grid(lambda u,v,i=i:nk+np.array([.045-i*.09+(u-.5)*.105*(1+.5*v),.045+.02*(u-.5)-.12*v,-.085-.70*v+(.12*i*v)]),6,20,'scarf','spine01',grav=.55)
+            for i in(0,1): grid(lambda u,v,i=i:nk+np.array([.045-i*.09+(u-.5)*.12*(1+.7*v),.045+.02*(u-.5)-.12*v,-.085-.86*v+(.14*i*v)]),6,20,'scarf','spine01',grav=.55)
             for i in(-1,1): grid(lambda u,v,i=i:rc+np.array([.0+i*.026+(u-.5)*.06+i*.02*v,-.02-.24*v,.140+.012*v]),4,8,'sash','spine05')
-    def reset(s): s.state=None
+    def reset(s): s.state=None;s.hdisp=np.zeros((len(s.htip),3))
     def hands(s,L_=.35,R_=.35,thL=.5,thR=.5,spL=0,spR=0):
         """local finger rotations; 0 flat .. 1 fist"""
         o={};H=s.H
@@ -209,6 +215,12 @@ class Fighter:
         cp=f32(caps);hb=BI['head'];hcw=P[hb]+GR[hb]@(s.hc-s.H[hb]);hcap=f32([[*(hcw+[0,.01,0]),*(hcw-[0,.03,0]),.098]])
         new=s.state is None
         if new: s.state=[]
+        R_=GR[hb];T_=(s.htip-s.H[hb])@R_.T+P[hb];gr=np.array([0,-1.,0]);sag=(gr-R_@gr)*7.5;s.clock=0. if new else s.clock+dt;ph=np.arange(len(T_))
+        if new or np.abs(T_-s.hT0).max()>.9: s.hp=T_+sag/150;s.hv=T_*0;s.hT0=T_.copy()
+        for k_ in range(6):
+            tk=s.hT0+(T_-s.hT0)*(k_+1)/6;h_=dt/6;gst=.62+.38*np.sin(s.clock*9+ph*.7)+.25*np.sin(s.clock*17+ph*1.9);ac=(tk-s.hp)*150-s.hv*8.5+sag+np.array(wind)[None]*2.1*gst[:,None];s.hv=s.hv+ac*h_;s.hp=s.hp+s.hv*h_
+        s.hT0=T_.copy();D_=(s.hp-T_)*s.hw[:,None];ln_=np.linalg.norm(D_,axis=1,keepdims=True)+1e-9;D_*=np.minimum(1,.62*s.hln[:,None]/ln_);s.hdisp=D_@R_
+        wind=np.array(wind)*(1+(.45*math.sin(s.clock*7)+.25*math.sin(s.clock*13+1))*min(1,5/(1+np.linalg.norm(wind))))+np.array([math.sin(s.clock*5)*.6,0,math.cos(s.clock*4)*.4])*min(1,np.linalg.norm(wind)/2)
         for i,q in enumerate(s.cl):
             b=q['bone'];tg=(q['X0']-s.H[b])@GR[b].T+P[b];n=len(tg)
             if new: s.state.append([f32(tg.copy()),f32(tg.copy()),tg[:q['nu']].copy()])
@@ -230,7 +242,9 @@ class Fighter:
         V=s.pS@skin(s.pX,s.pW,mats);N=s.pno(V);R0=np.asarray((s.pS@s.pX)[:,0]);kk=np.where(R0>0,kb[0],kb[1]);V=V+N*(s.pfold[:,0]*(1+.5*kk)+s.pfold[:,1]*np.minimum(1.6,kk*1.8))[:,None];out.append(Mesh(V,s.pT,s.pno(V),M.n[s.k+'pant'],s.gid+1,s.pA))
         V=s.fS@skin(s.fX,s.fW,mats);out.append(Mesh(V,s.fT,s.fno(V),M.n[s.k+'boot'],s.gid+2,s.fA))
         sv=s.tube_sash;V=skin(sv['X'],sv['W'],mats);out.append(Mesh(V,sv['T'],sv['no'](V),M.n[s.k+'sash'],s.gid+3))
-        sw=np.array(sway)@Rh;ph=s.hS[:,1];w2=s.hS[:,0][:,None];hv=s.hV+w2*(sw*.03+.006*np.stack([np.sin(t*5+ph),np.sin(t*6+ph*2)*.5,np.cos(t*4+ph)],1));hm=M.n[s.k+'hair']
+        sw=np.array(sway)@Rh;ph=s.hS[:,1];w2=s.hS[:,0][:,None];hv=s.hV+w2*s.hdisp[ph.astype(int)]
+        d_,i_=s.ftree.query(hv[:,:2]);z_=s.fpts[i_][:,2];on=(d_<.010)&(hv[:,2]>s.H[hb][2]+.01)&s.frn;hv[on,2]=np.maximum(hv[on,2],z_[on]+.004)   # never through the face
+        e_=(hv-s.hc)/np.array([.088,.108,.100]);m_=np.linalg.norm(e_,axis=1);in_=(m_<1)&(hv[:,1]>s.hc[1]-.07);hv[in_]=s.hc+(hv[in_]-s.hc)/m_[in_][:,None];hm=M.n[s.k+'hair']
         out.append(Mesh(hx(hv),s.hT,s.hN@Rh.T,hm,s.hG,cull=2))
         for x in s.extra: V=skin(x['X'],x['W'],mats);out.append(Mesh(V,x['T'],x['no'](V),x['mat'],x['gid'],x.get('A'),cut=x.get('cut',0)))
         if s.state:
