@@ -66,7 +66,7 @@ class Fighter:
         # face projection
         s.eyec=H_('eye.L');s.fy=s.eyec[1];s.fu=lambda P:np.stack([P[:,0]/.24+.5,(s.fy+.13-P[:,1])/.24],1)
         A=np.zeros((len(u),3));A[:,:2]=s.fu(X);arm=np.array([n.startswith(('lowerarm','wrist','metac','finger')) for n in vd])
-        z0=H_('head')[2]+.012; bk_=hd&(X[:,2]<z0); A[bk_,1]=-3; A[:,2]=np.where(hd&(X[:,1]>ny),s.hf,np.where(arm,wr,top)); s.A=s.S@A
+        z0=H_('head')[2]+.012; bk_=hd&(X[:,2]<z0); A[bk_,1]=-3; A[:,2]=np.where((hd&(X[:,1]>ny))|np.array([b_head(n) for n in vd]),s.hf,np.where(arm,wr,top)); s.A=s.S@A
         # face normals: a smoothed head, turned rigidly
         Xs=s.X.copy();h=np.array([b_head(n) for n in vd])
         for _ in range(26): Y=s.lp@Xs;Xs[h]=Y[h]
