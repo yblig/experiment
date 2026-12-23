@@ -14,4 +14,14 @@ else:
     if only: L=[x for x in L if x[1] in only]
     B=[[0,[]] for _ in range(N*P)]
     for d,n in sorted(L,reverse=True): b=min(B,key=lambda b:b[0]);b[0]+=d+.6;b[1].append(n)
-    R=[subprocess.Popen([sys.executable,'render3.py','-w']+b[1]) for b in B[J*P:(J+1)*P] if b[1]];sys.exit(max([p.wait() for p in R] or [0]))
+    from concurrent.futures import ThreadPoolExecutor
+    def one(b):   # a stuck shot is killed and tried again
+        r=0
+        for n in b[1]:
+            for _ in range(3):
+                try: r1=subprocess.run([sys.executable,'render3.py','-w',n],timeout=420).returncode
+                except subprocess.TimeoutExpired: r1=9
+                if r1==0: break
+            r|=r1
+        return r
+    with ThreadPoolExecutor(P) as X: sys.exit(max(X.map(one,B[J*P:(J+1)*P])))

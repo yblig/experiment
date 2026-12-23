@@ -75,11 +75,12 @@ class Stage:
     def put(s,act,GRP,e=None,sword='hand',fire=0.,wind=(0,0,0),t=0.,floor=0.,cloth=True):
         """add an actor for this frame"""
         a=act.a if isinstance(act,Act) else act;F=a.f;GR,Pp=GRP
-        if s.first or cloth and s.f%2==0:
-            if s.first: F.reset()
-            for _ in range(7 if s.first else 1): F.step(GR,Pp,1/12.,wind,4,floor)
+        nf=round(s.T*24);new=s.first or getattr(a,'nf',-9) not in(nf,nf-1);a.nf=nf   # just entered: settle hair and cloth first
+        if new or cloth and s.f%2==0:
+            if new: F.reset()
+            for _ in range(7 if new else 1): F.step(GR,Pp,1/12.,wind,4,floor)
         v=np.zeros(3)
-        if getattr(a,'lastP',None) is not None and not s.first: v=np.clip((a.lastP-Pp[BI['head']])*10,-1.6,1.6)
+        if getattr(a,'lastP',None) is not None and not new: v=np.clip((a.lastP-Pp[BI['head']])*10,-1.6,1.6)
         if s.f%2==0: a.lastP=Pp[BI['head']].copy()
         ms=F.meshes(GR,Pp,t,sway=v*1.0+np.array(wind)*.05)
         if a.k=='ren':
