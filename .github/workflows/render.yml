@@ -19,6 +19,7 @@ jobs:
           cd /home/claude/v3 && gcc -O3 -march=native -ffast-math -shared -fPIC -o rast.so rast.c -lm
           ONLY="$(cat $GITHUB_WORKSPACE/only.txt 2>/dev/null)" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python render3.py ${{ matrix.j }} 16 ${{ hashFiles('only.txt') != '' && 1 || 4 }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with: {name: 's${{ matrix.j }}', path: /home/claude/v3/out3/s*.mp4, if-no-files-found: ignore}
   out:
     needs: r
