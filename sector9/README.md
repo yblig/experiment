@@ -33,9 +33,10 @@ Jangan dibuka langsung dengan klik dua kali `index.html`, karena ES Module butuh
 - `combat.js`: HP bertahap, darah, sonar, AI Monster, bot Survivor
 - `net.js`: main bareng pakai kode room (WebRTC lewat PeerJS, maksimal 4 orang)
 - `voice.js`, `voice-worklet.js`: voice chat dengan pengubah nada (pelari cempreng, monster berat). Mulut ngikutin suara, mata membesar kalau teriak
-- `hands.js`, `hands-worker.js`: pelacak tangan asli
+- `hands.js`, `hands-worker.js`: pelacak telapak dan tiap jari, plus lengan dari bahu kalau telapaknya gak kebaca
+- `motion-worker.js`: deteksi ayunan ringan dari gerakan gambar, tetap jalan walau perangkatnya lemot
 - `eyes.js`, `eyes-worker.js`: pelacak mata dan wajah pakai kamera depan. Gambar kamera cuma diolah di perangkat, gak dikirim ke mana-mana
-- `lib/`: PeerJS (MIT), MediaPipe Tasks Vision + model Face dan Hand Landmarker (Google, Apache 2.0)
+- `lib/`: PeerJS (MIT), MediaPipe Tasks Vision + model Face, Hand, dan Pose Landmarker (Google, Apache 2.0)
 - `audio.js`: pemutar suara (posisi, jarak, gema), sintesis cuma jadi cadangan
 - `sfx/`: rekaman asli, dirakit dari earshot (rekaman domain publik) dan sfx-library (CC0)
 - `textures/`: foto tekstur dari [Poly Haven](https://polyhaven.com), dan [ambientCG](https://ambientcg.com), lisensi CC0

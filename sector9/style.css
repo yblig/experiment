@@ -40,6 +40,8 @@ h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',s
 #eyeBox button{width:100%;min-height:34px;margin-top:4px;font-size:15px;background:#0b0706cc;border-radius:3px}
 #dotL,#dotR{display:none;position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#7fe08f;color:#08210e;font:700 14px/22px 'Barlow Condensed',sans-serif;text-align:center}
 #dotL.under,#dotR.under{background:#ffc83d}
+#dotL.hop,#dotR.hop{background:#fff!important;scale:1.9;box-shadow:0 0 14px #fff}
+#rate{position:absolute;left:4px;top:2px;font-size:13px;text-shadow:0 1px 3px #000}#rate[hidden]{display:none}
 #dotL.fist,#dotR.fist{background:#ff8a5c}
 #eyeBox.big{width:184px}#eyeBox.big button{width:calc(50% - 2px);font-size:14px}
 .camhands #eyeSay{top:196px}.camhands .stick{opacity:.12}.camhands #cam{opacity:.95}

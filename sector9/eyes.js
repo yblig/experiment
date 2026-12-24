@@ -24,7 +24,7 @@ export class Eyes {
   center() { this.cal = []; this.c = null; this.tries = 0; this.calAt = performance.now() + 1100; this.say(''); } // ambil titik "lihat lurus"; jeda dulu biar mata sempat pindah ke bidikan
   get progress() { return this.c ? 1 : Math.min(1, (this.cal?.length || 0) / 20); }
   got(r) {
-    this.busy = false; this.face = !!r; this.seen = performance.now(); if (!r || !this.on) return;
+    this.busy = false; this.face = !!r; this.seen = performance.now(); if (r) this.box = { x: r.fx, y: r.fy, w: r.fw, t: this.seen }; if (!r || !this.on) return;
     // mata ketutup tangan: jangan percaya hasilnya, arah terakhir ditahan sebentar
     if (this.covered?.(r)) { this.shut = false; this.occ = true; return; } this.occ = false; this.good = performance.now();
     // kedip: dibanding kebiasaan mata orangnya, karena tiap mata beda sipitnya

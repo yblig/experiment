@@ -144,19 +144,28 @@ export function moveBody(world, b, dt, half, height, step = .16) {
 /* ================= MODEL TANGAN SURVIVOR ================= */
 // stage 0 = utuh, 1 = lengan sobek, 2 = parah
 const SUIT = '#7a4a2a', SUIT2 = '#57331c', GLOVE = '#c9976c', PAD = '#7a4a2a', MEAT = '#a3161c', MEAT2 = '#d1423f', BONE = '#e6dcc0', BLOOD = '#6d0a10';
-function handGeo(side, stage) {
+function handGeo(side, stage, bare) {
   const p = [
     { g: box(.15, .06, .15), c: GLOVE }, { g: box(.12, .025, .1), c: PAD, p: [0, .04, .015] },
     { g: cyl(.075, .07, .06, 8), c: SUIT2, r: [Math.PI / 2, 0, 0], p: [0, .005, .1] },
-    { g: box(.045, .045, .11), c: GLOVE, p: [side * -.095, -.005, .0], r: [0, side * .6, 0] },
+    ...(bare ? [] : [{ g: box(.045, .045, .11), c: GLOVE, p: [side * -.095, -.005, .0], r: [0, side * .6, 0] }]),
   ];
-  for (let i = 0; i < 4; i++) {
+  if (!bare) for (let i = 0; i < 4; i++) {
     const x = (i - 1.5) * .038, l = [.075, .09, .085, .065][i];
     p.push({ g: box(.031, .038, l), c: GLOVE, p: [x, .002, -.075 - l / 2], r: [-.12, 0, 0] }, { g: box(.029, .033, .055), c: '#b07f57', p: [x, -.018, -.085 - l], r: [-.55, 0, 0] });
   }
-  if (stage > 0) p.push({ g: box(.07, .008, .08), c: BLOOD, p: [side * .035, .053, .0], r: [0, .4, 0] }, { g: box(.034, .04, .05), c: MEAT, p: [side * .057, .004, -.1] });
+  if (stage > 0) p.push({ g: box(.07, .008, .08), c: BLOOD, p: [side * .035, .053, .0], r: [0, .4, 0] }, { g: box(.034, .04, .03), c: MEAT, p: [side * .057, .004, -.07] });
   if (stage > 1) p.push({ g: box(.11, .01, .06), c: MEAT, p: [0, .055, -.045], r: [0, -.3, 0] }, { g: box(.1, .012, .012), c: BONE, p: [0, .062, -.05] });
   return bake(p);
+}
+// lima jari terpisah, dua ruas, buat ngikutin jari asli satu per satu. Urutan: jempol, telunjuk, tengah, manis, kelingking
+function fingerRig(side, big) {
+  const g = new THREE.Group(), a = big ? AS : GLOVE, b = big ? AS : '#b07f57', mk = (w, h, l, c, claw) => { const q = [{ g: box(w, h, l), c, p: [0, 0, -l / 2] }]; if (claw) q.push({ g: new THREE.ConeGeometry(w * .42, .1, 4), c: AN, p: [0, -.004, -l - .035], r: [-1.6, 0, 0] }); return new THREE.Mesh(bake(q), handMat); }, f = [];
+  for (let k = 0; k < 5; k++) {
+    const th = k === 0, i = side > 0 ? k - 1 : 4 - k, w = big ? .042 : .034, l = th ? .062 : [.075, .09, .085, .065][k - 1], r = new THREE.Group(), m1 = mk(w, w * 1.1, l, a), m2 = mk(w * .92, w, l * .72, b, big); r.rotation.order = 'YXZ';
+    r.position.set(...(th ? [side * -.078, -.004, .035] : [(i - 1.5) * (big ? .044 : .039), .002, -.072])); if (th) r.rotation.y = side * .75; m2.position.z = -l; m1.add(m2); r.add(m1); g.add(r); m1.frustumCulled = m2.frustumCulled = false; f.push({ m1, m2, v: 0, th });
+  }
+  return { g, f };
 }
 // lengan sepanjang 1 unit ke arah +z (pergelangan ke bahu), direntang saat runtime
 function armGeo(side, stage) {
@@ -193,7 +202,7 @@ export class SurvivorPlayer {
       const h = { side, A: null, phase: 'free', px: 0, py: 0, u: 0, hold: 0, surf: null, plant: 0, vis: v3(), wall: 0, last: 0 };
       h.geos = (big ? [0] : [0, 1, 2]).map(s => big ? apeGeo(side) : [handGeo(side, s), armGeo(side, s)]);
       h.hand = new THREE.Mesh(h.geos[0][0], handMat); h.arm = new THREE.Mesh(h.geos[0][1], handMat);
-      h.hand.frustumCulled = h.arm.frustumCulled = false; this.rig.add(h.hand, h.arm); return h;
+      h.hand.frustumCulled = h.arm.frustumCulled = false; this.rig.add(h.hand, h.arm); h.palms = big ? [apeGeo(side, true)[0]] : [0, 1, 2].map(s => handGeo(side, s, true)); h.fr = fingerRig(side, !!big); h.fr.g.visible = false; h.hand.add(h.fr.g); return h;
     });
     this.onNoise = () => { }; this.onWave = () => { }; this.onPlant = () => { }; this.reset(0, 0, 0);
   }
@@ -239,14 +248,14 @@ export class SurvivorPlayer {
     const dx = s.x - h.px; h.px = s.x; h.py = s.y; h.p = s.y; h.A = { x: 0, y: 1 }; h.wave = false; h.u = 0; h.hopT = (h.hopT || 0) - dt; h.phase = h.hopT > 0 ? 'plant' : 'free';
     const d = s.fist ? -1 : 1, ax = fx * d, az = fz * d; h.surf = this.surface(ax, az);
     if (h.hopT > -.2 && h.surf?.type === 'wall') this.cling = true;
-    if (s.swing > 0) { const st = s.swing; s.swing = 0; if (h.surf) this.hop(h, i, st, ax, az, -fz, fx); }
+    if (s.swing > 0) { const st = s.swing; s.swing = 0; if (!h.surf) h.surf = { type: 'floor', diff: Math.max(-1.1, this.world.heightAt(this.pos.x, this.pos.z, this.pos.y + .1) - this.pos.y), d: REACH * this.S, air: true }; this.hop(h, i, st, ax, az, -fz, fx); } // lagi melayang pun ayunannya tetap keitung
     if (s.y > .2 && Math.abs(dx) > .012) { const q = Math.sign(dx); if (q !== h.wd) { h.wd = q; h.wn = this.t - (h.wt || 0) < .8 ? (h.wn || 0) + 1 : 1; h.wt = this.t; if (h.wn === 4) this.onWave(); } }
   }
   hop(h, i, st, ax, az, rx, rz) {
     const v = this.vel, pw = this.power, y = h.surf.type; h.hopT = .26; h.phase = 'plant'; this.strokes++; this.slapAt(h, st, ax, az, rx, rz);
-    const al = v.x * ax + v.z * az, n = Math.max(al, (y === 'wall' ? 1.8 : 3.9 + st * 4.4) * pw); v.x = ax * n; v.z = az * n;
-    if (y === 'wall') v.y = Math.max(v.y, (3.6 + st * 1.6) * Math.sqrt(pw)); else if (y === 'ledge') v.y = Math.max(v.y, Math.sqrt(2 * G * (h.surf.diff + .3))); else v.y = Math.max(v.y, 1.25 + st * .75);
-    if (this.t - this.lastStroke < .17 && this.lastHand !== i && st > .35) v.y = Math.max(v.y, 4.7); this.lastStroke = this.t; this.lastHand = i; // dua tangan barengan = lompat tinggi
+    const al = v.x * ax + v.z * az, n = Math.max(al, (y === 'wall' ? 1.8 : 4.6 + st * 3.9) * pw); v.x = ax * n; v.z = az * n;
+    if (y === 'wall') v.y = Math.max(v.y, (3.6 + st * 1.6) * Math.sqrt(pw)); else if (y === 'ledge') v.y = Math.max(v.y, Math.sqrt(2 * G * (h.surf.diff + .3))); else v.y = Math.max(v.y, h.surf.air ? .5 : this.ground ? 1.9 + st * .8 : 1.5);
+    if (this.t - this.lastStroke < .17 && this.lastHand !== i && st > .5 && !h.surf.air && y === 'floor') v.y = Math.max(v.y, 4.7); this.lastStroke = this.t; this.lastHand = i; // dua tangan barengan = lompat tinggi
   }
   slapAt(h, st, ax, az, rx, rz) {
     if (this.big) sfx.step(1.2, h.side * .35); else sfx.slap(st, h.surf.type === 'wall' ? 'wall' : 'floor', h.side * .4);
@@ -259,7 +268,7 @@ export class SurvivorPlayer {
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), rx = -fz, rz = fx, v = this.vel, pw = this.power;
     this.cling = false; this.pushing = 0;
     this.hands.forEach((h, i) => {
-      const s = i ? input.R : input.L; h.camOn = !!s.cam && s.active; h.fist = h.camOn && s.fist;
+      const s = i ? input.R : input.L; h.camOn = !!s.cam && s.active; h.fist = h.camOn && s.fist; h.fg = h.camOn ? s.fg : null; h.tilt = s.tilt;
       if (!s.active || !this.alive) { h.A = null; h.phase = 'free'; h.u = 0; h.px = h.py = 0; h.surf = null; h.wave = false; return; }
       if (s.cam) return this.camHand(h, i, s, dt, fx, fz);
       const dx = s.x - h.px, dy = s.y - h.py, mag = Math.hypot(s.x, s.y); h.px = s.x; h.py = s.y;
@@ -326,8 +335,9 @@ export class SurvivorPlayer {
       const wv = h.side > 0 && this.waveT > 0 ? Math.sin(this.waveT * 11) * .9 : sx; h.lean = damp(h.lean || 0, h.hi > .4 ? wv : 0, 16, dt);
       // tangan kamera di udara: posisinya persis ngikutin tangan asli
       const cs = h.camOn, air = damp(h.air || 0, cs && !planted ? 1 : 0, 16, dt); h.air = air;
-      if (air > .01) { const q = clamp((sy + 1) / 2, 0, 1), fl = 1 - q, uy = .5 - fl * .8, ux = h.side * .42 + sx * .42, uz = .95 + fl * .1; let ay = uy * cp + uz * sp, az = uy * sp - uz * cp; const w = clamp((fl - .45) / .55, 0, 1); ay += (-E + .06 + Math.max(-.4, this.world.heightAt(this.pos.x + fx0 * 1.1 * S, this.pos.z + fz0 * 1.1 * S, this.pos.y + .4) - this.pos.y) / S - ay) * w; az += (-1.12 - az) * w; x += (ux - x) * air; y += (ay - y) * air; z += (az - z) * air; /* paling bawah = telapak beneran nyentuh lantai */ y = Math.max(y, -E - .35); }
-      const up1 = Math.max(h.hi, air * clamp((sy + .1) / .6, 0, 1)); h.hand.scale.z = damp(h.hand.scale.z, h.fist ? .55 : 1, 18, dt);
+      if (air > .01) { const q = clamp((sy + 1) / 2, 0, 1), fl = 1 - q, uy = .5 - fl * .8, ux = h.side * .42 + sx * .42, uz = .95 + fl * .1; let ay = uy * cp + uz * sp, az = uy * sp - uz * cp; const w = clamp((fl - .45) / .55, 0, 1); ay += (-E + .06 + Math.max(-.85, this.world.heightAt(this.pos.x + fx0 * 1.1 * S, this.pos.z + fz0 * 1.1 * S, this.pos.y + .4) - this.pos.y) / S - ay) * w; az += (-1.12 - az) * w; x += (ux - x) * air; y += (ay - y) * air; z += (az - z) * air; /* paling bawah = telapak beneran nyentuh lantai */ y = Math.max(y, -E - .8); }
+      const up1 = Math.max(h.hi, air * clamp((sy + .1) / .6, 0, 1)); const cam = !!h.camOn; if (h.fr.g.visible !== cam || h.gs !== h.arm.geometry) { h.fr.g.visible = cam; h.gs = h.arm.geometry; const q = h.geos.findIndex(e => e[1] === h.arm.geometry); h.hand.geometry = cam ? h.palms[q] || h.palms[0] : h.geos[q][0]; }
+      if (cam) for (let q = 0; q < 5; q++) { const f = h.fr.f[q]; f.v = damp(f.v, h.fg ? h.fg[q] : 0, 20, dt); if (f.th) { f.m1.rotation.y = h.side * f.v * .9; f.m2.rotation.y = h.side * f.v * .7; f.m1.rotation.x = -f.v * .3; } else { f.m1.rotation.x = -.1 - f.v * 1.3; f.m2.rotation.x = -.18 - f.v * 1.45; } }
       if (h.hi > .01) { const uy = .52, uz = -1.12; x += (h.side * .5 + wv * .42 - x) * h.hi; y += (uy * cp - uz * sp - y) * h.hi; z += (uy * sp + uz * cp - z) * h.hi; }
       y = Math.min(y, (this.world.CEIL - this.pos.y - this.eyeY) / S - .08);
       // jangan tembus tembok
@@ -336,7 +346,7 @@ export class SurvivorPlayer {
       h.vis.x = damp(h.vis.x, x, 28, dt); h.vis.y = damp(h.vis.y, y, 28, dt); h.vis.z = damp(h.vis.z, z, 28, dt);
       h.hand.position.copy(h.vis);
       const wall = h.surf?.type === 'wall' ? h.plant * (1 - (h.hi || 0)) : 0;
-      h.hand.rotation.set(wall * 1.35 + (1 - h.plant) * (this.pitch * .8 + .25), -h.side * .12 - sx * .2, h.side * (1 - h.plant) * .35 * (1 - up1) - (h.lean || 0) * .75); if (up1 > .01) h.hand.rotation.x += (1.15 - h.hand.rotation.x) * up1; // telapak ngadep depan
+      h.hand.rotation.set(wall * 1.35 + (1 - h.plant) * (this.pitch * .8 + .25), -h.side * .12 - sx * .2, h.side * (1 - h.plant) * .35 * (1 - up1) - (h.lean || 0) * .75); if (up1 > .01) h.hand.rotation.x += ((h.camOn ? clamp(h.tilt ?? .8, 0, 1) * 1.3 + .1 : 1.15) - h.hand.rotation.x) * up1; // telapak ngadep depan
       h.arm.position.set(0, .01, .11).applyEuler(h.hand.rotation).add(h.vis);
       const hi = up1, th = 1.25 - .4 * hi; TMP.set(h.side * (.34 + .55 * hi), -.34 - .3 * hi, .16 - .5 * hi); h.arm.up.set(0, 1, 0); TMP2.copy(TMP).sub(h.arm.position); const len = TMP2.length();
       h.arm.quaternion.setFromUnitVectors(Z1, TMP2.normalize()); h.arm.scale.set(th, th, len);
@@ -349,9 +359,9 @@ const TMP = v3(), TMP2 = v3(), Z1 = new THREE.Vector3(0, 0, 1);
 
 /* ================= MONSTER: JUGA JALAN PAKAI TANGAN, CUMA LEBIH GEDE ================= */
 const AF = '#2b2320', AF2 = '#181311', AS = '#6e5a50', AN = '#a3947c';
-function apeGeo(side) {
-  const R = [Math.PI / 2, 0, 0], h = [{ g: box(.17, .07, .17), c: AS }, { g: box(.15, .03, .12), c: AF2, p: [0, .045, .02] }, { g: cyl(.085, .08, .07, 8), c: AF, r: R, p: [0, .005, .11] }, { g: box(.05, .05, .12), c: AS, p: [side * -.105, -.005, 0], r: [0, side * .6, 0] }];
-  for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .043; h.push({ g: box(.037, .042, .1), c: AS, p: [x, .002, -.13], r: [-.12, 0, 0] }, { g: new THREE.ConeGeometry(.016, .11, 4), c: AN, p: [x, -.015, -.225], r: [-1.85, 0, 0] }); }
+function apeGeo(side, bare) {
+  const R = [Math.PI / 2, 0, 0], h = [{ g: box(.17, .07, .17), c: AS }, { g: box(.15, .03, .12), c: AF2, p: [0, .045, .02] }, { g: cyl(.085, .08, .07, 8), c: AF, r: R, p: [0, .005, .11] }, ...(bare ? [] : [{ g: box(.05, .05, .12), c: AS, p: [side * -.105, -.005, 0], r: [0, side * .6, 0] }])];
+  if (!bare) for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .043; h.push({ g: box(.037, .042, .1), c: AS, p: [x, .002, -.13], r: [-.12, 0, 0] }, { g: new THREE.ConeGeometry(.016, .11, 4), c: AN, p: [x, -.015, -.225], r: [-1.85, 0, 0] }); }
   const a = [{ g: cyl(.115, .078, 1, 8), c: AF, r: R, p: [0, 0, .5] }];
   for (let i = 0; i < 26; i++) { const t = i * 2.4, z = .03 + i * .034; a.push({ g: new THREE.ConeGeometry(.036, .2, 3), c: i % 3 ? AF2 : '#3b302b', p: [Math.cos(t) * (.076 + z * .03), Math.sin(t) * (.076 + z * .03), z], r: [-1.42, 0, 0] }); }
   return [bake(h), bake(a)];
