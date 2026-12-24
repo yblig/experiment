@@ -1,9 +1,9 @@
-// eyes.js: kamera depan jadi pengendali tolehan. Miringin kepala kiri/kanan = belok, lirikan mata = lihat atas/bawah.
+// eyes.js: kamera depan jadi pengendali tolehan. Belokin (atau miringin) kepala = belok, dongak/nunduk = lihat atas/bawah. Mata tetap natap layar.
 // Gambar kamera cuma diolah di perangkat ini, gak dikirim atau disimpan.
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const SENS = [['pelan', .65], ['sedang', 1], ['cepat', 1.5]];
 export class Eyes {
-  constructor(video) { this.v = video; this.on = false; this.face = false; this.x = this.y = 0; this.outX = this.outY = 0; this.lid = 0; this.b0 = .2; this.bl = 0; this.sens = 1; this.busy = false; this.say = () => { }; }
+  constructor(video) { this.v = video; this.on = false; this.face = false; this.x = this.y = this.yaw = this.roll = this.up = 0; this.t = { yaw: 0, roll: 0, up: 0 }; this.outX = this.outY = 0; this.lid = 0; this.b0 = .2; this.bl = 0; this.sens = 1; this.busy = false; this.say = () => { }; }
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser ini gak ngasih akses kamera. Harus dibuka lewat https');
     this.say('Minta izin kamera…');
@@ -32,12 +32,11 @@ export class Eyes {
     this.shut = r.blink > Math.max(.36, this.b0 + (this.shut ? .2 : .28)); if (this.shut) { this.bl = performance.now(); return; } // arah lirikan diabaikan selama merem
     if (!this.c) {
       if (performance.now() < this.calAt) return; this.cal.push(r); if (this.cal.length < 20) return;
-      const m = k => this.cal.map(q => q[k]).sort((a, b) => a - b)[10], mx = m('x'), dev = this.cal.map(q => Math.abs(q.x - mx)).sort((a, b) => a - b)[14];
-      if (dev > 4 && this.tries++ < 3) { this.cal.splice(0, 12); return; } /* matanya masih jalan-jalan, ambil lagi */
-      this.c = { x: Math.max(-10, Math.min(10, m('x'))), y: m('y') }; this.x = this.y = 0; this.say('Siap! Miringin kepala buat belok', 1); this.done?.(); return;
+      const m = k => this.cal.map(q => q[k]).sort((a, b) => a - b)[10], my = m('yaw'), dev = this.cal.map(q => Math.abs(q.yaw - my)).sort((a, b) => a - b)[14];
+      if (dev > 4 && this.tries++ < 3) { this.cal.splice(0, 12); return; } // kepalanya masih gerak, ambil lagi
+      this.c = { yaw: my, roll: Math.max(-10, Math.min(10, m('roll'))), up: m('up') }; this.yaw = this.roll = this.up = 0; this.t = { yaw: 0, roll: 0, up: 0 }; this.say('Siap! Belokin kepala buat nengok', 1); this.done?.(); return;
     }
-    this.tx = r.x - this.c.x; this.ty = r.y - this.c.y;
-    if (Math.abs(this.tx) < 5) this.c.x += this.tx * .004; // titik tengah ikut pelan kalau posisi duduk geser
+    for (const k of ['yaw', 'roll', 'up']) { this.t[k] = r[k] - this.c[k]; if (Math.abs(this.t[k]) < 5) this.c[k] += this.t[k] * .004; } // titik tengah ikut pelan kalau posisi duduk geser
   }
   tick(now, dt) { // dipanggil tiap frame
     const cl = this.on && this.face && (this.shut || now - this.bl < 90) ? 1 : 0; this.lid += (cl - this.lid) * (1 - Math.exp(-(cl ? 45 : 22) * dt)); // merem cepat, melek agak pelan
@@ -46,11 +45,11 @@ export class Eyes {
       this.busy = true; this.lt = now;
       createImageBitmap(this.v, { resizeWidth: 320, resizeHeight: Math.round(320 * this.v.videoHeight / this.v.videoWidth) || 240 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
     }
-    const ok = this.c && now - (this.good || 0) < 650, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * (1 - Math.exp(-14 * dt)); this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
-    // zona diam di tengah, makin jauh lirikannya makin cepat beloknya
-    const f = (v, dz, w) => { const a = Math.abs(v) - dz; return a <= 0 ? 0 : Math.sign(v) * Math.min(1, Math.pow(a / w, 1.25)); };
-    // goyangan kepala pas ngayun tangan cuma di bawah 8 derajat, jadi baru belok lewat 10. Penuh di 32
-    this.outX = f(this.x, 10, 22); this.outY += ((Math.abs(this.x) > 12 ? 0 : f(this.y, .2, .35)) - this.outY) * (1 - Math.exp(-7 * dt)); // pas kepala miring, bacaan matanya kacau jadi dilurusin
+    const ok = this.c && now - (this.good || 0) < 650, k = 1 - Math.exp(-13 * dt); for (const q of ['yaw', 'roll', 'up']) this[q] += ((ok ? this.t[q] : 0) - this[q]) * k;
+    // zona diam di tengah: pas ngayun tangan kepala ikut goyang sampai 7 derajat, itu jangan dihitung
+    const f = (v, dz, w) => { const a = Math.abs(v) - dz; return a <= 0 ? 0 : Math.sign(v) * Math.min(1, Math.pow(a / w, 1.2)); };
+    const tilt = f(this.roll, 11, 20), turn = Math.abs(this.roll) > 15 ? 0 : f(this.yaw, 8.5, 15); this.outX = Math.max(-1, Math.min(1, tilt + turn)); this.x = Math.abs(this.roll) > Math.abs(this.yaw) ? this.roll : this.yaw;
+    this.outY += (f(this.up, 7, 13) - this.outY) * (1 - Math.exp(-8 * dt)); this.y = this.up;
   }
   get rate() { return this.outX * 2.1 * SENS[this.sens][1]; }
 }

@@ -238,11 +238,11 @@ const eyes = new Eyes($('cam')), hands = new Hands(eyes); let eyeBusy = false;
 eyes.say = (s, done) => { $('eyeSay').textContent = s; if (s && state === 'play') toast(s, 2.5); if (done) setTimeout(() => { if (eyes.c) $('eyeSay').textContent = ''; }, 2500); };
 async function toggleEyes() {
   if (eyeBusy) return; initAudio(); sfx.click(); const b = $('goEye');
-  if (eyes.on) { eyes.stop(); $('eyeSay').textContent = ''; } else { eyeBusy = true; b.querySelector('b').textContent = 'KEPALA + MATA: NYALAIN…'; try { await eyes.start(); } catch (e) { $('eyeSay').textContent = e.message; } eyeBusy = false; }
+  if (eyes.on) { eyes.stop(); $('eyeSay').textContent = ''; } else { eyeBusy = true; b.querySelector('b').textContent = 'GERAK KEPALA: NYALAIN…'; try { await eyes.start(); } catch (e) { $('eyeSay').textContent = e.message; } eyeBusy = false; }
   if (!eyes.on) hands.stop(); camUI();
 }
 function camUI() {
-  $('goEye').setAttribute('aria-pressed', eyes.on); $('goEye').querySelector('b').textContent = `KEPALA + MATA: ${eyes.on ? 'NYALA' : 'MATI'}`; $('goHand').setAttribute('aria-pressed', hands.on); $('goHand').querySelector('b').textContent = `TANGAN ASLI: ${hands.on ? 'NYALA' : 'MATI'}`;
+  $('goEye').setAttribute('aria-pressed', eyes.on); $('goEye').querySelector('b').textContent = `GERAK KEPALA: ${eyes.on ? 'NYALA' : 'MATI'}`; $('goHand').setAttribute('aria-pressed', hands.on); $('goHand').querySelector('b').textContent = `TANGAN ASLI: ${hands.on ? 'NYALA' : 'MATI'}`;
   $('eyeBox').hidden = !eyes.on; $('eyeBox').classList.toggle('big', hands.on); document.documentElement.classList.toggle('camhands', hands.on); setRole(role);
 }
 hands.say = eyes.say; eyes.covered = r => hands.covers(r);
@@ -269,14 +269,14 @@ $('goEye').onclick = toggleEyes; $('bCenter').onclick = () => { sfx.click(); eye
 $('bSens').onclick = () => { sfx.click(); eyes.sens = (eyes.sens + 1) % 3; $('bSens').textContent = 'Belok: ' + SENS[eyes.sens][0]; };
 // bidikan di tengah layar selama nyetel mata: cincinnya keisi sambil datanya dikumpulin
 function drawAim() {
-  const a = $('aim'), on = eyes.on && !eyes.c; if (a.hidden === on) a.hidden = !on; if (!on) return; const wait = performance.now() < eyes.calAt, bad = !eyes.face ? 'Muka kamu gak keliatan kamera' : eyes.occ ? 'Turunin tangan dulu, matanya ketutup' : '';
-  $('aimRing').style.strokeDashoffset = 100 - eyes.progress * 100; a.classList.toggle('bad', !!bad); const s = bad || (wait ? 'Liat titik ini' : 'Tahan, kepala tegak'); if ($('aimSay').textContent !== s) $('aimSay').textContent = s;
+  const a = $('aim'), on = eyes.on && !eyes.c; if (a.hidden === on) a.hidden = !on; if (!on) return; const wait = performance.now() < eyes.calAt, bad = !eyes.face ? 'Muka kamu gak keliatan kamera' : eyes.occ ? 'Turunin tangan dulu, mukanya ketutup' : '';
+  $('aimRing').style.strokeDashoffset = 100 - eyes.progress * 100; a.classList.toggle('bad', !!bad); const s = bad || (wait ? 'Liat titik ini' : 'Tahan, kepala lurus ke depan'); if ($('aimSay').textContent !== s) $('aimSay').textContent = s;
 }
 let rateT = 0;
-function drawEye() { if (hands.on && performance.now() - rateT > 500) { rateT = performance.now(); $('rate').textContent = `lacak ${Math.round(hands.fps)}x/dtk`; } $('rate').hidden = !hands.on; const v = $('cam'), q = v.videoWidth ? v.videoWidth / v.videoHeight : 0; if (q && q !== drawEye.q) { drawEye.q = q; $('eyeView').style.aspectRatio = q; }  if (!eyes.on) return; hands.h.forEach((h, i) => { const e = $(i ? 'dotR' : 'dotL'); e.style.display = h.on ? 'block' : 'none'; if (h.on) { e.style.left = h.sx * 100 + '%'; e.style.top = h.sy * 100 + '%'; e.className = (h.fist ? 'fist' : '') + (h.under ? ' under' : '') + (performance.now() - h.pulse < 220 ? ' hop' : ''); if (h.under) e.style.top = '94%'; } }); const d = $('eyeDot'); d.style.left = clamp(50 + eyes.x * 1.4, 4, 96) + '%'; d.style.top = clamp(50 - eyes.y * 85, 6, 94) + '%'; d.className = !eyes.face || eyes.occ ? 'lost' : eyes.outX ? 'turn' : ''; }
+function drawEye() { if (hands.on && performance.now() - rateT > 500) { rateT = performance.now(); $('rate').textContent = `lacak ${Math.round(hands.fps)}x/dtk`; } $('rate').hidden = !hands.on; const v = $('cam'), q = v.videoWidth ? v.videoWidth / v.videoHeight : 0; if (q && q !== drawEye.q) { drawEye.q = q; $('eyeView').style.aspectRatio = q; }  if (!eyes.on) return; hands.h.forEach((h, i) => { const e = $(i ? 'dotR' : 'dotL'); e.style.display = h.on ? 'block' : 'none'; if (h.on) { e.style.left = h.sx * 100 + '%'; e.style.top = h.sy * 100 + '%'; e.className = (h.fist ? 'fist' : '') + (h.under ? ' under' : '') + (performance.now() - h.pulse < 220 ? ' hop' : ''); if (h.under) e.style.top = '94%'; } }); const d = $('eyeDot'); d.style.left = clamp(50 + eyes.x * 1.4, 4, 96) + '%'; d.style.top = clamp(50 - eyes.y * 2, 6, 94) + '%'; d.className = !eyes.face || eyes.occ ? 'lost' : eyes.outX ? 'turn' : ''; }
 const KB = matchMedia('(pointer:fine)').matches; let okPortrait = false;
-const HOW = { survivor: 'Gunakan analog kiri & kanan untuk menggerakkan tangan: dorong ke depan, lalu tarik ke belakang buat maju. Geser tengah layar untuk menoleh, atau nyalain KEPALA + MATA.', monster: 'Jalannya sama, ngayuh dua analog, tapi sekali ayun lebih jauh. Geser layar buat nengok. CAKAR buat nyerang, AMBIL buat nangkep pelari terus gambar cakaran pakai jari, SONAR buat liat siluet nembus tembok.' };
-const HOWH = { survivor: 'Senderin tabletnya, duduk agak mundur. Ayun tangan dari atas ke bawah = sekali lompat, gantian kiri kanan. Miringin kepala = belok. Lagi males? Ayunin telunjuk doang juga bisa. Kepalan ditahan terus diayun = mundur.', monster: 'Ayun gantian kiri kanan buat jalan. Sabet ke samping = cakar. Kepalin tangan pas deket pelari = tangkep, terus buka telapak buat gambar cakaran.' };
+const HOW = { survivor: 'Gunakan analog kiri & kanan untuk menggerakkan tangan: dorong ke depan, lalu tarik ke belakang buat maju. Geser tengah layar untuk menoleh, atau nyalain GERAK KEPALA.', monster: 'Jalannya sama, ngayuh dua analog, tapi sekali ayun lebih jauh. Geser layar buat nengok. CAKAR buat nyerang, AMBIL buat nangkep pelari terus gambar cakaran pakai jari, SONAR buat liat siluet nembus tembok.' };
+const HOWH = { survivor: 'Senderin tabletnya, duduk agak mundur. Ayun tangan dari atas ke bawah = sekali lompat, gantian kiri kanan. Belokin kepala = nengok. Lagi males? Ayunin telunjuk doang juga bisa. Kepalan ditahan terus diayun = mundur.', monster: 'Ayun gantian kiri kanan buat jalan. Sabet ke samping = cakar. Kepalin tangan pas deket pelari = tangkep, terus buka telapak buat gambar cakaran.' };
 const HOWK = ' Keyboard: WASD, Shift, C, Spasi, E, F, Q, G dada.';
 function setRole(r) { role = r; document.querySelectorAll('[data-role]').forEach(b => b.setAttribute?.('aria-checked', b.dataset.role === r)); $('how').textContent = document.documentElement.classList.contains('camhands') ? HOWH[r] : HOW[r] + (KB ? HOWK : ''); }
 document.querySelectorAll('.roles button').forEach(b => b.onclick = () => { initAudio(); sfx.click(); setRole(b.dataset.role); }); setRole('survivor');
@@ -352,7 +352,7 @@ const avS = new THREE.Scene(), avC = new THREE.PerspectiveCamera(26, 1, .1, 10);
 function drawAvatar(dt) {
   const on = (eyes.on || voice.on) && state !== 'load'; if ($('avatar').hidden === on) $('avatar').hidden = !on; if (!on) return; const mon = role === 'monster';
   if (!avB) { avB = new SurvivorBot(avS, G, 4, true); avM = monsterModel(); avS.add(avM.g); avM.g.rotation.y = Math.PI; }
-  avB.g.visible = !mon; avM.g.visible = mon; if (mon) { avC.position.set(0, 1.95, 3); avC.lookAt(0, 1.92, .5); avM.head.rotation.set(-voice.level * .15, 0, eyes.on ? eyes.x / 57.3 : 0); monsterFace(avM, voice.level, dt, eyes.on ? eyes.lid : 0); } else { avB.wave = 0; avB.shut = eyes.on ? eyes.lid : undefined; avB.talk = voice.level; avB.update(dt); avB.yaw = Math.PI; const tl = eyes.on ? eyes.x / 57.3 * .8 : 0; avB.g.rotation.z = tl; avB.pos.x = -Math.sin(tl) * .95; avB.pos.y = (1 - Math.cos(tl)) * .95; /* miringnya berporos di leher */ avC.position.set(0, 1.25, 1.95); avC.lookAt(0, 1.16, 0); }
+  avB.g.visible = !mon; avM.g.visible = mon; if (mon) { avC.position.set(0, 1.95, 3); avC.lookAt(0, 1.92, .5); avM.head.rotation.set(-voice.level * .15 + (eyes.on ? eyes.up / 57.3 * .7 : 0), eyes.on ? eyes.yaw / 57.3 * 1.2 : 0, eyes.on ? eyes.roll / 57.3 : 0); monsterFace(avM, voice.level, dt, eyes.on ? eyes.lid : 0); } else { avB.wave = 0; avB.shut = eyes.on ? eyes.lid : undefined; avB.talk = voice.level; avB.update(dt); avB.yaw = Math.PI; const tl = eyes.on ? eyes.roll / 57.3 * .8 : 0; avB.g.rotation.set(eyes.on ? eyes.up / 57.3 * .7 : 0, Math.PI + (eyes.on ? eyes.yaw / 57.3 * 1.2 : 0), tl, 'YXZ'); avB.pos.x = -Math.sin(tl) * .95; avB.pos.y = (1 - Math.cos(tl)) * .95; /* miringnya berporos di leher */ avC.position.set(0, 1.25, 1.95); avC.lookAt(0, 1.16, 0); }
   const r = $('avatar').getBoundingClientRect(), y = innerHeight - r.bottom; avC.aspect = r.width / r.height; avC.updateProjectionMatrix(); renderer.setScissorTest(true); renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height); renderer.render(avS, avC); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
 const clock = () => `${roundT / 60 | 0}:${String(roundT % 60 | 0).padStart(2, '0')}`;
@@ -426,7 +426,7 @@ function spectate(dt) {
 let manual = 0;
 function eyeLook(dt) {
   if (input.lookId !== null || Math.abs(input.lookX) + Math.abs(input.lookY) > .002) manual = 1.2; manual -= dt; if (!eyes.on || !eyes.c || hold) return;
-  input.lookX += eyes.rate * dt; if (manual < 0 && spec < 0) input.lookY += (me.pitch - ((hands.on ? -.3 : -.1) + eyes.outY * .6)) * 2.4 * dt;
+  input.lookX += eyes.rate * dt; if (manual < 0 && spec < 0) input.lookY += (me.pitch - ((hands.on ? -.3 : -.1) + eyes.outY * .75)) * 2.4 * dt;
 }
 function step(dt) {
   time += dt; if (toastT > 0 && (toastT -= dt) <= 0) toastEl.classList.remove('on');
