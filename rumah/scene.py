@@ -333,10 +333,15 @@ def house():
     # sofa, jam, rak
     s = model("sofa_02", (2.62, .62, 0), -math.pi/2); W["sofa"] = s
     cl = model("vintage_grandfather_clock_01", (2.93, -.82, 0), -math.pi/2, .95); W["clock"] = cl
+    for mm in bpy.data.materials:
+        if mm.name.startswith("vintage_grandfather_clock_01_glass"):
+            t_, n_, l_ = nt(mm); n_.clear(); o_ = n_.new("ShaderNodeOutputMaterial"); a_ = n_.new("ShaderNodeBsdfTransparent"); g_ = n_.new("ShaderNodeBsdfGlossy"); g_.inputs["Roughness"].default_value = .05; m_ = n_.new("ShaderNodeMixShader"); m_.inputs[0].default_value = .05
+            l_.new(a_.outputs[0], m_.inputs[1]); l_.new(g_.outputs[0], m_.inputs[2]); l_.new(m_.outputs[0], o_.inputs[0])
+    light("POINT", "Lclock", (2.62, -.82, 1.95), (1, .8, .55), 1.6, .05)
     model("Shelf_01", (2.45, 2.52, 0), 0)
     for i, z in enumerate((.42, .82, 1.22, 1.62)):
         model("book_encyclopedia_set_01", (2.25+.12*(i % 2), 2.5, z), 0, .95)
-    model("potted_plant_01", (-.72, 2.42, 0), .5, .8); model("potted_plant_02", (2.75, 2.0, 0), 1, .7) ; model("potted_plant_04", (1.3, 2.62, .63), 0, 1)
+    model("potted_plant_01", (-.72, 2.42, 0), .5, .8); model("potted_plant_02", (2.75, 2.0, 0), 1, .7) ; model("potted_plant_04", (.2, 2.62, .63), 0, 1)
     model("vintage_oil_lamp", (-2.75, .72, .55), 0, .55); model("side_table_01", (-2.72, .7, 0), 0, 1)
     model("wicker_basket_01", (-2.72, -.42, .6), 1.4); model("cassette_player", (-2.7, .05, .6), 1.2, 1.1)
     box((-2.72, -.2, .3), (.46, 1.0, .58), w_raw, .02);
