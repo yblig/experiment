@@ -4,7 +4,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Hands {
   constructor(eyes) {
     this.e = eyes; this.on = false; this.busy = false; this.say = () => { };
-    this.h = [0, 1].map(i => ({ i, on: false, seen: -9e9, rx: i ? .72 : .28, ry: .5, vx: 0, vy: 0, x: 0, y: 0, sx: i ? .72 : .28, sy: .5, lo: .3, hi: .8, fist: false }));
+    this.h = [0, 1].map(i => ({ i, on: false, seen: -9e9, rx: i ? .72 : .28, ry: .5, vx: 0, vy: 0, x: 0, y: 0, sx: i ? .72 : .28, sy: .5, lo: .3, hi: .8, fist: false, rad: .1, top: 1, bot: 0, armed: true, swing: 0, gone: 0 }));
   }
   async start() {
     this.say('Muat pelacak tangan (sekali aja, 8 MB)…');
@@ -26,11 +26,20 @@ export class Hands {
     [a, b].forEach((p, i) => {
       if (!p) return; const h = this.h[i], dt = (t - h.seen) / 1000;
       if (dt < .4) { h.vx = h.vx * .3 + (p.x - h.rx) / dt * .7; h.vy = h.vy * .3 + (p.y - h.ry) / dt * .7; } else { h.vx = h.vy = 0; h.sx = p.x; h.sy = p.y; }
-      h.rx = p.x; h.ry = p.y; h.seen = t; h.fist = p.curl < (h.fist ? 1.5 : 1.3);
+      h.rx = p.x; h.ry = p.y; h.rad = p.rad || .1; h.seen = t; h.gone = 0; h.fist = p.curl < (h.fist ? 1.5 : 1.3);
       // jangkauan ayunan nyesuaiin orangnya: cepat melebar, pelan menyempit
       h.lo += (h.ry - h.lo) * (h.ry < h.lo ? .5 : .004); h.hi += (h.ry - h.hi) * (h.ry > h.hi ? .5 : .004);
-      const mid = (h.lo + h.hi) / 2; if (h.hi - h.lo < .3) { h.lo = mid - .15; h.hi = mid + .15; }
+      const mid = (h.lo + h.hi) / 2; if (h.hi - h.lo < .22) { h.lo = mid - .11; h.hi = mid + .11; }
+      // satu ayunan dari atas ke bawah = satu lompatan. Kepicu di tengah ayunan, jadi gak masalah kalau tangannya keluar layar
+      if (h.armed) { h.top = Math.min(h.top, h.ry); if (h.ry - h.top > Math.max(.06, (h.hi - h.lo) * .3) && h.vy > .4) this.fire(h); }
+      else { h.bot = Math.max(h.bot, h.ry); if (h.bot - h.ry > .05) { h.armed = true; h.top = h.ry; } }
     });
+    for (const h of this.h) if (h.armed && !h.gone && t - h.seen > 40 && t - h.seen < 300 && h.vy > .7 && h.ry > .55) this.fire(h); // hilang di bawah pas lagi diayun
+  }
+  fire(h) { h.swing = Math.min(1, Math.max(.2, h.vy / 2.3)); h.armed = false; h.bot = h.ry; }
+  // apakah tangan lagi nutupin mata? (r: posisi mata dari pelacak wajah)
+  covers(r) { const t = performance.now(); return this.on && this.h.some(h => t - h.seen < 300 && Math.abs(h.rx - r.fx) < h.rad + r.fw * .75 && Math.abs(h.ry - r.fy) < h.rad * 1.5 + r.fw * .3); 
+
   }
   tick(now) {
     if (!this.on || this.busy || !this.e.on || this.e.v.readyState < 2 || now - (this.lt || 0) < 30) return; this.busy = true; this.lt = now; const v = this.e.v;
@@ -39,7 +48,8 @@ export class Hands {
   // dihaluskan + sedikit ditebak ke depan supaya gak kerasa telat dan gak patah-patah
   update(now, dt) {
     for (const h of this.h) {
-      const age = (now - h.seen) / 1000; h.on = this.on && age < .35; if (!h.on) continue; const k = 1 - Math.exp(-24 * dt), f = Math.min(age, .07);
+      const age = (now - h.seen) / 1000, edge = (h.ry > .72 && h.vy > .2) || h.rx < .1 || h.rx > .9; h.on = this.on && age < (edge ? .8 : .35); if (h.on && age > .15 && h.ry > .72 && h.vy > .2) h.ry = Math.min(1.1, h.ry + 2 * dt); // lewat tepi bawah: anggap masih di bawah
+      if (!h.on) continue; const k = 1 - Math.exp(-24 * dt), f = Math.min(age, .07);
       h.sx += (h.rx + h.vx * f - h.sx) * k; h.sy += (h.ry + h.vy * f - h.sy) * k;
       h.x = clamp((h.sx - (h.i ? .72 : .28)) / .24, -1, 1); h.y = clamp(1 - 2 * (h.sy - h.lo) / (h.hi - h.lo), -1, 1);
     }

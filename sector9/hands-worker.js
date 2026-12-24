@@ -10,7 +10,7 @@ onmessage = async e => {
     for (const p of lm.detectForVideo(img, t).landmarks) {
       const d = (a, b) => Math.hypot((p[a].x - p[b].x) * img.width, (p[a].y - p[b].y) * img.height), palm = d(0, 9) || 1;
       const curl = (d(8, 0) + d(12, 0) + d(16, 0) + d(20, 0)) / 4 / palm; // jari nekuk = kepalan
-      r.push({ x: 1 - (p[0].x + p[5].x + p[17].x) / 3, y: (p[0].y + p[5].y + p[17].y) / 3, curl });
+      r.push({ x: 1 - (p[0].x + p[5].x + p[17].x) / 3, y: (p[0].y + p[5].y + p[17].y) / 3, curl, rad: palm / img.width * .95 });
     }
   } catch { }
   img.close(); const ms = performance.now() - t0; postMessage({ r, ms });

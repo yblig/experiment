@@ -32,6 +32,7 @@ export function initAudio() {
   wet.connect(conv).connect(master);
   loadAll();
 }
+export const audioCtx = () => ctx, audioOut = () => master;
 export const setPaused = p => { if (ctx) p ? ctx.suspend() : ctx.resume(); };
 
 // simpul keluaran dengan pan kiri/kanan dan kiriman ke gema
@@ -188,7 +189,7 @@ export const sfx = {
   swing(dist = 0, pan = 0) { play('swing', { v: 0.45, pan, d: dist, send: 0.12 }) || syn.swing(dist, pan); },
   hit(dist = 0, pan = 0) { play('hit', { v: 0.9, pan, d: dist, k: 0.6 }) || syn.hit(dist, pan); },
   cry(dist = 0, pan = 0) { play('cry', { v: 0.6, pan, d: dist, k: 0.55, j: 0.1, send: 0.5 }) || syn.cry(dist, pan); },
-  ook(dist = 0, pan = 0) { play('ook', { v: 0.3, pan, d: dist, k: 0.8, j: 0.12, send: 0.4 }); },
+  ook(dist = 0, pan = 0) { play('ook', { v: 0.3, pan, d: dist, k: 0.8, r: 1.3, j: 0.12, send: 0.4 }); },
   rip(s) { play('rip', { v: 0.15 + s * 0.55, r: 0.85 + s * 0.35, j: 0.12, send: 0.1 }); },
   down() { play('down', { v: 0.9, j: 0 }) || syn.down(); },
   win() { play('win', { v: 0.6, j: 0, send: 0.5 }) || syn.win(); },

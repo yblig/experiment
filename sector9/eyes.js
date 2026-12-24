@@ -7,7 +7,7 @@ export class Eyes {
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser ini gak ngasih akses kamera. Harus dibuka lewat https');
     this.say('Minta izin kamera…');
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false }); }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false }); try { const k = this.stream.getVideoTracks()[0], z = k.getCapabilities?.().zoom; if (z) await k.applyConstraints({ advanced: [{ zoom: z.min }] }); } catch { } } // pandangan selebar mungkin biar tangan muat
     catch (e) { throw new Error(e.name === 'NotFoundError' ? 'Kamera depannya gak ketemu' : 'Kamera gak dapet izin. Kalau ini kebuka di dalam aplikasi Claude, buka lewat Chrome'); }
     this.v.srcObject = this.stream; await this.v.play().catch(() => { });
     this.say('Muat pelacak mata (sekali aja, 18 MB)…');
@@ -24,6 +24,8 @@ export class Eyes {
   center() { this.cal = []; this.c = null; this.say('Liat ke TENGAH layar…'); } // ambil titik "lihat lurus"
   got(r) {
     this.busy = false; this.face = !!r; this.seen = performance.now(); if (!r || !this.on) return;
+    // mata ketutup tangan: jangan percaya hasilnya, arah terakhir ditahan sebentar
+    if (this.covered?.(r)) { this.shut = false; this.occ = true; return; } this.occ = false; this.good = performance.now();
     // kedip: dibanding kebiasaan mata orangnya, karena tiap mata beda sipitnya
     if (r.blink < this.b0) this.b0 += (r.blink - this.b0) * .3; else if (r.blink < this.b0 + .2) this.b0 += (r.blink - this.b0) * .02;
     this.shut = r.blink > Math.max(.36, this.b0 + (this.shut ? .2 : .28)); if (this.shut) { this.bl = performance.now(); return; } // arah lirikan diabaikan selama merem
@@ -41,7 +43,7 @@ export class Eyes {
       this.busy = true; this.lt = now;
       createImageBitmap(this.v, { resizeWidth: 320, resizeHeight: Math.round(320 * this.v.videoHeight / this.v.videoWidth) || 240 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
     }
-    const ok = this.face && this.c, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * k; this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
+    const ok = this.c && now - (this.good || 0) < 650, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * k; this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
     // zona diam di tengah, makin jauh lirikannya makin cepat beloknya
     const f = (v, dz, w) => { const a = Math.abs(v) - dz; return a <= 0 ? 0 : Math.sign(v) * Math.min(1, Math.pow(a / w, 1.25)); };
     this.outX = f(this.x, .13, .42); this.outY = f(this.y, .13, .4);

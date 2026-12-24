@@ -18,22 +18,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 button:focus-visible{outline:3px solid var(--card);outline-offset:2px}
 
 /* ===== layar judul ===== */
-#title{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:clamp(6px,1.9vh,18px);width:min(600px,64vw);padding:14px max(20px,5vw);background:linear-gradient(90deg,#0b0905f2 45%,transparent)}
+#title{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:clamp(6px,1.9vh,18px);width:min(660px,68vw);padding:14px max(20px,5vw);background:linear-gradient(90deg,#0b0905f2 45%,transparent)}
 .menu #title{display:flex}.menu #hud{display:none}
 h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',sans-serif;color:var(--red);white-space:nowrap}
 .sub{font-size:clamp(15px,4.4vh,20px)}
-.roles,.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modes,.cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .roles button,.modes button{text-align:left;padding:clamp(7px,2vh,13px) 14px;min-height:48px;border-radius:3px}
 .roles b,.modes b{display:block;font-size:clamp(17px,4.8vh,22px);line-height:1.1}
 .roles span,.modes span{font-size:14px;font-weight:500;opacity:.88}
 .roles button{background:#231815;border:2px solid transparent}
 .roles [aria-checked=true]{border-color:var(--card);background:#3a2417}
 .modes button{background:var(--red);color:#fff}
-.modes button+button{background:var(--ink);color:#1b100d}
-.cams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#goEye,#goHand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:44px;padding:8px 14px;text-align:left;border:2px solid #eadfcd66;border-radius:3px}
-#goEye[aria-pressed=true],#goHand[aria-pressed=true]{border-color:#7fe08f;color:#b9f7c2}#goEye span,#goHand span{font-size:14px;font-weight:500;opacity:.88}
-#eyeBox{position:absolute;right:62px;top:8px;width:112px;z-index:3}#eyeBox[hidden]{display:none}
+.modes button+button{background:var(--ink);color:#1b100d}#goRoom{background:var(--card)!important}
+#goEye,#goHand,#goVoice{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:44px;padding:8px 14px;text-align:left;border:2px solid #eadfcd66;border-radius:3px}
+#goEye[aria-pressed=true],#goHand[aria-pressed=true],#goVoice[aria-pressed=true],#bTalk.on{border-color:#7fe08f;color:#b9f7c2}#goEye span,#goHand span,#goVoice span{font-size:14px;font-weight:500;opacity:.88}
+#eyeBox{position:absolute;right:154px;top:8px;width:112px;z-index:3}#eyeBox[hidden]{display:none}
 #eyeView{position:relative;height:84px;overflow:hidden;border-radius:3px;border:2px solid #eadfcd88;background:#000}
 #cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.75}
 #eyeView::after{content:'';position:absolute;left:39%;right:39%;top:0;bottom:0;border:solid #ffffff55;border-width:0 1px}
@@ -43,6 +42,8 @@ h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',s
 #dotL.fist,#dotR.fist{background:#ff8a5c}
 #eyeBox.big{width:172px}#eyeBox.big #eyeView{height:129px}#eyeBox.big button{width:calc(50% - 2px);font-size:14px}
 .camhands #eyeSay{top:196px}.camhands .stick{opacity:.12}.camhands #cam{opacity:.95}
+#avatar{position:absolute;right:62px;top:8px;width:84px;height:84px;border:2px solid #eadfcd88;border-radius:3px;pointer-events:none;z-index:3}#avatar[hidden]{display:none}
+#eyeSay{top:196px}.camhands .stick{opacity:.12}.camhands #cam{opacity:.95}
 /* kelopak mata: nutup dari atas dan bawah pas kamu kedip */
 #lidT,#lidB{position:absolute;left:-10vw;right:-10vw;height:56vh;background:#0a0503;pointer-events:none;will-change:transform}
 #lidT{bottom:100%;border-radius:0 0 50% 50%/0 0 9vh 9vh}#lidB{top:100%;border-radius:50% 50% 0 0/9vh 9vh 0 0}
@@ -81,7 +82,7 @@ h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',s
 .spec #spec{display:flex}.spec :is(.stick,.act){display:none!important}
 #debug{display:none;position:absolute;top:52px;left:12px;width:172px}
 .private #debug{display:block}
-#debug button{display:block;width:100%;min-height:40px;margin-bottom:5px;padding:0 12px;text-align:left;background:#0b0706cc;border-radius:3px;font-size:16px}
+#debug button{display:block;width:100%;min-height:36px;margin-bottom:4px;padding:0 12px;text-align:left;background:#0b0706cc;border-radius:3px;font-size:16px}
 #bPanel{border:2px solid var(--card)!important;color:var(--card)}
 #bPanel::after{content:' (buka)';font-weight:500}#bPanel[aria-expanded=true]::after{content:' (tutup)'}
 #bPanel[aria-expanded=false]+#panel{display:none}
@@ -91,14 +92,17 @@ h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',s
 #arc.on{animation:fade 2.6s ease-out}#arc.on i{animation:wave 2.6s ease-out}#arc i:nth-child(2){animation-delay:.18s!important}#arc i:nth-child(3){animation-delay:.36s!important}
 @keyframes fade{0%{opacity:0}12%{opacity:.85}100%{opacity:0}}@keyframes wave{from{transform:scale(1.7)}to{transform:scale(.7)}}
 
-#over,#rotate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:#070505d9}
-#over.on{display:flex}
+#over,#rotate,#room{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:#070505d9}
+#over.on,#room.on{display:flex}#room{background:#0b0905f5}
 h2{font:400 clamp(40px,14vh,92px)/1 'Saira Stencil One','Barlow Condensed',sans-serif;color:var(--red)}
 #over.win h2{color:var(--card)}
-#over p,#rotate p{font-size:19px;max-width:44ch}
-#over div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#over button,#rotate button{min-height:52px;padding:0 26px;border-radius:3px;font-size:20px;font-weight:700;background:var(--red);color:#fff}
-#over button+button{background:#33241f}
+#over p,#rotate p,#room p{font-size:19px;max-width:44ch}
+#over div,#room div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#over button,#rotate button,#room button{min-height:52px;padding:0 26px;border-radius:3px;font-size:20px;font-weight:700;background:var(--red);color:#fff}
+#over button+button,#roomX{background:#33241f!important}#room h2{font-size:clamp(30px,9vh,56px);color:var(--card)}
+#room input{width:170px;min-height:52px;text-align:center;font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--ink);background:#231815;border:2px solid var(--card);border-radius:3px;user-select:text;-webkit-user-select:text}#room button:disabled{opacity:.5}
+#code{color:#b9f7c2}.online [data-d=card]{display:none!important}
+#bTalk{left:max(18px,3.5vw);bottom:calc(max(16px,4vh) + var(--sq) + 10px);width:54px;height:54px;font-size:14px}.private #bTalk{left:calc(max(18px,3.5vw) + var(--sq) + 8px);bottom:max(16px,4vh)}
 @media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}.okp #rotate{display:none}}
-@media(orientation:portrait){:root{--sq:33vw}#title{width:100%;background:linear-gradient(0deg,#070505f2 55%,transparent);justify-content:flex-end;padding-bottom:32px}h1{font-size:16.5vw}#bJump{bottom:calc(var(--sq) + 34px);right:20px}#bWave{bottom:calc(var(--sq) + 104px);right:20px}#toast{max-width:88vw}#warn{top:46px}#bAttack{bottom:calc(var(--sq) + 34px);right:92px}#bPing{bottom:calc(var(--sq) + 112px);right:16px}}
+@media(orientation:portrait){.modes,.cams{grid-template-columns:1fr 1fr}:root{--sq:33vw}#title{width:100%;background:linear-gradient(0deg,#070505f2 55%,transparent);justify-content:flex-end;padding-bottom:32px}h1{font-size:16.5vw}#bJump{bottom:calc(var(--sq) + 34px);right:20px}#bWave{bottom:calc(var(--sq) + 104px);right:20px}#toast{max-width:88vw}#warn{top:46px}#bAttack{bottom:calc(var(--sq) + 34px);right:92px}#bPing{bottom:calc(var(--sq) + 112px);right:16px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}

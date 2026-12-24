@@ -20,7 +20,7 @@ Jangan dibuka langsung dengan klik dua kali `index.html`, karena ES Module butuh
 | Manjat | kayuh sambil nempel tembok | W ke arah tembok |
 | Nengok | geser tengah layar | mouse |
 | Kamera mata | nyalain di menu, liat ke tengah buat kalibrasi, terus lirik kiri/kanan. **Tengahin** kalau melenceng | sama, R buat tengahin |
-| Tangan asli | nyalain TANGAN ASLI di menu, senderin tabletnya: tepuk ke bawah sambil ditarik = maju, dikepal = mundur, sabet samping = cakar, kepal pas deket = tangkep | sama |
+| Tangan asli | nyalain TANGAN ASLI di menu, senderin tabletnya: satu ayunan dari atas ke bawah = satu lompatan, dikepal = mundur, sabet samping = cakar, kepal pas deket = tangkep | sama |
 | Dada-dada | tombol DADA, atau tahan analog di atas terus goyang kiri kanan | G |
 | Monster nangkep pelari | AMBIL pas deket, terus geser jari di badannya: pelan = robek tipis, kenceng = dalem | E, terus klik-geser |
 | Ambil / buka gerbang | tombol yang muncul | E |
@@ -31,9 +31,11 @@ Jangan dibuka langsung dengan klik dua kali `index.html`, karena ES Module butuh
 - `main.js`: peta, cahaya, aturan ronde, panel tes, game loop
 - `player.js`: input, fisika, gerak tangan, gerak Monster
 - `combat.js`: HP bertahap, darah, sonar, AI Monster, bot Survivor
+- `net.js`: main bareng pakai kode room (WebRTC lewat PeerJS, maksimal 4 orang)
+- `voice.js`, `voice-worklet.js`: voice chat dengan pengubah nada (pelari cempreng, monster berat)
 - `hands.js`, `hands-worker.js`: pelacak tangan asli
 - `eyes.js`, `eyes-worker.js`: pelacak mata dan wajah pakai kamera depan. Gambar kamera cuma diolah di perangkat, gak dikirim ke mana-mana
-- `lib/`: MediaPipe Tasks Vision + model Face dan Hand Landmarker (Google, Apache 2.0)
+- `lib/`: PeerJS (MIT), MediaPipe Tasks Vision + model Face dan Hand Landmarker (Google, Apache 2.0)
 - `audio.js`: pemutar suara (posisi, jarak, gema), sintesis cuma jadi cadangan
 - `sfx/`: rekaman asli, dirakit dari earshot (rekaman domain publik) dan sfx-library (CC0)
 - `textures/`: foto tekstur dari [Poly Haven](https://polyhaven.com), dan [ambientCG](https://ambientcg.com), lisensi CC0

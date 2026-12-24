@@ -112,10 +112,14 @@ class Marks {
   }
 }
 const stubG = k => bake([{ g: cyl(.085, .078, .1, 7), c: k, p: [0, -.03, 0] }, { g: cyl(.07, .06, .05, 7), c: MEAT, p: [0, -.09, 0] }, { g: cyl(.024, .024, .13, 6), c: BONE, p: [0, -.11, 0] }]);
-const lidG = {}, lids = c => lidG[c] ||= bake([-1, 1].map(k => ({ g: ico(.108, 2), c, p: [k * .092, 1.235, -.286], s: [1, 1.12, .66] })));
+// kelopak: setengah bola seukuran mata, diputar dari belakang alis ke depan. Warnanya sama kayak kulit di sekitar mata
+const lidG = bake([{ g: new THREE.SphereGeometry(.106, 12, 7, 0, 6.2832, 0, 1.62), c: '#e2b48b' }, { g: new THREE.TorusGeometry(.107, .007, 4, 10, 1.5), c: '#4a2c1c', r: [0, 0, .82] }]);
+const mouthG = ico(.05, 1), mouthM = new THREE.MeshLambertMaterial({ color: '#4d1216' });
 const silMat = new THREE.MeshBasicMaterial({ color: '#ff4a2a', transparent: true, opacity: .75, depthTest: false, depthWrite: false, fog: false });
 const COL = [['#7d7f86', '#565860'], ['#d09a3e', '#96682a'], ['#a5502c', '#74351d'], ['#4b3a33', '#33261f'], ['#7a4a2a', '#57331c']], NAMES = ['Dimas', 'Sari', 'Bagas', 'Wulan'];
 
+const AD = new THREE.Vector3(0, -1, 0), AV = new THREE.Vector3(), AQ = new THREE.Quaternion();
+function aim(part, x, y, z, h, i, len, k) { part.position.set(x, y, z); AV.set(h[i] - x, h[i + 1] - y, h[i + 2] - z); const l = AV.length() || 1; AQ.setFromUnitVectors(AD, AV.divideScalar(l)); part.quaternion.slerp(AQ, k); part.scale.y += (clamp(l / len, .5, 1.7) - part.scale.y) * k; }
 export class SurvivorBot {
   constructor(scene, G, i, dummy = false) {
     this.G = G; this.i = i; this.name = NAMES[i % 4]; this.dummy = dummy; this.scene = scene; const [a, b] = COL[i % 5];
@@ -125,12 +129,19 @@ export class SurvivorBot {
       const m = this.parts[k] = new THREE.Mesh(this.geo[0][k], skinMat), s = new THREE.Mesh(this.geo[0][k], silMat);
       s.renderOrder = 20; s.visible = false; m.add(s); this.sil.push(s); this.g.add(m); if (k !== 'body') m.position.set(k === 'L' ? -.29 : .29, .9, -.06);
     }
-    this.lid = new THREE.Mesh(lids(b), skinMat); this.lid.visible = false; this.parts.body.add(this.lid); this.bk = rnd(1, 4);
+    this.lids = [-1, 1].map(k => { const o = new THREE.Group(), l = new THREE.Mesh(lidG, skinMat); o.position.set(k * .092, 1.235, -.285); o.scale.set(1.04, 1.16, .96); o.add(l); this.parts.body.add(o); return l; }); this.bk = rnd(1, 4);
+    this.mouth = new THREE.Mesh(mouthG, mouthM); this.mouth.position.set(0, 1.045, -.352); this.mouth.visible = false; this.parts.body.add(this.mouth); this.talk = 0;
     scene.add(this.g); this.pos = this.g.position; this.reset(0, 0);
   }
-  reset(x, z) { this.pos.set(x, 0, z); this.home = [x, z]; this.yaw = Math.random() * 6; this.hp = 100; this.alive = true; this.escaped = false; this.boost = 0; this.t = Math.random() * 9; this.tk = 0; this.wait = rnd(.5, 3); this.goal = null; this.flee = 0; this.reveal = 0; this.vel = 0; this.fall = 0; this.flinch = 0; this.g.visible = true; this.wave = 0; this.held = false; this.restore(); this.setStage(0); }
+  reset(x, z) { for (const k of ['L', 'R']) this.parts[k].scale.y = 1; this.pos.set(x, 0, z); this.home = [x, z]; this.yaw = Math.random() * 6; this.hp = 100; this.alive = true; this.escaped = false; this.boost = 0; this.t = Math.random() * 9; this.tk = 0; this.wait = rnd(.5, 3); this.goal = null; this.flee = 0; this.reveal = 0; this.vel = 0; this.fall = 0; this.flinch = 0; this.g.visible = true; this.wave = 0; this.held = false; this.restore(); this.setStage(0); }
   restore() { // tumbuh lagi (dipakai mode tes dan ronde baru)
     for (const k in this.stubs || {}) this.g.remove(this.stubs[k]); this.stubs = {}; for (const k in this.marks || {}) this.marks[k].m.removeFromParent(); this.marks = {}; this.cut = 0; this.armCut = { L: 0, R: 0 }; for (const k of ['L', 'R']) this.parts[k].visible = true;
+  }
+  // badan temen online: posisi, arah, dan kedua tangannya persis kayak di layar dia
+  follow(dt) {
+    const n = this.net, k = 1 - Math.exp(-14 * dt), P = this.parts; this.pos.x += (n.x - this.pos.x) * k; this.pos.y += (n.y - this.pos.y) * k; this.pos.z += (n.z - this.pos.z) * k; this.yaw += angDiff(n.yaw, this.yaw) * k;
+    this.fall = damp(this.fall, this.alive ? 0 : 1, 5, dt); P.body.position.y = 0; this.g.rotation.set(-this.fall * 1.45, this.yaw, this.fall * .35, 'YXZ');
+    for (const [q, s, i] of [['L', -1, 0], ['R', 1, 3]]) aim(P[q], s * .29, .9, -.06, n.h, i, .74, k);
   }
   greet() { if (!this.alive || this.flee || this.held) return false; this.wave = 2.3; return true; }
   // satu goresan di bagian k. deep 0..1: pelan = garis tipis, kencang = lebar dan dalam
@@ -163,7 +174,10 @@ export class SurvivorBot {
   }
   update(dt) {
     const G = this.G, W = G.world; this.t += dt; this.boost -= dt; this.flinch = Math.max(0, this.flinch - dt * 3); let v = 0;
-    if ((this.bk -= dt) < -.13) this.bk = Math.random() < .2 ? .12 : rnd(1.6, 5); this.lid.visible = !this.alive || (this.shut ?? this.bk < 0); // kedip
+    if ((this.bk -= dt) < -.2) this.bk = Math.random() < .2 ? .12 : rnd(1.6, 5);
+    const cl = !this.alive ? 1 : this.shut ?? (this.bk < 0 ? Math.sin(Math.min(1, -this.bk / .2) * Math.PI) : 0); for (const l of this.lids) { l.visible = cl > .06; l.rotation.x = .75 - 2.25 * cl; } // kedip
+    this.mouth.visible = this.talk > .04; this.mouth.scale.set(1 + this.talk * .3, .25 + this.talk * 1.1, .5);
+    if (this.net) return this.follow(dt);
     this.reveal -= dt; for (const s of this.sil) s.visible = this.reveal > 0 && this.alive;
     if (this.held) { // digendong monster: meronta pelan, lengan kebuka
       const w = Math.sin(this.t * 3.1) * .05, P = this.parts; this.fall = 0; P.body.position.y = 0; P.L.position.y = P.R.position.y = .9; P.L.rotation.set(.35 + w, 0, -1.15 + w); P.R.rotation.set(.35 - w, 0, 1.15 + w); this.g.rotation.set(0, this.yaw, w * .6, 'YXZ'); return;
@@ -271,6 +285,17 @@ export class MonsterBot {
     const o = this.ph; this.ph += v * dt * .5; if (Math.floor(o) !== Math.floor(this.ph)) { const [d, p] = G.hear(this.pos); sfx.step(d, p); }
     this.crouch = damp(this.crouch, clamp((W.CEIL - .15 - this.pos.y) / 2.5, .6, 1), 6, dt); this.g.rotation.y = this.yaw;
     this.m.light.intensity = this.state === 'chase' ? 6 : 2.6; poseMonster(this.m, this.ph, v > .1, Math.max(0, this.atk), this.t, this.crouch);
+  }
+  dispose() { this.scene.remove(this.g); }
+}
+
+// monster yang dimainin temen
+export class MonsterFriend {
+  constructor(scene, G) { this.G = G; this.scene = scene; this.m = monsterModel(); this.g = this.m.g; scene.add(this.g); this.pos = this.g.position; this.yaw = 0; this.alive = true; this.talk = 0; this.t = 0; }
+  update(dt) {
+    const n = this.net, k = 1 - Math.exp(-14 * dt), m = this.m; this.t += dt; this.pos.x += (n.x - this.pos.x) * k; this.pos.y += (n.y - this.pos.y) * k; this.pos.z += (n.z - this.pos.z) * k; this.yaw += angDiff(n.yaw, this.yaw) * k; this.g.rotation.y = this.yaw;
+    if (n.atk > 0) { m.R.quaternion.identity(); m.R.scale.y = 1; m.R.rotation.x = 2.6 - 2.2 * (1 - n.atk); aim(m.L, -.62, 1.82, -.2, n.h, 0, 1.7, k); } else { aim(m.L, -.62, 1.82, -.2, n.h, 0, 1.7, k); aim(m.R, .62, 1.82, -.2, n.h, 3, 1.7, k); }
+    m.torso.rotation.x = -.38; m.head.rotation.set(-this.talk * .35, Math.sin(this.t * 1.3) * .1, 0);
   }
   dispose() { this.scene.remove(this.g); }
 }

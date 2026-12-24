@@ -15,7 +15,6 @@
 <body class="menu">
 <canvas id="view"></canvas>
 <div id="grime"></div><div id="danger"></div><div id="bloodrim"></div><div id="flash"></div>
-<div id="lidT"></div><div id="lidB"></div>
 <div id="touch"></div>
 
 <section id="title">
@@ -27,16 +26,18 @@
   </div>
   <div class="modes">
     <button id="goPublic" disabled><b id="pubLabel">MEMUAT…</b><span>Simulasi lawan bot</span></button>
-    <button id="goPrivate" disabled><b>PRIVATE SERVER</b><span>Mode tes, tanpa monster yang ngejar</span></button>
+    <button id="goPrivate" disabled><b>PRIVATE SERVER</b><span>Mode tes, tanpa monster</span></button>
+    <button id="goRoom" disabled><b>MAIN BARENG</b><span>Pakai kode sama temen</span></button>
   </div>
-  <div class="cams"><button id="goHand" aria-pressed="false"><b>TANGAN ASLI: MATI</b><span>Ayun tangan di depan kamera</span></button><button id="goEye" aria-pressed="false"><b>KAMERA MATA: MATI</b><span>Lirik buat nengok, kedip juga</span></button></div>
+  <div class="cams"><button id="goHand" aria-pressed="false"><b>TANGAN ASLI: MATI</b><span>Ayun tangan di depan kamera</span></button><button id="goEye" aria-pressed="false"><b>KAMERA MATA: MATI</b><span>Lirik buat nengok</span></button><button id="goVoice" aria-pressed="false"><b>VOICE CHAT: MATI</b><span>Pelari cempreng, monster berat</span></button></div>
   <p id="how"></p>
 </section>
 
+<div id="avatar" hidden></div>
 <div id="eyeBox" hidden><div id="eyeView"><video id="cam" playsinline muted></video><i id="eyeDot"></i><i id="dotL">L</i><i id="dotR">R</i></div><button id="bCenter">Tengahin</button><button id="bSens">Belok: sedang</button></div>
 <p id="eyeSay" role="status"></p>
 <div id="hud">
-  <div id="info"><span id="cards">KEYCARD: 0/2</span><span id="cond"></span></div>
+  <div id="info"><span id="cards">KEYCARD: 0/2</span><span id="cond"></span><span id="code"></span></div>
   <div id="warn"></div><div id="toast" role="status"></div>
   <div id="arc"><i></i><i></i><i></i></div>
   <div class="stick" id="stickL"><i></i></div><div class="stick" id="stickR"><i></i></div>
@@ -45,13 +46,15 @@
   <button id="bAct" class="act" hidden>AMBIL</button>
   <button id="bAttack" class="act">CAKAR</button>
   <button id="bPing" class="act">SONAR</button>
+  <button id="bTalk" class="act">MIC</button>
   <button id="bPause" aria-label="Jeda">II</button>
   <div id="spec"><span id="specName"></span><button id="bNext">Ganti kamera</button><button id="bQuit">Udahan</button></div>
   <div id="debug"><button id="bPanel" aria-expanded="true">Panel tes</button>
-    <div id="panel"><button data-d="pos">Reset Posisi</button><button data-d="gore">Tes Efek Luka/Gore</button><button data-d="card">Spawn Keycard</button><button data-d="role">Ganti Role</button></div></div>
+    <div id="panel"><button data-d="pos">Reset Posisi</button><button data-d="gore">Tes Efek Luka/Gore</button><button data-d="card">Spawn Keycard</button><button data-d="role">Ganti Role</button><button data-d="voice">Tes Suara (3 detik)</button></div></div>
 </div>
 
 <section id="over"><h2 id="ovT"></h2><p id="ovP"></p><div><button id="ovA"></button><button id="ovB">Menu utama</button></div></section>
+<section id="room"><h2>MAIN BARENG</h2><p id="roomSay"></p><button id="roomNew">Bikin room baru</button><div><input id="roomCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button id="roomGo">Gabung</button></div><button id="roomX">Batal</button></section>
 <section id="rotate"><p>Puter layarnya ke samping biar kedua analog muat.</p><button id="rotOk">Main tegak aja</button></section>
 <script type="module" src="main.js"></script>
 </body>

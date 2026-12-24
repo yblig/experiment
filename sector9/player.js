@@ -234,15 +234,19 @@ export class SurvivorPlayer {
       }
     }
   }
-  // tangan dari kamera: naik = lepas, turun cepat = nepuk, terus turun = narik
+  // tangan dari kamera: tiap ayunan atas ke bawah = satu lompatan ke arah pandang (kepalan = mundur)
   camHand(h, i, s, dt, fx, fz) {
-    const dy = s.y - h.py, dx = s.x - h.px; h.px = s.x; h.py = s.y; h.p = s.y; h.A = { x: 0, y: 1 }; h.wave = false; h.u = damp(h.u, clamp(-dy / Math.max(dt, .008), -16, 16), 20, dt);
+    const dx = s.x - h.px; h.px = s.x; h.py = s.y; h.p = s.y; h.A = { x: 0, y: 1 }; h.wave = false; h.u = 0; h.hopT = (h.hopT || 0) - dt; h.phase = h.hopT > 0 ? 'plant' : 'free';
     const d = s.fist ? -1 : 1, ax = fx * d, az = fz * d; h.surf = this.surface(ax, az);
-    if (h.phase !== 'plant') {
-      h.phase = 'free';
-      if (s.y < .35 && h.u > 1 && h.surf) { h.phase = 'plant'; h.hopped = false; const st = clamp(h.u / 9, .15, 1); this.slapAt(h, st, ax, az, -fz, fx); }
-    } else { if (!h.surf || h.u < -1.3) h.phase = 'free'; else { if (h.surf.type === 'wall') this.cling = true; this.drive(h, i, ax, az, dt); } }
+    if (h.hopT > -.2 && h.surf?.type === 'wall') this.cling = true;
+    if (s.swing > 0) { const st = s.swing; s.swing = 0; if (h.surf) this.hop(h, i, st, ax, az, -fz, fx); }
     if (s.y > .2 && Math.abs(dx) > .012) { const q = Math.sign(dx); if (q !== h.wd) { h.wd = q; h.wn = this.t - (h.wt || 0) < .8 ? (h.wn || 0) + 1 : 1; h.wt = this.t; if (h.wn === 4) this.onWave(); } }
+  }
+  hop(h, i, st, ax, az, rx, rz) {
+    const v = this.vel, pw = this.power, y = h.surf.type; h.hopT = .26; h.phase = 'plant'; this.strokes++; this.slapAt(h, st, ax, az, rx, rz);
+    const al = v.x * ax + v.z * az, n = Math.max(al, (y === 'wall' ? 1.8 : 3.9 + st * 4.4) * pw); v.x = ax * n; v.z = az * n;
+    if (y === 'wall') v.y = Math.max(v.y, (3.6 + st * 1.6) * Math.sqrt(pw)); else if (y === 'ledge') v.y = Math.max(v.y, Math.sqrt(2 * G * (h.surf.diff + .3))); else v.y = Math.max(v.y, 1.7 + st * 1.1);
+    if (this.t - this.lastStroke < .17 && this.lastHand !== i && st > .35) v.y = Math.max(v.y, 4.7); this.lastStroke = this.t; this.lastHand = i; // dua tangan barengan = lompat tinggi
   }
   slapAt(h, st, ax, az, rx, rz) {
     if (this.big) sfx.step(1.2, h.side * .35); else sfx.slap(st, h.surf.type === 'wall' ? 'wall' : 'floor', h.side * .4);
@@ -306,7 +310,7 @@ export class SurvivorPlayer {
     for (const h of this.hands) {
       const planted = h.phase === 'plant', reach = h.phase === 'reach', p = h.A ? h.p : 0;
       h.plant = damp(h.plant, planted ? 1 : reach && h.surf ? clamp(p, 0, 1) * .7 : 0, planted ? 30 : 14, dt);
-      const sx = h.px, sy = h.py, bob = Math.sin(this.t * 1.7 + h.side) * .012 + limp;
+      const sx = h.px, sy = h.camOn && h.hopT > 0 ? -1 + h.hopT / .26 * 1.9 : h.py, bob = Math.sin(this.t * 1.7 + h.side) * .012 + limp;
       // pose santai menempel ke arah kamera
       const cx = h.side * .43 + sx * .38, cy = -.4 + bob + (h.phase === 'recover' ? .3 : 0), cz = -.82 - sy * .42;
       let x = cx, y = cy * cp - cz * sp, z = cy * sp + cz * cp; y = Math.max(y, -E + .08);
