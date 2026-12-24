@@ -1,0 +1,46 @@
+// eyes.js: kamera depan jadi pengendali tolehan. Lirik lurus = diam, lirik kiri/kanan = kamera belok.
+// Gambar kamera cuma diolah di perangkat ini, gak dikirim atau disimpan.
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const SENS = [['pelan', .65], ['sedang', 1], ['cepat', 1.5]];
+export class Eyes {
+  constructor(video) { this.v = video; this.on = false; this.face = false; this.x = this.y = 0; this.outX = this.outY = 0; this.sens = 1; this.busy = false; this.say = () => { }; }
+  async start() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser ini gak ngasih akses kamera. Harus dibuka lewat https');
+    this.say('Minta izin kamera…');
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false }); }
+    catch (e) { throw new Error(e.name === 'NotFoundError' ? 'Kamera depannya gak ketemu' : 'Kamera gak dapet izin. Kalau ini kebuka di dalam aplikasi Claude, buka lewat Chrome'); }
+    this.v.srcObject = this.stream; await this.v.play().catch(() => { });
+    this.say('Muat pelacak mata (sekali aja, 18 MB)…');
+    try {
+      if (!this.w) await new Promise((ok, no) => {
+        const w = new Worker(new URL('./eyes-worker.js', import.meta.url), { type: 'module' });
+        const to = setTimeout(() => no(new Error('kelamaan')), 90000);
+        w.onerror = e => no(new Error(e.message || 'worker')); w.onmessage = e => { if (e.data.ready) { clearTimeout(to); this.w = w; w.onmessage = m => this.got(m.data.r); ok(); } else if (e.data.error) no(new Error(e.data.error)); }; w.postMessage('init');
+      });
+    } catch (e) { console.error(e); this.stop(); throw new Error('Pelacak matanya gagal dimuat'); }
+    this.on = true; this.busy = false; this.center();
+  }
+  stop() { this.on = this.face = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.v.srcObject = null; this.outX = this.outY = 0; }
+  center() { this.cal = []; this.c = null; this.say('Liat ke TENGAH layar…'); } // ambil titik "lihat lurus"
+  got(r) {
+    this.busy = false; this.face = !!r; this.seen = performance.now(); if (!r || !this.on) return; if (r.blink > .5) return; // kedipan diabaikan
+    if (!this.c) {
+      this.cal.push(r); if (this.cal.length < 16) return;
+      const m = k => this.cal.map(q => q[k]).sort((a, b) => a - b)[8]; this.c = { x: m('x'), y: m('y') }; this.x = this.y = 0; this.say('Siap! Lirik kiri kanan buat nengok', 1); return;
+    }
+    this.tx = r.x - this.c.x; this.ty = r.y - this.c.y;
+    if (Math.abs(this.tx) < .1) this.c.x += this.tx * .01; // titik tengah ikut pelan kalau posisi duduk geser
+  }
+  tick(now, dt) { // dipanggil tiap frame
+    if (!this.on) return;
+    if (!this.busy && this.v.readyState >= 2 && now - (this.lt || 0) > 45) {
+      this.busy = true; this.lt = now;
+      createImageBitmap(this.v, { resizeWidth: 320, resizeHeight: Math.round(320 * this.v.videoHeight / this.v.videoWidth) || 240 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
+    }
+    const ok = this.face && this.c, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * k; this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
+    // zona diam di tengah, makin jauh lirikannya makin cepat beloknya
+    const f = (v, dz, w) => { const a = Math.abs(v) - dz; return a <= 0 ? 0 : Math.sign(v) * Math.min(1, Math.pow(a / w, 1.25)); };
+    this.outX = f(this.x, .13, .42); this.outY = f(this.y, .13, .4);
+  }
+  get rate() { return this.outX * 2.1 * SENS[this.sens][1]; }
+}

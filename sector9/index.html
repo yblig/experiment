@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Sector-9</title>
+<meta name="claude:search" content="Sector-9, prototipe game horor 3D di browser. Pemain jadi Survivor yang bergerak dengan mendorong lantai dan dinding pakai dua tangan gaya VR (arm-based locomotion), atau jadi Monster pemburu dengan cakar dan sonar. Semua karakternya monyet bermata besar, kamera bisa dikendalikan lirikan mata lewat kamera depan (eye tracking). Ada mode Public Match lawan bot dan Private Server untuk latihan. Tempatnya backrooms: wallpaper kuning, karpet, lampu neon. Asymmetrical horror game, three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#070505">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"}}</script>
+</head>
+<body class="menu">
+<canvas id="view"></canvas>
+<div id="grime"></div><div id="danger"></div><div id="bloodrim"></div><div id="flash"></div>
+<div id="touch"></div>
+
+<section id="title">
+  <h1>SECTOR-9</h1>
+  <p class="sub">Monyet nyasar di backrooms, dikejar monyet lapar.</p>
+  <div class="roles" role="radiogroup" aria-label="Pilih peran">
+    <button data-role="survivor" role="radio" aria-checked="true"><b>Survivor</b><span>Cari 2 keycard, terus kabur</span></button>
+    <button data-role="monster" role="radio" aria-checked="false"><b>Monster</b><span>Buru semua survivor</span></button>
+  </div>
+  <div class="modes">
+    <button id="goPublic" disabled><b id="pubLabel">MEMUAT…</b><span>Simulasi lawan bot</span></button>
+    <button id="goPrivate" disabled><b>PRIVATE SERVER</b><span>Mode tes, tanpa monster yang ngejar</span></button>
+  </div>
+  <button id="goEye" aria-pressed="false"><b>KAMERA MATA: MATI</b><span>Lirik kiri kanan buat nengok, pakai kamera depan</span></button>
+  <p id="how"></p>
+</section>
+
+<div id="eyeBox" hidden><div id="eyeView"><video id="cam" playsinline muted></video><i id="eyeDot"></i></div><button id="bCenter">Tengahin</button><button id="bSens">Belok: sedang</button></div>
+<p id="eyeSay" role="status"></p>
+<div id="hud">
+  <div id="info"><span id="cards">KEYCARD: 0/2</span><span id="cond"></span></div>
+  <div id="warn"></div><div id="toast" role="status"></div>
+  <div id="arc"><i></i><i></i><i></i></div>
+  <div class="stick" id="stickL"><i></i></div><div class="stick" id="stickR"><i></i></div>
+  <button id="bJump" class="act">LOMPAT</button>
+  <button id="bWave" class="act">DADA</button>
+  <button id="bAct" class="act" hidden>AMBIL</button>
+  <button id="bAttack" class="act">CAKAR</button>
+  <button id="bPing" class="act">SONAR</button>
+  <button id="bPause" aria-label="Jeda">II</button>
+  <div id="spec"><span id="specName"></span><button id="bNext">Ganti kamera</button><button id="bQuit">Udahan</button></div>
+  <div id="debug"><button id="bPanel" aria-expanded="true">Panel tes</button>
+    <div id="panel"><button data-d="pos">Reset Posisi</button><button data-d="gore">Tes Efek Luka/Gore</button><button data-d="card">Spawn Keycard</button><button data-d="role">Ganti Role</button></div></div>
+</div>
+
+<section id="over"><h2 id="ovT"></h2><p id="ovP"></p><div><button id="ovA"></button><button id="ovB">Menu utama</button></div></section>
+<section id="rotate"><p>Puter layarnya ke samping biar kedua analog muat.</p><button id="rotOk">Main tegak aja</button></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
