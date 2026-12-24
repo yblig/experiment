@@ -1,0 +1,39 @@
+name: rumah-cozy
+on: {push: {branches: [rumah-cozy]}}
+permissions: {contents: read, statuses: write}
+concurrency: {group: rumah, cancel-in-progress: true}
+jobs:
+  aset:
+    runs-on: ubuntu-24.04
+    outputs: {jobs: '${{ steps.c.outputs.jobs }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/cache@v4
+        with: {path: rumah/cache, key: "aset-${{ hashFiles('rumah/scene.py') }}", restore-keys: aset-}
+      - run: |
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 >/dev/null || true
+          pip install -q bpy==5.3.1 scipy numpy
+          cd rumah && python -c "import scene; scene.build(0)" | grep -E "download|Error" || true
+      - id: c
+        run: echo "jobs=$(python -c "import json;c=json.load(open('job.json'));print(json.dumps(list(range(c['n']))))")" >> $GITHUB_OUTPUT
+  r:
+    needs: aset
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: {fail-fast: false, max-parallel: 20, matrix: {j: '${{ fromJson(needs.aset.outputs.jobs) }}'}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/cache/restore@v4
+        with: {path: rumah/cache, key: "aset-${{ hashFiles('rumah/scene.py') }}", restore-keys: aset-}
+      - run: |
+          for i in 1 2 3; do timeout 120 sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 >/dev/null && break; sudo apt-get update -qq || true; done
+          pip install -q bpy==5.3.1 scipy numpy
+          python run.py ${{ matrix.j }}
+        env: {GH_TOKEN: '${{ github.token }}'}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'f${{ matrix.j }}', path: out, if-no-files-found: ignore, compression-level: 0}
