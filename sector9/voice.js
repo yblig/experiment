@@ -22,8 +22,8 @@ export class Voice {
   // suara temen: posisi dan jarak ngikutin badannya di game
   add(id, stream) {
     this.drop(id); const c = audioCtx(), el = new Audio(); el.srcObject = stream; el.muted = true; el.play().catch(() => { }); // Chrome butuh elemen ini supaya aliran jauhnya jalan
-    const s = c.createMediaStreamSource(stream), g = c.createGain(), p = c.createStereoPanner(), a = c.createAnalyser(); a.fftSize = 512; s.connect(a); s.connect(g).connect(p).connect(audioOut()); this.remote.set(id, { el, s, g, p, a, d: new Float32Array(512) });
+    const s = c.createMediaStreamSource(stream), g = c.createGain(), p = c.createStereoPanner(); s.connect(g).connect(p).connect(audioOut()); this.remote.set(id, { el, s, g, p });
   }
   drop(id) { const r = this.remote.get(id); if (r) { r.s.disconnect(); r.g.disconnect(); r.el.srcObject = null; this.remote.delete(id); } }
-  place(id, dist, pan) { const r = this.remote.get(id); if (!r) return 0; const t = audioCtx().currentTime; r.g.gain.setTargetAtTime(Math.max(.1, 1.5 / (1 + (dist / 7) ** 2)), t, .1); r.p.pan.setTargetAtTime(pan, t, .1); r.a.getFloatTimeDomainData(r.d); let e = 0; for (const v of r.d) e += v * v; return Math.min(1, Math.sqrt(e / 512) * 7); }
+  place(id, dist, pan) { const r = this.remote.get(id); if (!r) return; const t = audioCtx().currentTime; r.g.gain.setTargetAtTime(Math.max(.1, 1.5 / (1 + (dist / 7) ** 2)), t, .1); r.p.pan.setTargetAtTime(pan, t, .1); }
 }

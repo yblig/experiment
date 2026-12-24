@@ -1,7 +1,7 @@
 // main.js: peta, pencahayaan, aturan ronde, menu/HUD, dan game loop.
 import * as THREE from 'three';
 import { Controls, SurvivorPlayer, MonsterPlayer, bake, box, cyl, skinMat, clamp, damp } from './player.js';
-import { Blood, Sonar, SurvivorBot, MonsterBot, MonsterFriend, monsterModel, poseMonster, makeClaws, HP, STAGE_NAME } from './combat.js';
+import { Blood, Sonar, SurvivorBot, MonsterBot, MonsterFriend, monsterModel, poseMonster, monsterFace, makeClaws, HP, STAGE_NAME } from './combat.js';
 import { Eyes, SENS } from './eyes.js';
 import { Hands } from './hands.js';
 import { Voice } from './voice.js';
@@ -187,13 +187,13 @@ const G = {
   // orang lain nyapa: temen dekat yang gak lagi kabur bales dada-dada
   greetAll(p) { this.hail = p; let n = 0; for (const s of this.survivors) if (!s.isPlayer && !s.escaped && Math.hypot(s.pos.x - p.x, s.pos.z - p.z) < 11 && s.greet()) { const [d, q] = this.hear(s.pos); setTimeout(() => sfx.ook(d, q), 150 + n++ * 220); } },
   // luka dari cakaran yang digambar: HP turun bertahap tapi bentuk lukanya tetap sesuai gambar
-  wound(s) { if (!s.alive) return; const n = s.stage + 1; s.stage = n; s.hp = HP[n]; const [d, p] = this.hear(s.pos); sfx.cry(d, p); if (n === 3) { s.alive = false; s.downT = 0; this.blood.mark(s.pos.x, s.pos.z, 1.7); toast(`${s.name} tumbang`); release(false); } hud(); },
+  wound(s) { if (!s.alive) return; const n = s.stage + 1; s.stage = n; s.hp = HP[n]; s.say = 1.2; const [d, p] = this.hear(s.pos); sfx.cry(d, p); if (n === 3) { s.alive = false; s.downT = 0; this.blood.mark(s.pos.x, s.pos.z, 1.7); toast(`${s.name} tumbang`); release(false); } hud(); },
   damage(s, from) { // inti sistem luka: 100 > 60 > 25 > 0
     if (s.net) { net.send({ t: 'hit' }, s.id); this.blood.burst(s.pos.x, s.pos.y + .8, s.pos.z, 0, 0, 26); const [d, p] = this.hear(s.pos); sfx.hit(d, p); return; }
     if (!s.alive) return; const n = s.stage + 1; s.hp = HP[n]; s.setStage(n); s.boost = 2.4; let dx = s.pos.x - from.x, dz = s.pos.z - from.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const [d, p] = this.hear(s.pos); sfx.hit(d, p);
     if (s.isPlayer) { const y = s.pos.y + .62, f = [-Math.sin(s.yaw), -Math.cos(s.yaw)]; this.blood.burst(s.pos.x + f[0] * .9, y, s.pos.z + f[1] * .9, f[0] * .3, f[1] * .3, 34); s.vel.x += dx * 4.5; s.vel.z += dz * 4.5; s.vel.y += 1.6; flash = 1; shake = 1; try { navigator.vibrate?.([90, 40, 140]); } catch { } }
-    else { this.blood.burst(s.pos.x, s.pos.y + .8, s.pos.z, dx * .6, dz * .6, 30); s.flinch = 1; sfx.cry(d, p); }
+    else { this.blood.burst(s.pos.x, s.pos.y + .8, s.pos.z, dx * .6, dz * .6, 30); s.flinch = s.say = 1; sfx.cry(d, p); }
     this.blood.mark(s.pos.x, s.pos.z, rnd(.7, 1.1), s.pos.y);
     if (n === 3) { s.alive = false; s.downT = 0; this.blood.mark(s.pos.x + .2, s.pos.z, 1.9, s.pos.y); if (s.isPlayer) { sfx.down(); specWait = 2.2; } else toast(`${s.name} tumbang`); }
     else if (s.isPlayer) toast(n === 1 ? 'Lengan kiri sobek. Dorongan melemah' : 'Kritis! Cari tempat ngumpet'); hud();
@@ -319,7 +319,7 @@ net.on.msg = (id, m) => {
   const f = friend(id); if (mode !== 'online' || state === 'menu') return;
   if (m.t === 's' && Array.isArray(m.p) && Array.isArray(m.h) && m.h.length === 6) {
     f.last = time; setFriend(f, m.r === 'monster' ? 'monster' : 'survivor'); const n = f.net; n.x = clamp(num(m.p[0]), 0, WD * C); n.y = clamp(num(m.p[1]), 0, CEIL); n.z = clamp(num(m.p[2]), 0, H * C); n.yaw = num(m.p[3]); n.h = m.h.map(v => clamp(num(v), -4, 4)); n.atk = clamp(num(m.a), 0, 1);
-    f.o.shut = clamp(num(m.b), 0, 1); if (f.role === 'survivor') { const g = clamp(num(m.g) | 0, 0, 3); if (g !== f.o.stage) { f.o.setStage(g); f.o.hp = HP[g]; f.o.alive = g < 3; hud(); } }
+    f.o.shut = clamp(num(m.b), 0, 1); f.vol = clamp(num(m.v), 0, 1); if (f.role === 'survivor') { const g = clamp(num(m.g) | 0, 0, 3); if (g !== f.o.stage) { f.o.setStage(g); f.o.hp = HP[g]; f.o.alive = g < 3; hud(); } }
   } else if (m.t === 'slap' && f.o) { const [d, p] = G.hear(f.o.pos); if (d < 20) f.role === 'monster' ? sfx.step(d, p) : sfx.slap(clamp(num(m.v), .1, 1), 'floor', p, d); }
   else if (m.t === 'hit' && role === 'survivor' && f.o && Math.hypot(f.o.pos.x - me.pos.x, f.o.pos.z - me.pos.z) < 6) G.damage(me, f.o.pos);
   else if (m.t === 'pick') { const c = G.cards.find(c => !c.got && world.cardSpots.indexOf(c.spot) === m.i); if (c) G.pick(c, { name: 'Temen' }, true); }
@@ -328,8 +328,8 @@ net.on.msg = (id, m) => {
 };
 function netTick(dt) {
   if (mode !== 'online') return; for (const f of friends.values()) if (f.o && time - f.last > 6) { dropBody(f); toast('Temen kamu keputus', 2); } // muncul lagi sendiri kalau nyambung balik
-  for (const f of friends.values()) if (f.o) { const [d, p] = G.hear(f.o.pos); f.o.talk = damp(f.o.talk, voice.place(f.id, d, p), 18, dt); if (f.role === 'monster') f.o.update(dt); }
-  if ((netT -= dt) < 0 && net.c.size) { netT = .066; const S = me.S, h = me.hands.flatMap(q => [q.vis.x * S, q.vis.y * S + me.eyeY, q.vis.z * S]).map(v => +v.toFixed(2)); net.send({ t: 's', r: role, p: [me.pos.x, me.pos.y, me.pos.z, me.yaw].map(v => +v.toFixed(3)), h, g: me.stage, a: role === 'monster' ? +claws.atk.toFixed(2) : 0, b: +(eyes.on ? eyes.lid : 0).toFixed(2) }); }
+  for (const f of friends.values()) if (f.o) { const [d, p] = G.hear(f.o.pos); voice.place(f.id, d, p); f.o.talk = damp(f.o.talk, f.vol || 0, 18, dt); if (f.role === 'monster') f.o.update(dt); }
+  if ((netT -= dt) < 0 && net.c.size) { netT = .066; const S = me.S, h = me.hands.flatMap(q => [q.vis.x * S, q.vis.y * S + me.eyeY, q.vis.z * S]).map(v => +v.toFixed(2)); net.send({ t: 's', r: role, p: [me.pos.x, me.pos.y, me.pos.z, me.yaw].map(v => +v.toFixed(3)), h, g: me.stage, a: role === 'monster' ? +claws.atk.toFixed(2) : 0, b: +(eyes.on ? eyes.lid : 0).toFixed(2), v: +voice.level.toFixed(2) }); }
   if (role === 'survivor' && !me.alive && (revT += dt) > 6) { revT = 0; heal(me); me.pos.set(world.spawn.x, 0, world.spawn.z); }
 }
 // ngomong kenceng kedengeran monster, dan monyet lain kadang nyaut
@@ -346,7 +346,7 @@ const avS = new THREE.Scene(), avC = new THREE.PerspectiveCamera(26, 1, .1, 10);
 function drawAvatar(dt) {
   const on = (eyes.on || voice.on) && state !== 'load'; if ($('avatar').hidden === on) $('avatar').hidden = !on; if (!on) return; const mon = role === 'monster';
   if (!avB) { avB = new SurvivorBot(avS, G, 4, true); avM = monsterModel(); avS.add(avM.g); avM.g.rotation.y = Math.PI; }
-  avB.g.visible = !mon; avM.g.visible = mon; if (mon) { avC.position.set(0, 1.95, 3); avC.lookAt(0, 1.92, .5); avM.head.rotation.set(-voice.level * .4, eyes.on ? eyes.x * .9 : 0, 0); const q = eyes.on ? 1 - eyes.lid * .95 : 1; for (const e of avM.head.children) e.scale.y = q * 1.05; } else { avB.wave = 0; avB.shut = eyes.on ? eyes.lid : undefined; avB.talk = voice.level; avB.update(dt); avB.yaw = Math.PI + (eyes.on ? eyes.x * .9 : 0); avC.position.set(0, 1.25, 1.95); avC.lookAt(0, 1.16, 0); }
+  avB.g.visible = !mon; avM.g.visible = mon; if (mon) { avC.position.set(0, 1.95, 3); avC.lookAt(0, 1.92, .5); avM.head.rotation.set(-voice.level * .15, eyes.on ? eyes.x * .9 : 0, 0); monsterFace(avM, voice.level, dt, eyes.on ? eyes.lid : 0); } else { avB.wave = 0; avB.shut = eyes.on ? eyes.lid : undefined; avB.talk = voice.level; avB.update(dt); avB.yaw = Math.PI + (eyes.on ? eyes.x * .9 : 0); avC.position.set(0, 1.25, 1.95); avC.lookAt(0, 1.16, 0); }
   const r = $('avatar').getBoundingClientRect(), y = innerHeight - r.bottom; avC.aspect = r.width / r.height; avC.updateProjectionMatrix(); renderer.setScissorTest(true); renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height); renderer.render(avS, avC); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
 const clock = () => `${roundT / 60 | 0}:${String(roundT % 60 | 0).padStart(2, '0')}`;
@@ -452,6 +452,6 @@ function loop(t) {
 async function boot() {
   const L = new THREE.TextureLoader(), T = {}; await Promise.all(['wall', 'floor', 'floor_n', 'ceiling', 'crate', 'plate'].map(async k => { try { const t = await L.loadAsync(`textures/${k}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (!k.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; T[k] = t; } catch { T[k] = null; } }));
   buildMap(T); G.blood = new Blood(scene, world); sonar = new Sonar(scene); menuMon = monsterModel(); menuMon.g.position.set(world.spawn.x + 1.5, 0, world.spawn.z - 5.2); menuMon.g.rotation.y = Math.PI + .3; scene.add(menuMon.g); menuBot = new SurvivorBot(scene, G, 4, true); menuBot.reset(world.spawn.x + .62, world.spawn.z - 1.5);
-  toMenu(); $('pubLabel').textContent = 'PUBLIC MATCH'; $('goPublic').disabled = $('goPrivate').disabled = $('goRoom').disabled = false; if (location.hash !== '#tes') requestAnimationFrame(loop); else window.__s9 = { step, grab, get hold() { return hold; }, debris, eyes, hands, voice, net, friends, drawAvatar, enter, toggleEyes, applyHands, render: () => renderer.render(scene, cam), G, input, world, start, cam, renderer, get me() { return me; }, get bot() { return bot; }, get state() { return state; }, get role() { return role; }, set role(r) { setRole(r); } };
+  toMenu(); $('pubLabel').textContent = 'PUBLIC MATCH'; $('goPublic').disabled = $('goPrivate').disabled = $('goRoom').disabled = false; if (location.hash !== '#tes') requestAnimationFrame(loop); else window.__s9 = { monsterFace, menuMon, step, grab, get hold() { return hold; }, debris, eyes, hands, voice, net, friends, drawAvatar, enter, toggleEyes, applyHands, render: () => renderer.render(scene, cam), G, input, world, start, cam, renderer, get me() { return me; }, get bot() { return bot; }, get state() { return state; }, get role() { return role; }, set role(r) { setRole(r); } };
 }
 boot();

@@ -75,12 +75,11 @@ function follow(world, e, tx, tz, speed, dt, r) {
 /* ================= BOT SURVIVOR ================= */
 const MEAT = '#a3161c', MEAT2 = '#d1423f', BONE = '#e6dcc0', BLOOD = '#6d0a10', ORG = '#8c2f4a';
 const lean = [.35, 0, 0], SKIN = '#d9a67c', ico = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
-function bodyGeo(col, dark, st) { // monyet: badan pendek, kepala bulat, mata gede
+function bodyGeo(col, dark, st) { // monyet: badan pendek, kepala bulat, mata dipasang terpisah biar bisa membesar
   const p = [
     { g: ico(.25), c: col, p: [0, .74, .02], r: lean, s: [1, 1.12, .8] }, { g: ico(.21), c: col, p: [0, .5, .08], s: [1, 1, .9] }, { g: ico(.16), c: dark, p: [0, .36, .1] }, { g: ico(.18), c: SKIN, p: [0, .66, -.09], r: lean, s: [.9, 1.15, .55] },
     ...[-1, 1].flatMap(k => [{ g: cyl(.105, .105, .05, 9), c: col, p: [k * .27, 1.2, -.03], r: [Math.PI / 2, 0, 0] }, { g: cyl(.068, .068, .06, 9), c: SKIN, p: [k * .275, 1.2, -.035], r: [Math.PI / 2, 0, 0] },          // kuping
-      { g: ico(.115, 2), c: SKIN, p: [k * .085, 1.22, -.24], s: [1, 1.1, .5] },
-      { g: ico(.098, 2), c: '#ffffff', p: [k * .092, 1.235, -.285], s: [1, 1.12, .6] }, { g: ico(.052, 1), c: '#120b08', p: [k * .082, 1.23, -.333], s: [1, 1.1, .5] }, { g: ico(.017, 0), c: '#ffffff', p: [k * .082 + .02, 1.258, -.36] }]), // mata
+      { g: ico(.105, 2), c: SKIN, p: [k * .08, 1.215, -.235], s: [1, 1.1, .5] }]),
     { g: ico(.25, 2), c: col, p: [0, 1.2, -.06] }, { g: ico(.12, 1), c: SKIN, p: [0, 1.08, -.27], s: [1.15, .75, .75] }, { g: box(.045, .02, .02), c: '#4a2c1c', p: [0, 1.125, -.36] }, { g: box(.11, .014, .02), c: '#4a2c1c', p: [0, 1.05, -.357] },
     { g: new THREE.ConeGeometry(.05, .13, 4), c: col, p: [0, 1.48, -.04], r: [.4, 0, 0] },
   ];
@@ -114,6 +113,9 @@ class Marks {
 const stubG = k => bake([{ g: cyl(.085, .078, .1, 7), c: k, p: [0, -.03, 0] }, { g: cyl(.07, .06, .05, 7), c: MEAT, p: [0, -.09, 0] }, { g: cyl(.024, .024, .13, 6), c: BONE, p: [0, -.11, 0] }]);
 // kelopak: setengah bola seukuran mata, diputar dari belakang alis ke depan. Warnanya sama kayak kulit di sekitar mata
 const lidG = bake([{ g: new THREE.SphereGeometry(.106, 12, 7, 0, 6.2832, 0, 1.62), c: '#e2b48b' }, { g: new THREE.TorusGeometry(.107, .007, 4, 10, 1.5), c: '#4a2c1c', r: [0, 0, .82] }]);
+const eyeG = [-1, 1].map(k => bake([{ g: ico(.098, 2), c: '#ffffff', s: [1, 1.12, .6] }, { g: ico(.052, 1), c: '#120b08', p: [k * -.01, -.005, -.048], s: [1, 1.1, .5] }, { g: ico(.017, 0), c: '#ffffff', p: [k * -.01 + .02, .023, -.075] }]));
+// suara pelan: mata biasa aja. Teriak: mata melotot gede
+const eyeSize = v => { const t = clamp((v - .45) / .45, 0, 1); return .7 + .62 * t * t * (3 - 2 * t); };
 const mouthG = ico(.05, 1), mouthM = new THREE.MeshLambertMaterial({ color: '#4d1216' });
 const silMat = new THREE.MeshBasicMaterial({ color: '#ff4a2a', transparent: true, opacity: .75, depthTest: false, depthWrite: false, fog: false });
 const COL = [['#7d7f86', '#565860'], ['#d09a3e', '#96682a'], ['#a5502c', '#74351d'], ['#4b3a33', '#33261f'], ['#7a4a2a', '#57331c']], NAMES = ['Dimas', 'Sari', 'Bagas', 'Wulan'];
@@ -129,7 +131,7 @@ export class SurvivorBot {
       const m = this.parts[k] = new THREE.Mesh(this.geo[0][k], skinMat), s = new THREE.Mesh(this.geo[0][k], silMat);
       s.renderOrder = 20; s.visible = false; m.add(s); this.sil.push(s); this.g.add(m); if (k !== 'body') m.position.set(k === 'L' ? -.29 : .29, .9, -.06);
     }
-    this.lids = [-1, 1].map(k => { const o = new THREE.Group(), l = new THREE.Mesh(lidG, skinMat); o.position.set(k * .092, 1.235, -.285); o.scale.set(1.04, 1.16, .96); o.add(l); this.parts.body.add(o); return l; }); this.bk = rnd(1, 4);
+    this.lids = [-1, 1].map(k => { const o = new THREE.Group(), w = new THREE.Group(), l = new THREE.Mesh(lidG, skinMat); o.position.set(k * .085, 1.23, -.28); w.scale.set(1.04, 1.16, .96); w.add(l); o.add(new THREE.Mesh(eyeG[k > 0 ? 1 : 0], skinMat), w); o.scale.setScalar(.7); this.parts.body.add(o); (this.eyes ||= []).push(o); return l; }); this.say = 0; this.bk = rnd(1, 4);
     this.mouth = new THREE.Mesh(mouthG, mouthM); this.mouth.position.set(0, 1.045, -.352); this.mouth.visible = false; this.parts.body.add(this.mouth); this.talk = 0;
     scene.add(this.g); this.pos = this.g.position; this.reset(0, 0);
   }
@@ -176,7 +178,8 @@ export class SurvivorBot {
     const G = this.G, W = G.world; this.t += dt; this.boost -= dt; this.flinch = Math.max(0, this.flinch - dt * 3); let v = 0;
     if ((this.bk -= dt) < -.2) this.bk = Math.random() < .2 ? .12 : rnd(1.6, 5);
     const cl = !this.alive ? 1 : this.shut ?? (this.bk < 0 ? Math.sin(Math.min(1, -this.bk / .2) * Math.PI) : 0); for (const l of this.lids) { l.visible = cl > .06; l.rotation.x = .75 - 2.25 * cl; } // kedip
-    this.mouth.visible = this.talk > .04; this.mouth.scale.set(1 + this.talk * .3, .25 + this.talk * 1.1, .5);
+    this.say = Math.max(0, this.say - dt * 1.6); const tk = this.alive ? Math.max(this.talk, this.say) : 0, ez = eyeSize(tk); // mulut kebuka ngikutin suara, mata cuma membesar kalau keras
+    for (const o of this.eyes) o.scale.setScalar(damp(o.scale.x, ez, ez > o.scale.x ? 22 : 7, dt)); this.mouth.visible = tk > .04; this.mouth.scale.set(1 + tk * .3, .25 + tk * 1.25, .5);
     if (this.net) return this.follow(dt);
     this.reveal -= dt; for (const s of this.sil) s.visible = this.reveal > 0 && this.alive;
     if (this.held) { // digendong monster: meronta pelan, lengan kebuka
@@ -185,7 +188,7 @@ export class SurvivorBot {
     if (!this.alive) { this.fall = damp(this.fall, 1, 5, dt); this.pos.y = damp(this.pos.y, W.heightAt(this.pos.x, this.pos.z, 2) + .16 * this.fall, 8, dt); }
     else if (this.wave > 0 && !this.flee) { this.wave -= dt; const c = G.hail; if (c) this.yaw += clamp(angDiff(Math.atan2(this.pos.x - c.x, this.pos.z - c.z), this.yaw), -6 * dt, 6 * dt); if (!this.dummy && (this.tk -= dt) <= 0) { this.tk = .4; this.think(); } }
     else if (!this.dummy) {
-      if ((this.tk -= dt) <= 0) { this.tk = .4; this.think(); if (Math.random() < .035) { const [d, p] = G.hear(this.pos); sfx.ook(d, p); } }
+      if ((this.tk -= dt) <= 0) { this.tk = .4; this.think(); if (Math.random() < .035) { this.say = .4; const [d, p] = G.hear(this.pos); sfx.ook(d, p); } }
       if (this.wait > 0 && !this.flee) { this.wait -= dt; this.yaw += Math.sin(this.t * 1.3) * dt * 1.4; }
       else if (this.goal) {
         v = (this.flee || this.boost > 0 ? 6 : 3.7) * [1, .87, .72][this.stage] * (this.boost > 0 ? 1.25 : 1);
@@ -218,18 +221,21 @@ export function monsterModel() {
   for (let i = 0; i < 34; i++) { const a = i * 2.4, y = .15 + (i % 9) * .11; t.push({ g: new THREE.ConeGeometry(.06, .3, 3), c: i % 3 ? FL2 : HIDE, p: [Math.cos(a) * .48, y, .12 + Math.abs(Math.sin(a)) * .3], r: [2.3, a, 0] }); } // bulu gimbal
   const torso = part(bake(t), 0, 1, 0);
   const h = [{ g: ico(.3, 2), c: FL, s: [1, 1.05, 1] }, { g: new THREE.ConeGeometry(.17, .34, 6), c: FL, p: [0, .28, .06], r: [.3, 0, 0] }, { g: ico(.25, 1), c: FACE, p: [0, .02, -.16], s: [1, .95, .65] }, { g: box(.46, .07, .12), c: FL2, p: [0, .19, -.28], r: [.2, 0, 0] },
-    { g: ico(.21, 1), c: FACE, p: [0, -.13, -.27], s: [1.15, .6, .9] }, { g: box(.27, .19, .13), c: GUM, p: [0, -.25, -.36] }, { g: ico(.19, 1), c: FACE, p: [0, -.38, -.27], s: [1.1, .42, .95] }, { g: box(.035, .03, .03), c: '#000', p: [-.035, -.07, -.46] }, { g: box(.035, .03, .03), c: '#000', p: [.035, -.07, -.46] }];
-  for (let i = 0; i < 7; i++) { const x = (i - 3) * .042, big = Math.abs(i - 3) === 2 ? 1.9 : 1; h.push({ g: new THREE.ConeGeometry(.02, .075 * big, 4), c: '#efe3c4', p: [x, -.19 - .02 * big, -.44 + Math.abs(i - 3) * .012], r: [Math.PI, 0, 0] }, { g: new THREE.ConeGeometry(.018, .06 * big, 4), c: '#efe3c4', p: [x, -.32 + .01 * big, -.43 + Math.abs(i - 3) * .012] }); }
+    { g: ico(.21, 1), c: FACE, p: [0, -.13, -.27], s: [1.15, .6, .9] }, { g: box(.27, .13, .13), c: GUM, p: [0, -.22, -.35] }, { g: box(.035, .03, .03), c: '#000', p: [-.035, -.07, -.46] }, { g: box(.035, .03, .03), c: '#000', p: [.035, -.07, -.46] }];
+  const jw = [{ g: ico(.19, 1), c: FACE, p: [0, -.16, -.15], s: [1.1, .42, .95] }, { g: box(.25, .13, .1), c: GUM, p: [0, -.07, -.17] }];
+  for (let i = 0; i < 7; i++) { const x = (i - 3) * .042, big = Math.abs(i - 3) === 2 ? 1.9 : 1; h.push({ g: new THREE.ConeGeometry(.02, .075 * big, 4), c: '#efe3c4', p: [x, -.19 - .02 * big, -.44 + Math.abs(i - 3) * .012], r: [Math.PI, 0, 0] }); jw.push({ g: new THREE.ConeGeometry(.018, .06 * big, 4), c: '#efe3c4', p: [x, -.1 + .01 * big, -.31 + Math.abs(i - 3) * .012] }); }
   for (const s of [-1, 1]) h.push({ g: cyl(.12, .12, .05, 8), c: FL, p: [s * .32, .04, .02], r: [Math.PI / 2, 0, 0] }, { g: cyl(.075, .075, .06, 8), c: FACE, p: [s * .325, .04, .015], r: [Math.PI / 2, 0, 0] }, { g: ico(.135, 1), c: '#0a0505', p: [s * .125, .08, -.27], s: [1, 1, .5] });
-  const head = part(bake(h), 0, 1.98, -.5);
+  const head = part(bake(h), 0, 1.98, -.5), jaw = new THREE.Mesh(bake(jw), skinMat); jaw.position.set(0, -.22, -.12); head.add(jaw); const eyes = [];
   const eyeM = new THREE.MeshBasicMaterial({ color: '#ffd9c8', fog: false }), irisM = new THREE.MeshBasicMaterial({ color: '#ff1608', fog: false }), eg = ico(.112, 2), pg = ico(.038, 1);
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(eg, eyeM), q = new THREE.Mesh(pg, irisM); e.position.set(s * .125, .08, -.295); e.scale.set(1, 1.05, .55); q.position.set(s * .115, .075, -.352); q.scale.z = .5; head.add(e, q); }
+  for (const s of [-1, 1]) { const o = new THREE.Group(), e = new THREE.Mesh(eg, eyeM), q = new THREE.Mesh(pg, irisM); o.position.set(s * .125, .08, -.295); e.scale.set(1, 1.05, .55); q.position.set(s * -.01, -.005, -.057); q.scale.z = .5; o.add(e, q); head.add(o); eyes.push(o); }
   const arm = () => bake([{ g: cyl(.16, .12, .85, 7), c: FL, p: [0, -.4, 0] }, { g: ico(.14, 0), c: HIDE, p: [0, -.84, .02] }, { g: cyl(.13, .1, .8, 7), c: FL2, p: [0, -1.22, -.06], r: [.12, 0, 0] }, { g: box(.25, .16, .26), c: FACE, p: [0, -1.68, -.13] }, ...[-1.5, -.5, .5, 1.5].flatMap(k => [{ g: box(.05, .06, .18), c: FACE, p: [k * .06, -1.72, -.32], r: [.3, 0, 0] }, { g: new THREE.ConeGeometry(.024, .13, 4), c: PALE, p: [k * .06, -1.77, -.44], r: [-1.9, 0, 0] }]),
     ...Array.from({ length: 14 }, (_, i) => ({ g: new THREE.ConeGeometry(.05, .26, 3), c: i % 2 ? FL2 : HIDE, p: [Math.cos(i * 2.4) * .11, -.25 - i * .09, Math.sin(i * 2.4) * .11], r: [Math.PI, 0, 0] }))]);
   const L = part(arm(), -.62, 1.82, -.2), R = part(arm(), .62, 1.82, -.2);
   const light = new THREE.PointLight('#ff2a14', 3.2, 6, 1.6); light.position.set(0, 1.9, -1.1); g.add(light);
-  return { g, torso, head, L, R, light, eyeM };
+  return { g, torso, head, L, R, light, eyeM, jaw, eyes, v: 0 };
 }
+// v = keras suaranya, lid = seberapa merem
+export function monsterFace(m, v, dt, lid = 0) { m.v = damp(m.v, v, 20, dt); m.jaw.rotation.x = .5 - m.v * .85; const z = eyeSize(m.v) * 1.08; for (const o of m.eyes) o.scale.set(z, z * (1 - lid * .95), z); }
 export function poseMonster(m, phase, moving, atk, t, crouch) {
   const q = Math.floor(phase * 7) / 7, a = q * Math.PI, s = moving ? .55 : .04; // fase dipatah-patahkan supaya geraknya kaku
   const twitch = Math.sin(Math.floor(t * 9) * 12.9) * .06; m.head.rotation.set(twitch, twitch * 2, Math.sin(Math.floor(t * 3) * 7.7) * .16);
@@ -284,6 +290,7 @@ export class MonsterBot {
     this.gr -= dt; if (this.gr < 0) { this.gr = rnd(5, 11); const [d, p] = G.hear(this.pos); sfx.growl(d, p); }
     const o = this.ph; this.ph += v * dt * .5; if (Math.floor(o) !== Math.floor(this.ph)) { const [d, p] = G.hear(this.pos); sfx.step(d, p); }
     this.crouch = damp(this.crouch, clamp((W.CEIL - .15 - this.pos.y) / 2.5, .6, 1), 6, dt); this.g.rotation.y = this.yaw;
+    monsterFace(this.m, this.atk > 0 || this.wind > 0 ? 1 : this.state === 'chase' ? .5 : this.gr > 20 ? .3 : 0, dt);
     this.m.light.intensity = this.state === 'chase' ? 6 : 2.6; poseMonster(this.m, this.ph, v > .1, Math.max(0, this.atk), this.t, this.crouch);
   }
   dispose() { this.scene.remove(this.g); }
@@ -295,7 +302,7 @@ export class MonsterFriend {
   update(dt) {
     const n = this.net, k = 1 - Math.exp(-14 * dt), m = this.m; this.t += dt; this.pos.x += (n.x - this.pos.x) * k; this.pos.y += (n.y - this.pos.y) * k; this.pos.z += (n.z - this.pos.z) * k; this.yaw += angDiff(n.yaw, this.yaw) * k; this.g.rotation.y = this.yaw;
     if (n.atk > 0) { m.R.quaternion.identity(); m.R.scale.y = 1; m.R.rotation.x = 2.6 - 2.2 * (1 - n.atk); aim(m.L, -.62, 1.82, -.2, n.h, 0, 1.7, k); } else { aim(m.L, -.62, 1.82, -.2, n.h, 0, 1.7, k); aim(m.R, .62, 1.82, -.2, n.h, 3, 1.7, k); }
-    m.torso.rotation.x = -.38; m.head.rotation.set(-this.talk * .35, Math.sin(this.t * 1.3) * .1, 0);
+    monsterFace(m, this.talk, dt, this.shut || 0); m.torso.rotation.x = -.38; m.head.rotation.set(-this.talk * .2, Math.sin(this.t * 1.3) * .1, 0);
   }
   dispose() { this.scene.remove(this.g); }
 }

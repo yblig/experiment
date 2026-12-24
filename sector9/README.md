@@ -32,7 +32,7 @@ Jangan dibuka langsung dengan klik dua kali `index.html`, karena ES Module butuh
 - `player.js`: input, fisika, gerak tangan, gerak Monster
 - `combat.js`: HP bertahap, darah, sonar, AI Monster, bot Survivor
 - `net.js`: main bareng pakai kode room (WebRTC lewat PeerJS, maksimal 4 orang)
-- `voice.js`, `voice-worklet.js`: voice chat dengan pengubah nada (pelari cempreng, monster berat)
+- `voice.js`, `voice-worklet.js`: voice chat dengan pengubah nada (pelari cempreng, monster berat). Mulut ngikutin suara, mata membesar kalau teriak
 - `hands.js`, `hands-worker.js`: pelacak tangan asli
 - `eyes.js`, `eyes-worker.js`: pelacak mata dan wajah pakai kamera depan. Gambar kamera cuma diolah di perangkat, gak dikirim ke mana-mana
 - `lib/`: PeerJS (MIT), MediaPipe Tasks Vision + model Face dan Hand Landmarker (Google, Apache 2.0)
