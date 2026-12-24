@@ -93,6 +93,13 @@ h1{font:400 clamp(40px,12.5vh,104px)/.9 'Saira Stencil One','Barlow Condensed',s
 #arc.on{animation:fade 2.6s ease-out}#arc.on i{animation:wave 2.6s ease-out}#arc i:nth-child(2){animation-delay:.18s!important}#arc i:nth-child(3){animation-delay:.36s!important}
 @keyframes fade{0%{opacity:0}12%{opacity:.85}100%{opacity:0}}@keyframes wave{from{transform:scale(1.7)}to{transform:scale(.7)}}
 
+/* bidikan buat nengahin mata, pas di tengah layar */
+#aim{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle,#070505a6 0 18vmin,#070505d0 45vmin)}#aim[hidden]{display:none}
+#aim svg{position:absolute;left:50%;top:50%;width:min(38vmin,240px);translate:-50% -50%;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round}
+#aim .bg{stroke:#ffffff40;stroke-width:8}#aimRing{stroke:#7fe08f;stroke-width:8;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .12s linear}
+#aim .dot{fill:var(--red);stroke:#fff;stroke-width:3;transform-origin:center;animation:dot 1s ease-in-out infinite alternate}@keyframes dot{to{transform:scale(1.5)}}
+#aimSay{position:absolute;left:0;right:0;top:calc(50% + min(19vmin,120px) + 14px);text-align:center;font-size:24px;font-weight:700;text-shadow:0 2px 6px #000}
+#aim.bad #aimSay{color:#ff9a86}#aim.bad svg{opacity:.45}
 #over,#rotate,#room{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:#070505d9}
 #over.on,#room.on{display:flex}#room{background:#0b0905f5}
 h2{font:400 clamp(40px,14vh,92px)/1 'Saira Stencil One','Barlow Condensed',sans-serif;color:var(--red)}
@@ -107,3 +114,4 @@ h2{font:400 clamp(40px,14vh,92px)/1 'Saira Stencil One','Barlow Condensed',sans-
 @media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}.okp #rotate{display:none}}
 @media(orientation:portrait){.modes,.cams{grid-template-columns:1fr 1fr}:root{--sq:33vw}#title{width:100%;background:linear-gradient(0deg,#070505f2 55%,transparent);justify-content:flex-end;padding-bottom:32px}h1{font-size:16.5vw}#bJump{bottom:calc(var(--sq) + 34px);right:20px}#bWave{bottom:calc(var(--sq) + 104px);right:20px}#toast{max-width:88vw}#warn{top:46px}#bAttack{bottom:calc(var(--sq) + 34px);right:92px}#bPing{bottom:calc(var(--sq) + 112px);right:16px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+h1 small{font:600 18px "Barlow Condensed",sans-serif;color:var(--ink);vertical-align:middle}

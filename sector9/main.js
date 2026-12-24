@@ -213,7 +213,7 @@ function hud() {
 function clearRound() { release(false); while (debris.length) scene.remove(debris.pop().m); for (const f of friends.values()) dropBody(f); for (const s of G.survivors) if (!s.isPlayer) s.dispose(); me?.dispose(); bot?.dispose(); corpse?.dispose(); me = bot = corpse = null; G.survivors = []; for (const c of G.cards) scene.remove(c.m); G.cards = []; G.got = G.botPicked = 0; G.gateOpen = false; G.searched.clear(); G.claimed.clear(); G.monster = null; world.door.top = CEIL; if (doorMesh) doorMesh.position.y = 0; leds?.forEach(l => { l.material.color.set('#ff2211'); l.gl.material.color.set('#ff2211'); }); G.blood.clear(); sonar.t = 9; spec = -1; specWait = 0; flash = shake = 0; pingCd = 0; $('danger').style.opacity = 0; $('warn').textContent = ''; }
 
 function start(m, r, at) {
-  clearRound(); mode = m; role = r; state = 'play'; roundT = 0; hint = 0; hintT = rnd(30, 45); input.reset(); input.role = r; input.enabled = true; menuMon.g.visible = menuBot.g.visible = false;
+  clearRound(); mode = m; role = r; state = 'play'; roundT = 0; hint = 0; hintT = rnd(30, 45); input.reset(); input.role = r; input.enabled = true; if (hands.on) setTimeout(() => { if (me) me.pitch = -.3; }); menuMon.g.visible = menuBot.g.visible = false;
   document.body.className = mode === 'private' ? 'private' : mode === 'online' ? 'private online' : ''; voice.setRole(r); revT = 0; $('code').textContent = m === 'online' ? `ROOM: ${net.code}` : ''; if (okPortrait) document.body.classList.add('okp'); $('over').className = '';
   const S = world.spawn, far = world.cardSpots.filter(s => Math.hypot(s.x - S.x, s.z - S.z) > 14).sort(() => Math.random() - .5), a = far[0], b = far.find(s => Math.hypot(s.x - a.x, s.z - a.z) > 20) || far[1];
   if (m === 'online' && !net.isHost && net.first?.cards) { for (const q of net.first.cards.slice(0, 2)) { const s = world.cardSpots[q.i]; if (s) { const c = addCard(s.x, s.y, s.z, s); if (q.got) { c.got = true; scene.remove(c.m); G.got++; } } } if (net.first.gate) { G.gateOpen = true; world.door.top = 0; } }
@@ -235,7 +235,7 @@ function toMenu() { net.close(); friends.clear(); clearRound(); state = 'menu'; 
 
 /* ================= TOMBOL ================= */
 const eyes = new Eyes($('cam')), hands = new Hands(eyes); let eyeBusy = false;
-eyes.say = (s, done) => { $('eyeSay').textContent = s; if (state === 'play') toast(s, 2.5); if (done) setTimeout(() => { if (eyes.c) $('eyeSay').textContent = ''; }, 2500); };
+eyes.say = (s, done) => { $('eyeSay').textContent = s; if (s && state === 'play') toast(s, 2.5); if (done) setTimeout(() => { if (eyes.c) $('eyeSay').textContent = ''; }, 2500); };
 async function toggleEyes() {
   if (eyeBusy) return; initAudio(); sfx.click(); const b = $('goEye');
   if (eyes.on) { eyes.stop(); $('eyeSay').textContent = ''; } else { eyeBusy = true; b.querySelector('b').textContent = 'KAMERA MATA: NYALAIN…'; try { await eyes.start(); } catch (e) { $('eyeSay').textContent = e.message; } eyeBusy = false; }
@@ -256,17 +256,22 @@ let reachT = 0, slashT = 0;
 function applyHands(now, dt) {
   hands.update(now, dt); let near = null; if (hands.on && role === 'monster' && !hold) near = grabTarget();
   [input.L, input.R].forEach((s, i) => {
-    const h = hands.h[i]; if (h.on && s.id === null && !hold) { s.cam = true; s.active = true; s.x = h.x; s.y = h.y; s.fist = h.fist && !near; if (h.swing) { s.swing = h.swing; h.swing = 0; } } else if (s.cam) { s.cam = false; if (s.id === null) s.up(); }
-    if (role !== 'monster' || !h.on) return;
+    const h = hands.h[i]; const seen = now - h.seen < 1500; if (h.on && s.id === null && !hold && (seen || !input.kActive)) { s.cam = true; s.active = true; s.x = h.x; s.y = h.y; s.fist = h.fist && !near; if (h.swing) { s.swing = h.swing; h.swing = 0; } } else if (s.cam) { s.cam = false; if (s.id === null) s.up(); }
+    if (role !== 'monster' || !h.on || h.lost) return;
     if (h.fist && near && !hold) { grab(near); return; }
     if ((slashT -= dt) < 0 && !hold && Math.abs(h.vx) > 1.7 && Math.abs(h.vx) > Math.abs(h.vy) * 1.6) { slashT = .8; input.press('attack'); } // sabet ke samping = cakar
   });
   if (hold) for (const h of hands.h) h.swing = 0;
-  if (hold && hands.on) { const h = hands.h[0].on ? hands.h[0] : hands.h[1]; // telapak kebuka = kuku nempel, dikepal = kukunya diangkat
-    if (h.on && !h.fist) input.draw = { id: 'cam', x: clamp((h.sx - .5) * 1.5 + .5, 0, 1) * innerWidth, y: clamp((h.sy - .5) * 1.5 + .5, 0, 1) * innerHeight }; else if (input.draw?.id === 'cam') input.draw = null; }
+  if (hold && hands.on) { const h = !hands.h[0].lost ? hands.h[0] : hands.h[1]; // telapak kebuka = kuku nempel, dikepal = kukunya diangkat
+    if (h.on && !h.lost && !h.fist) input.draw = { id: 'cam', x: clamp((h.sx - .5) * 1.5 + .5, 0, 1) * innerWidth, y: clamp((h.sy - .5) * 1.5 + .5, 0, 1) * innerHeight }; else if (input.draw?.id === 'cam') input.draw = null; }
 }
-$('goEye').onclick = toggleEyes; $('bCenter').onclick = () => { sfx.click(); eyes.center(); hands.center(); };
+$('goEye').onclick = toggleEyes; $('bCenter').onclick = () => { sfx.click(); eyes.center(); }; eyes.done = () => { hands.center(); sfx.click(); };
 $('bSens').onclick = () => { sfx.click(); eyes.sens = (eyes.sens + 1) % 3; $('bSens').textContent = 'Belok: ' + SENS[eyes.sens][0]; };
+// bidikan di tengah layar selama nyetel mata: cincinnya keisi sambil datanya dikumpulin
+function drawAim() {
+  const a = $('aim'), on = eyes.on && !eyes.c; if (a.hidden === on) a.hidden = !on; if (!on) return; const wait = performance.now() < eyes.calAt, bad = !eyes.face ? 'Muka kamu gak keliatan kamera' : eyes.occ ? 'Turunin tangan dulu, matanya ketutup' : '';
+  $('aimRing').style.strokeDashoffset = 100 - eyes.progress * 100; a.classList.toggle('bad', !!bad); const s = bad || (wait ? 'Liat titik ini' : 'Tahan, jangan lirik ke mana-mana'); if ($('aimSay').textContent !== s) $('aimSay').textContent = s;
+}
 function drawEye() { const v = $('cam'), q = v.videoWidth ? v.videoWidth / v.videoHeight : 0; if (q && q !== drawEye.q) { drawEye.q = q; $('eyeView').style.aspectRatio = q; }  if (!eyes.on) return; hands.h.forEach((h, i) => { const e = $(i ? 'dotR' : 'dotL'); e.style.display = h.on ? 'block' : 'none'; if (h.on) { e.style.left = h.sx * 100 + '%'; e.style.top = h.sy * 100 + '%'; e.className = (h.fist ? 'fist' : '') + (h.under ? ' under' : ''); if (h.under) e.style.top = '94%'; } }); const d = $('eyeDot'); d.style.left = clamp(50 + eyes.x * 85, 4, 96) + '%'; d.style.top = clamp(50 - eyes.y * 85, 6, 94) + '%'; d.className = !eyes.face || eyes.occ ? 'lost' : eyes.outX ? 'turn' : ''; }
 const KB = matchMedia('(pointer:fine)').matches; let okPortrait = false;
 const HOW = { survivor: 'Gunakan analog kiri & kanan untuk menggerakkan tangan: dorong ke depan, lalu tarik ke belakang buat maju. Geser tengah layar untuk menoleh, atau nyalain kamera mata.', monster: 'Jalannya sama, ngayuh dua analog, tapi sekali ayun lebih jauh. Geser layar buat nengok. CAKAR buat nyerang, AMBIL buat nangkep pelari terus gambar cakaran pakai jari, SONAR buat liat siluet nembus tembok.' };
@@ -420,7 +425,7 @@ function spectate(dt) {
 let manual = 0;
 function eyeLook(dt) {
   if (input.lookId !== null || Math.abs(input.lookX) + Math.abs(input.lookY) > .002) manual = 1.2; manual -= dt; if (!eyes.on || !eyes.c || hold) return;
-  input.lookX += eyes.rate * dt; if (manual < 0 && spec < 0) input.lookY += (me.pitch - (-.1 + eyes.outY * .6)) * 2.4 * dt;
+  input.lookX += eyes.rate * dt; if (manual < 0 && spec < 0) input.lookY += (me.pitch - ((hands.on ? -.3 : -.1) + eyes.outY * .6)) * 2.4 * dt;
 }
 function step(dt) {
   time += dt; if (toastT > 0 && (toastT -= dt) <= 0) toastEl.classList.remove('on');
@@ -446,12 +451,12 @@ function step(dt) {
 // loop + resolusi adaptif: kalau HP kewalahan, resolusi turun sendiri
 let last = 0, acc = 0, n = 0;
 function loop(t) {
-  requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; eyes.tick(t, Math.min(raw, .05)); hands.tick(t); drawEye(); if (state === 'load') return; if (state === 'pause') { if (mode === 'online') { netTick(Math.min(raw, .05)); renderer.render(scene, cam); } return; } step(Math.min(raw, .05)); renderer.render(scene, cam); drawAvatar(Math.min(raw, .05));
+  requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; eyes.tick(t, Math.min(raw, .05)); hands.tick(t); eyes.slow = hands.on; drawEye(); drawAim(); if (state === 'load') return; if (state === 'pause') { if (mode === 'online') { netTick(Math.min(raw, .05)); renderer.render(scene, cam); } return; } step(Math.min(raw, .05)); renderer.render(scene, cam); drawAvatar(Math.min(raw, .05));
   if (raw < .25) { acc += raw; if (++n >= 50) { const ms = acc / n * 1000; acc = n = 0; const o = dpr; if (ms > 21) dpr = Math.max(.5, dpr * .85); else if (ms < 17.2 && dpr < maxDpr) { dpr = Math.min(maxDpr, dpr * 1.06); } if (ms > 21) maxDpr = Math.max(.5, o * .95); if (Math.abs(o - dpr) > .01) resize(); } }
 }
 async function boot() {
   const L = new THREE.TextureLoader(), T = {}; await Promise.all(['wall', 'floor', 'floor_n', 'ceiling', 'crate', 'plate'].map(async k => { try { const t = await L.loadAsync(`textures/${k}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (!k.endsWith('_n')) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; T[k] = t; } catch { T[k] = null; } }));
   buildMap(T); G.blood = new Blood(scene, world); sonar = new Sonar(scene); menuMon = monsterModel(); menuMon.g.position.set(world.spawn.x + 1.5, 0, world.spawn.z - 5.2); menuMon.g.rotation.y = Math.PI + .3; scene.add(menuMon.g); menuBot = new SurvivorBot(scene, G, 4, true); menuBot.reset(world.spawn.x + .62, world.spawn.z - 1.5);
-  toMenu(); $('pubLabel').textContent = 'PUBLIC MATCH'; $('goPublic').disabled = $('goPrivate').disabled = $('goRoom').disabled = false; if (location.hash !== '#tes') requestAnimationFrame(loop); else window.__s9 = { monsterFace, menuMon, step, grab, get hold() { return hold; }, debris, eyes, hands, voice, net, friends, drawAvatar, enter, toggleEyes, applyHands, render: () => renderer.render(scene, cam), G, input, world, start, cam, renderer, get me() { return me; }, get bot() { return bot; }, get state() { return state; }, get role() { return role; }, set role(r) { setRole(r); } };
+  toMenu(); $('pubLabel').textContent = 'PUBLIC MATCH'; $('goPublic').disabled = $('goPrivate').disabled = $('goRoom').disabled = false; if (location.hash !== '#tes') requestAnimationFrame(loop); else window.__s9 = { drawAim, monsterFace, menuMon, step, grab, get hold() { return hold; }, debris, eyes, hands, voice, net, friends, drawAvatar, enter, toggleEyes, applyHands, render: () => renderer.render(scene, cam), G, input, world, start, cam, renderer, get me() { return me; }, get bot() { return bot; }, get state() { return state; }, get role() { return role; }, set role(r) { setRole(r); } };
 }
 boot();

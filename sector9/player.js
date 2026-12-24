@@ -245,7 +245,7 @@ export class SurvivorPlayer {
   hop(h, i, st, ax, az, rx, rz) {
     const v = this.vel, pw = this.power, y = h.surf.type; h.hopT = .26; h.phase = 'plant'; this.strokes++; this.slapAt(h, st, ax, az, rx, rz);
     const al = v.x * ax + v.z * az, n = Math.max(al, (y === 'wall' ? 1.8 : 3.9 + st * 4.4) * pw); v.x = ax * n; v.z = az * n;
-    if (y === 'wall') v.y = Math.max(v.y, (3.6 + st * 1.6) * Math.sqrt(pw)); else if (y === 'ledge') v.y = Math.max(v.y, Math.sqrt(2 * G * (h.surf.diff + .3))); else v.y = Math.max(v.y, 1.7 + st * 1.1);
+    if (y === 'wall') v.y = Math.max(v.y, (3.6 + st * 1.6) * Math.sqrt(pw)); else if (y === 'ledge') v.y = Math.max(v.y, Math.sqrt(2 * G * (h.surf.diff + .3))); else v.y = Math.max(v.y, 1.25 + st * .75);
     if (this.t - this.lastStroke < .17 && this.lastHand !== i && st > .35) v.y = Math.max(v.y, 4.7); this.lastStroke = this.t; this.lastHand = i; // dua tangan barengan = lompat tinggi
   }
   slapAt(h, st, ax, az, rx, rz) {
@@ -303,14 +303,14 @@ export class SurvivorPlayer {
     this.pose(dt);
   }
   pose(dt) {
-    const S = this.S, E = this.eyeY / S;
+    const S = this.S, E = this.eyeY / S, fx0 = -Math.sin(this.yaw), fz0 = -Math.cos(this.yaw);
     this.eyeY = damp(this.eyeY, this.alive ? this.eye : .22, this.alive ? 14 : 3, dt); this.roll = damp(this.roll, this.alive ? 0 : 1.1, 3, dt);
     this.rig.position.set(this.pos.x, this.pos.y + this.eyeY, this.pos.z); this.rig.rotation.y = this.yaw;
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), limp = this.stage ? Math.sin(this.t * (this.stage > 1 ? 9 : 4)) * .008 * this.stage : 0;
     for (const h of this.hands) {
       const planted = h.phase === 'plant', reach = h.phase === 'reach', p = h.A ? h.p : 0;
       h.plant = damp(h.plant, planted ? 1 : reach && h.surf ? clamp(p, 0, 1) * .7 : 0, planted ? 30 : 14, dt);
-      const sx = h.px, sy = h.camOn && h.hopT > 0 ? -1 + h.hopT / .26 * 1.9 : h.py, bob = Math.sin(this.t * 1.7 + h.side) * .012 + limp;
+      const sx = h.px, sy = h.camOn && h.hopT > 0 ? -.45 + h.hopT / .26 * 1.3 : h.py, bob = Math.sin(this.t * 1.7 + h.side) * .012 + limp;
       // pose santai menempel ke arah kamera
       const cx = h.side * .43 + sx * .38, cy = -.4 + bob + (h.phase === 'recover' ? .3 : 0), cz = -.82 - sy * .42;
       let x = cx, y = cy * cp - cz * sp, z = cy * sp + cz * cp; y = Math.max(y, -E + .08);
@@ -326,7 +326,7 @@ export class SurvivorPlayer {
       const wv = h.side > 0 && this.waveT > 0 ? Math.sin(this.waveT * 11) * .9 : sx; h.lean = damp(h.lean || 0, h.hi > .4 ? wv : 0, 16, dt);
       // tangan kamera di udara: posisinya persis ngikutin tangan asli
       const cs = h.camOn, air = damp(h.air || 0, cs && !planted ? 1 : 0, 16, dt); h.air = air;
-      if (air > .01) { const q = clamp((sy + 1) / 2, 0, 1), fl = 1 - q, uy = .5 - fl * .8, ux = h.side * .42 + sx * .42, uz = .95 + fl * .1; let ay = uy * cp + uz * sp, az = uy * sp - uz * cp; const w = clamp((fl - .45) / .55, 0, 1); ay += (-E + .06 - ay) * w; az += (-1.12 - az) * w; x += (ux - x) * air; y += (ay - y) * air; z += (az - z) * air; /* paling bawah = telapak beneran nyentuh lantai */ y = Math.max(y, -E + .1); }
+      if (air > .01) { const q = clamp((sy + 1) / 2, 0, 1), fl = 1 - q, uy = .5 - fl * .8, ux = h.side * .42 + sx * .42, uz = .95 + fl * .1; let ay = uy * cp + uz * sp, az = uy * sp - uz * cp; const w = clamp((fl - .45) / .55, 0, 1); ay += (-E + .06 + Math.max(-.4, this.world.heightAt(this.pos.x + fx0 * 1.1 * S, this.pos.z + fz0 * 1.1 * S, this.pos.y + .4) - this.pos.y) / S - ay) * w; az += (-1.12 - az) * w; x += (ux - x) * air; y += (ay - y) * air; z += (az - z) * air; /* paling bawah = telapak beneran nyentuh lantai */ y = Math.max(y, -E - .35); }
       const up1 = Math.max(h.hi, air * clamp((sy + .1) / .6, 0, 1)); h.hand.scale.z = damp(h.hand.scale.z, h.fist ? .55 : 1, 18, dt);
       if (h.hi > .01) { const uy = .52, uz = -1.12; x += (h.side * .5 + wv * .42 - x) * h.hi; y += (uy * cp - uz * sp - y) * h.hi; z += (uy * sp + uz * cp - z) * h.hi; }
       y = Math.min(y, (this.world.CEIL - this.pos.y - this.eyeY) / S - .08);
