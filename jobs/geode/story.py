@@ -194,13 +194,15 @@ def lined(z, F=None, bands=None):
         if bands:
             f0, f1 = bands[i]
             s0 = a / b * 1.02
-            z.key(lay, 1, scale=s0); z.key(lay, f0, scale=s0); z.key(lay, f1, scale=1.0)
+            if f0 > 2:                      # wait behind the bare wall, then grow in from the previous layer
+                z.key(lay, 1, "CONSTANT", scale=1.12 / b)
+            z.key(lay, f0, scale=s0); z.key(lay, f1, scale=1.0)
 
 
 def s06(z, F):  # Layer after layer, those minerals coat the walls.
     n = len(BANDS)
     st = (F * 0.86) / n
-    lined(z, F, [(int(2 + i * st), int(2 + i * st + st * 0.9)) for i in range(n)])
+    lined(z, F, [(int(6 + i * st), int(6 + i * st + st * 0.9)) for i in range(n)])
     cam, aim = z.camera((0, -1.35, 0.15), (0, 0, 0), lens=34)
     z.key(aim, 1, location=(0, 0, 0)); z.key(aim, F, location=(0.17, 0, 0.12))
     z.key(cam, 1, location=(0, -1.35, 0.15)); z.key(cam, F, location=(0.28, -0.72, 0.2))
@@ -263,23 +265,23 @@ def s10(z, F):  # So a plain gray ball on the ground could be a tiny crystal cav
 
 
 SHOTS = [
-    dict(id="s01", say="This boring rock is hiding a secret.", build=s01, sfx=[("wind", 0.0, 0.3)]),
+    dict(id="s01", say="This boring rock is hiding a secret.", build=s01, sfx=[("wind", 0.0, 0.80)]),
     dict(id="s02", say="Crack it open, and it's full of purple crystals.", build=s02,
-         sfx=[("rock", 0.35, 0.9), ("chime", 1.3, 0.4)], hold=0.2),
-    dict(id="s03", say="It starts in hot lava, with a bubble of gas.", build=s03, sfx=[("bubble", 0.4, 0.6)]),
+         sfx=[("rock", 0.35, 1.44), ("chime", 1.3, 0.64)], hold=0.2),
+    dict(id="s03", say="It starts in hot lava, with a bubble of gas.", build=s03, sfx=[("bubble", 0.4, 0.96)]),
     dict(id="s04", say="The lava cools into solid rock, and the bubble stays behind as an empty hole.", build=s04,
-         sfx=[("sizzle", 0.3, 0.5), ("thump", 2.4, 0.4)]),
+         sfx=[("sizzle", 0.3, 0.80), ("thump", 2.4, 0.64)]),
     dict(id="s05", say="Then water seeps down through the rock, carrying dissolved minerals.", build=s05,
-         sfx=[("drip", 2.2, 0.7), ("drip", 3.0, 0.6)]),
+         sfx=[("drip", 2.2, 1.12), ("drip", 3.0, 0.96)]),
     dict(id="s06", say="Layer after layer, those minerals coat the walls.", build=s06,
-         sfx=[("tick", 0.2, 0.3), ("tick", 1.1, 0.3), ("tick", 2.0, 0.3)]),
+         sfx=[("tick", 0.2, 0.48), ("tick", 1.1, 0.48), ("tick", 2.0, 0.48)]),
     dict(id="s07", say="Next, crystals start to grow, all pointing toward the empty middle.", build=s07,
-         sfx=[("riser", 0.6, 0.35), ("chime", 2.6, 0.4)]),
+         sfx=[("riser", 0.6, 0.56), ("chime", 2.6, 0.64)]),
     dict(id="s08", say="Traces of iron and natural radiation slowly turn them purple.", build=s08,
-         sfx=[("chime", 2.4, 0.35)]),
+         sfx=[("chime", 2.4, 0.56)]),
     dict(id="s09", say="After millions of years, the rock around it wears away, and only the tough ball is left.", build=s09,
-         sfx=[("rock", 0.8, 0.5), ("rock", 2.0, 0.5)]),
+         sfx=[("gravel_sliding", 1.0, 0.96)]),
     dict(id="s10", say="So that plain gray lump on the ground could be a tiny crystal cave.", build=s10,
-         sfx=[("whoosh", 1.7, 0.4), ("chime", 2.8, 0.4)], hold=0.3),
+         sfx=[("whoosh", 1.7, 0.64), ("chime", 2.8, 0.64)], hold=0.3),
     sub_shot("Subscribe for more crazy science facts!"),
 ]
