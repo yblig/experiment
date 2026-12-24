@@ -183,7 +183,7 @@ def rainglass():
         l.new(math_("ADD", math_("MULTIPLY", sep.outputs[2], sz), math_("MULTIPLY", drift.outputs[0], speed*sz)), co.inputs[1])
         v = n.new("ShaderNodeTexVoronoi"); v.voronoi_dimensions = "2D"; l.new(co.outputs[0], v.inputs["Vector"]); v.inputs["Scale"].default_value = 1
         return math_("MAXIMUM", math_("SUBTRACT", thr, v.outputs["Distance"]), 0)
-    a = drops(38, 30, .0, .28); b = drops(17, 3.2, .28, .16); c = drops(80, 70, .0, .27)
+    a = drops(30, 25, .0, .17); b = drops(13, 2.6, .28, .10); c = drops(70, 60, .0, .13)
     hgt = math_("MAXIMUM", math_("MAXIMUM", a, math_("MULTIPLY", b, 1.6)), math_("MULTIPLY", c, .6))
     bp = n.new("ShaderNodeBump"); bp.inputs["Distance"].default_value = .06; l.new(hgt, bp.inputs["Height"])
     l.new(bp.outputs[0], rf.inputs["Normal"]); l.new(bp.outputs[0], gl.inputs["Normal"])
@@ -280,7 +280,7 @@ def house():
     for y in (Y0+.03, Y1-.03): box((0.1, y, .06), (X1-X0, .04, .12), w_dark)
     # pintu engsel
     d = empty("pintu", (X1+.06, door[0]+.02, 0)); W["door"] = d
-    dm = texmat("pintu", "raw_wooden_floor_01", 1.0, tint=(.45, .75, .7), bright=1.1)
+    dm = texmat("pintu", "oak_wood_planks", 1.0, tint=(.25, .55, .55), bright=1.0, rot=(0, math.pi/2, 0))
     box((0, .43, .87), (.06, .86, 1.72), dm, .01, parent=d)
     for z in (.35, 1.4): box((-.035, .43, z), (.03, .8, .1), w_dark, parent=d)
     ball((-.06, .76, .85), .032, brass, d)
@@ -319,6 +319,8 @@ def house():
     cyl((FIRE.x, FIRE.y, .0), (FIRE.x, FIRE.y, .012), 1.18, rug, seg=64); torus((FIRE.x, FIRE.y, .01), 1.18, .02, cream, scale=(1, 1, .6))
     # kasur
     bx, by = -1.95, 1.78
+    for o in bpy.data.objects:
+        pass
     for x, h in ((X0+.06, .95), (-.92, .5)):
         box((x, by, h/2), (.08, 1.62, h), w_raw, .02)
         for y in (by-.8, by+.8): cyl((x, y, 0), (x, y, h+.05), .05, w_raw); ball((x, y, h+.08), .06, w_raw)
@@ -336,10 +338,10 @@ def house():
         model("book_encyclopedia_set_01", (2.25+.12*(i % 2), 2.5, z), 0, .95)
     model("potted_plant_01", (-.72, 2.42, 0), .5, .8); model("potted_plant_02", (2.75, 2.0, 0), 1, .7) ; model("potted_plant_04", (1.3, 2.62, .63), 0, 1)
     model("vintage_oil_lamp", (-2.75, .72, .55), 0, .55); model("side_table_01", (-2.72, .7, 0), 0, 1)
-    W["tv"] = model("Television_01", (-2.68, -.2, .6), math.pi/2, .9)
+    model("wicker_basket_01", (-2.72, -.42, .6), 1.4); model("cassette_player", (-2.7, .05, .6), 1.2, 1.1)
     box((-2.72, -.2, .3), (.46, 1.0, .58), w_raw, .02);
     for y in (-.44, .04): box((-2.48, y, .3), (.02, .42, .44), w_dark); ball((-2.46, y+.12, .32), .018, brass)
-    for aid, p, r in [("fancy_picture_frame_01", (X1-.03, -1.25, 1.75), -math.pi/2), ("hanging_picture_frame_02", (-1.95, Y1-.03, 1.75), 0), ("fancy_picture_frame_02", (-1.2, Y1-.05, 1.6), 0), ("hanging_picture_frame_02", (X0+.03, 1.7, 1.7), math.pi/2)]:
+    for aid, p, r in [("fancy_picture_frame_01", (X1-.03, -1.25, 1.75), -math.pi/2), ("hanging_picture_frame_02", (-1.95, Y1-.03, 1.75), 0), ("fancy_picture_frame_02", (-1.2, Y1-.05, 1.6), 0), ("fancy_picture_frame_01", (-.85, Y0+.03, 1.55), math.pi), ("fancy_picture_frame_02", (-1.6, Y0+.05, 1.5), math.pi), ("hanging_picture_frame_02", (X0+.03, 1.7, 1.7), math.pi/2)]:
         model(aid, p, r, .85, sit=False)
     for (cx, cy, cz, rz) in [(-1.95, Y1-.05, 1.75, 0), (X0+.05, 1.7, 1.7, math.pi/2)]:
         me = bpy.data.meshes.new("foto"); a, b_ = .255, .15; me.from_pydata([(-a, 0, -b_), (a, 0, -b_), (a, 0, b_), (-a, 0, b_)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new()
@@ -494,9 +496,12 @@ class Bird:
         ex, ez = (.098, .215) if duck else (.09, .225); ey = hs[1]*math.sqrt(1-(ex/hs[0])**2-((ez-.17)/hs[2])**2)-.008
         for sx in (-1, 1):
             e = empty("mata", (sx*ex, ey, ez), s.head); e.rotation_euler = (0, 0, -sx*.42); s.eyes.append(e)
-            ball((0, 0, 0), (.036, .024, .046), blk, e); ball((-.010*1, .021, .018), .0095, wht, e, seg=12); ball((.011, .021, -.014), .005, wht, e, seg=10)
-            lid = ball((0, -.002, .0), (.043, .032, .053), mat("kelopak", tuple(c*.93 for c in body), .8), e, seg=24); s.lids.append(lid)
-            smile = torus((0, .024, .0), .024, .0045, blk, e, scale=(1, 1, 1), rot=(math.pi/2, 0, 0)); smile.hide_render = True
+            op = empty("melek", (0, 0, 0), e); cl_ = empty("merem", (0, 0, 0), e); s.eyes[-1] = (op, cl_)
+            ball((0, 0, 0), (.036, .024, .046), blk, op); ball((-.010*1, .021, .018), .0095, wht, op, seg=12); ball((.011, .021, -.014), .005, wht, op, seg=10)
+            lid = ball((0, .003, .05), (.043, .032, .05), mat("kelopak", tuple(c*.9 for c in body), .8), e, seg=24); s.lids.append(lid)
+            for q in range(9):
+                a0, a1 = math.pi*(1.1+.8*q/9), math.pi*(1.1+.8*(q+1)/9)
+                cyl((.036*math.cos(a0), .024, .036*math.sin(a0)+.018), (.036*math.cos(a1), .024, .036*math.sin(a1)+.018), .0055, blk, parent=cl_, seg=8); ball((.036*math.cos(a1), .024, .036*math.sin(a1)+.018), .0055, blk, cl_, seg=8)
             ball((sx*(ex+.05), ey-.035, ez-.075), (.034, .013, .022), blush, s.head, rot=(0, 0, -sx*.75))
         # sayap
         s.wing = []
@@ -542,7 +547,7 @@ class Bird:
         for i, sx in enumerate((-1, 1)):
             k = "LR"[i]; s.wing[i].rotation_euler = (g("f"+k, 0), -sx*(.16+g("o"+k, 0)), sx*g("t"+k, 0))
             sw = g("step", 0)*sx; s.leg[i].rotation_euler = (sw+sit*1.45, 0, -sx*.12*sit); bpy.data.objects[s.leg[i]["foot"]].rotation_euler = (-sw*.6, 0, 0)
-            b = max(0, min(1, g("blink", 0))); s.lids[i].scale = (.043, .012+.022*b, .053) ; s.lids[i].location = (0, -.012+.010*b, 0)
+            b = max(0, min(1, g("blink", 0))); shut = b > .82; s.eyes[i][0].scale = (.001,)*3 if shut else (1, 1, 1); s.eyes[i][1].scale = (1, 1, 1) if shut else (.001,)*3; k = 0.001 if shut or b < .06 else min(1, b*2.5); s.lids[i].scale = (.043*k, .032*k, .05*k); s.lids[i].location = (0, .004, .062-.045*b)
         s.jaw.rotation_euler = (-.6*g("mouth", 0), 0, 0); s.tail.rotation_euler = (0, 0, g("tw", 0))
         if s.scarf: s.scarf.rotation_euler = (g("sc", 0)+.12, 0, 0)
 
@@ -566,7 +571,7 @@ def props():
     p["uke"] = model("Ukulele_01", (0, 0, 0), 0, 1.0, sit=False, name="ukulele")
     for i in range(2):
         e = p[f"stick{i}"] = empty("tusuk"); cyl((0, 0, 0), (0, .5, 0), .006, dark, parent=e, seg=8); mm = mat(f"marsh{i}", (.95, .9, .84), .8, sheen=.3); cyl((0, .46, 0), (0, .53, 0), .028, mm, parent=e, seg=20); p[f"mm{i}"] = nt(mm)[1]["Principled BSDF"].inputs["Base Color"]
-    bl = plaid("selimut sofa", (.05, .15, .16), (.6, .48, .3), (.5, .13, .04), 7); p["throw"] = cloth("selimutsofa", 2.24, .62, .74, 1.12, .55, lambda u, v, x, y: -.45*max(0, .42-u)**1.0*1.35+.09*math.exp(-((v-.27)/.16)**2)+.09*math.exp(-((v-.73)/.16)**2)-.25*max(0, abs(v-.5)-.42)*2+.012*math.sin(v*23+u*6), bl, thick=.025)
+    bl = plaid("selimut sofa", (.02, .075, .085), (.36, .25, .13), (.26, .05, .015), 7); p["throw"] = cloth("selimutsofa", 2.24, .62, .74, 1.12, .55, lambda u, v, x, y: -.45*max(0, .42-u)**1.0*1.35+.09*math.exp(-((v-.27)/.16)**2)+.09*math.exp(-((v-.73)/.16)**2)-.25*max(0, abs(v-.5)-.42)*2+.012*math.sin(v*23+u*6), bl, thick=.025)
     e = p["note"] = empty("musik"); nm = mat("not", (1, .7, .25), .5, emit=(1, .55, .15), es=1.5)
     for i in range(5):
         q = p[f"n{i}"] = empty("n"); ball((0, 0, 0), (.022, .012, .017), nm, q, seg=14); cyl((.018, 0, 0), (.018, 0, .075), .004, nm, parent=q, seg=6); ball((.03, 0, .068), (.016, .004, .009), nm, q, seg=10)
@@ -593,5 +598,5 @@ def settings(w, h, spp, threads=0):
     except Exception: pass
     c.max_bounces = 3; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 3; c.transparent_max_bounces = 10; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 20; c.caustics_reflective = c.caustics_refractive = False
     s.render.use_persistent_data = True; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, 100
-    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .95
+    s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"; s.view_settings.exposure = .8
     s.render.image_settings.file_format = "JPEG"; s.render.image_settings.quality = 95
