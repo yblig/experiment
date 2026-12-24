@@ -326,7 +326,7 @@ export class SurvivorPlayer {
       const wv = h.side > 0 && this.waveT > 0 ? Math.sin(this.waveT * 11) * .9 : sx; h.lean = damp(h.lean || 0, h.hi > .4 ? wv : 0, 16, dt);
       // tangan kamera di udara: posisinya persis ngikutin tangan asli
       const cs = h.camOn, air = damp(h.air || 0, cs && !planted ? 1 : 0, 16, dt); h.air = air;
-      if (air > .01) { const uy = -.42 + clamp((sy + 1) / 2, 0, 1) * .92, ux = h.side * .42 + sx * .42; x += (ux - x) * air; y += (uy * cp + .95 * sp - y) * air; z += (uy * sp - .95 * cp - z) * air; y = Math.max(y, -E + .1); }
+      if (air > .01) { const q = clamp((sy + 1) / 2, 0, 1), fl = 1 - q, uy = .5 - fl * .8, ux = h.side * .42 + sx * .42, uz = .95 + fl * .1; let ay = uy * cp + uz * sp, az = uy * sp - uz * cp; const w = clamp((fl - .45) / .55, 0, 1); ay += (-E + .06 - ay) * w; az += (-1.12 - az) * w; x += (ux - x) * air; y += (ay - y) * air; z += (az - z) * air; /* paling bawah = telapak beneran nyentuh lantai */ y = Math.max(y, -E + .1); }
       const up1 = Math.max(h.hi, air * clamp((sy + .1) / .6, 0, 1)); h.hand.scale.z = damp(h.hand.scale.z, h.fist ? .55 : 1, 18, dt);
       if (h.hi > .01) { const uy = .52, uz = -1.12; x += (h.side * .5 + wv * .42 - x) * h.hi; y += (uy * cp - uz * sp - y) * h.hi; z += (uy * sp + uz * cp - z) * h.hi; }
       y = Math.min(y, (this.world.CEIL - this.pos.y - this.eyeY) / S - .08);

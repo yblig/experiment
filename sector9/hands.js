@@ -4,7 +4,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Hands {
   constructor(eyes) {
     this.e = eyes; this.on = false; this.busy = false; this.say = () => { };
-    this.h = [0, 1].map(i => ({ i, on: false, seen: -9e9, rx: i ? .72 : .28, ry: .5, vx: 0, vy: 0, x: 0, y: 0, sx: i ? .72 : .28, sy: .5, lo: .3, hi: .8, fist: false, rad: .1, top: 1, bot: 0, armed: true, swing: 0, gone: 0 }));
+    this.h = [0, 1].map(i => ({ i, on: false, seen: -9e9, rx: i ? .72 : .28, ry: .5, vx: 0, vy: 0, x: 0, y: 0, sx: i ? .72 : .28, sy: .5, lo: .3, hi: .8, fist: false, rad: .1, rv: .14, top: 1, bot: 0, armed: true, swing: 0, gone: 0 }));
   }
   async start() {
     this.say('Muat pelacak tangan (sekali aja, 8 MB)…');
@@ -16,6 +16,7 @@ export class Hands {
     } catch (e) { console.error(e); throw new Error('Pelacak tangannya gagal dimuat'); }
     this.on = true; this.busy = false; this.say('Angkat dua tangan sampai keliatan di kotak kamera', 1);
   }
+  center() { for (const h of this.h) { h.lo = Math.min(.45, h.ry - .1); h.hi = Math.max(h.lo + .26, h.ry + .1); } } // ikut tombol Tengahin
   stop() { this.on = false; for (const h of this.h) h.on = false; }
   got(L, ms) {
     this.busy = false; this.ms = ms; const t = performance.now(), [A, B] = this.h; if (!this.on) return;
@@ -26,10 +27,10 @@ export class Hands {
     [a, b].forEach((p, i) => {
       if (!p) return; const h = this.h[i], dt = (t - h.seen) / 1000;
       if (dt < .4) { h.vx = h.vx * .3 + (p.x - h.rx) / dt * .7; h.vy = h.vy * .3 + (p.y - h.ry) / dt * .7; } else { h.vx = h.vy = 0; h.sx = p.x; h.sy = p.y; }
-      h.rx = p.x; h.ry = p.y; h.rad = p.rad || .1; h.seen = t; h.gone = 0; h.fist = p.curl < (h.fist ? 1.5 : 1.3);
+      h.rx = p.x; h.ry = p.y; h.rad = p.rad || .1; h.rv = p.rv || h.rad * 1.4; h.seen = t; h.gone = 0; h.fist = p.curl < (h.fist ? 1.5 : 1.3);
       // jangkauan ayunan nyesuaiin orangnya: cepat melebar, pelan menyempit
-      h.lo += (h.ry - h.lo) * (h.ry < h.lo ? .5 : .004); h.hi += (h.ry - h.hi) * (h.ry > h.hi ? .5 : .004);
-      const mid = (h.lo + h.hi) / 2; if (h.hi - h.lo < .22) { h.lo = mid - .11; h.hi = mid + .11; }
+      h.lo += (h.ry - h.lo) * (h.ry < h.lo ? .5 : .01); h.hi += (h.ry - h.hi) * (h.ry > h.hi ? .5 : .01);
+      const mid = (h.lo + h.hi) / 2; if (h.hi - h.lo < .26) { h.lo = mid - .13; h.hi = mid + .13; }
       // satu ayunan dari atas ke bawah = satu lompatan. Kepicu di tengah ayunan, jadi gak masalah kalau tangannya keluar layar
       if (h.armed) { h.top = Math.min(h.top, h.ry); if (h.ry - h.top > Math.max(.06, (h.hi - h.lo) * .3) && h.vy > .4) this.fire(h); }
       else { h.bot = Math.max(h.bot, h.ry); if (h.bot - h.ry > .05) { h.armed = true; h.top = h.ry; } }
@@ -43,15 +44,19 @@ export class Hands {
   }
   tick(now) {
     if (!this.on || this.busy || !this.e.on || this.e.v.readyState < 2 || now - (this.lt || 0) < 30) return; this.busy = true; this.lt = now; const v = this.e.v;
-    createImageBitmap(v, { resizeWidth: 320, resizeHeight: Math.round(320 * v.videoHeight / v.videoWidth) || 240 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
+    createImageBitmap(v, { resizeWidth: 448, resizeHeight: Math.round(448 * v.videoHeight / v.videoWidth) || 336 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
   }
   // dihaluskan + sedikit ditebak ke depan supaya gak kerasa telat dan gak patah-patah
   update(now, dt) {
     for (const h of this.h) {
-      const age = (now - h.seen) / 1000, edge = (h.ry > .72 && h.vy > .2) || h.rx < .1 || h.rx > .9; h.on = this.on && age < (edge ? .8 : .35); if (h.on && age > .15 && h.ry > .72 && h.vy > .2) h.ry = Math.min(1.1, h.ry + 2 * dt); // lewat tepi bawah: anggap masih di bawah
-      if (!h.on) continue; const k = 1 - Math.exp(-24 * dt), f = Math.min(age, .07);
+      const age = (now - h.seen) / 1000;
+      // terakhir keliatan di dekat tepi bawah lalu hilang = tangannya ada di bawah kamera, jadi tetap dianggap nempel lantai
+      h.low = h.ry + h.rv * 1.5 > .9 || (h.vy > .25 && h.ry + h.rv + h.vy * .25 > .85); const side = h.rx < .1 || h.rx > .9;
+      h.on = this.on && age < (h.low ? 5 : side ? .8 : .35); h.under = h.on && h.low && age > .18;
+      if (!h.on) continue; const k = 1 - Math.exp(-24 * dt), f = h.under ? 0 : Math.min(age, .07);
       h.sx += (h.rx + h.vx * f - h.sx) * k; h.sy += (h.ry + h.vy * f - h.sy) * k;
-      h.x = clamp((h.sx - (h.i ? .72 : .28)) / .24, -1, 1); h.y = clamp(1 - 2 * (h.sy - h.lo) / (h.hi - h.lo), -1, 1);
+      h.x = clamp((h.sx - (h.i ? .72 : .28)) / .24, -1, 1); // titik terendah yang mungkin buat telapak = tepi bawah dikurangi ukuran tangan (makin dekat kamera makin besar)
+      const bot = Math.min(h.hi, .96 - h.rv), top = Math.min(h.lo, bot - .2), y = h.under ? -1 : clamp(1.12 - 2.3 * (h.sy - top) / (bot - top), -1, 1); h.y += (y - h.y) * (h.under ? k : 1);
     }
   }
 }
