@@ -250,14 +250,14 @@ def apply(t, duck, hen, P):
     W["sky"].default_value = s*.85+fl*1.1; W["sky_tint"].default_value = (*[lerp(x, y, min(1, fl*2)) for x, y in zip(tint, (.8, .88, 1))], 1)
     for n, g in (("Lwinb", 120), ("Lwinr", 70), ("Lwinl", 50)): W[n].energy = g*(s*1.0+.012+fl*1.6); W[n].color = [lerp(x, y, min(1, fl*2)) for x, y in zip(tint, (.75, .85, 1))]
     W["rain_em"].inputs[0].default_value = (*[x*.9+.08 for x in tint], 1); W["rain_em"].inputs[1].default_value = .05+s*.75+fl*2+.10
-    W["Lout"].energy = 160+2600*fl; W["Lfill"].energy = 9*la+4+26*s+3*fa
+    W["Lout"].energy = 160+2600*fl
     # api + lampu
     fa = fire_amt(t); fk = flick(t); W["Lfire"].energy = 62*fa*fk; W["Lfire2"].energy = 24*fa*flick(t+3); W["ember"].default_value = 3+3*fk
     W["Lfire_o"].location = (FIRE.x+.03*math.sin(t*9), FIRE.y+.03*math.sin(t*11), .42+.04*math.sin(t*8))
     for v, sd in W["flame_t"]: v.outputs[0].default_value = t*1.75+sd*4.1
     for a in W["flame_amp"]: a.outputs[0].default_value = min(1, .25+fa)
     for i, o in enumerate(W["flames"]): o.scale = (1, 1, lerp(.45, 1.02, fa)*(1+.06*math.sin(t*6+i*2)))
-    la = lamp_amt(t); W["Llamp"].energy = 34*la; W["Loil"].energy = 5*max(.25, la); g = nodes_lamp(); 
+    la = lamp_amt(t); W["Lfill"].energy = 9*la+4+26*s+3*fa; W["Llamp"].energy = 34*la; W["Loil"].energy = 5*max(.25, la); g = nodes_lamp(); 
     for e, e0 in g: e.default_value = e0*la+.0
     fy = fairy_amt(t); W["fairy"].default_value = 14*fy+.15; W["Lfairy"].energy = 13*fy+2.0+6*s
     W["drift"].outputs[0].default_value = t
