@@ -77,9 +77,8 @@ const MEAT = '#a3161c', MEAT2 = '#d1423f', BONE = '#e6dcc0', BLOOD = '#6d0a10', 
 const lean = [.35, 0, 0], SKIN = '#d9a67c', ico = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 function bodyGeo(col, dark, st) { // monyet: badan pendek, kepala bulat, mata gede
   const p = [
-    { g: ico(.25), c: col, p: [0, .74, .02], r: lean, s: [1, 1.12, .8] }, { g: ico(.21), c: dark, p: [0, .47, .1], s: [1, .9, .9] }, { g: ico(.18), c: SKIN, p: [0, .66, -.09], r: lean, s: [.9, 1.15, .55] },
-    ...[-1, 1].flatMap(k => [{ g: cyl(.08, .06, .3, 6), c: dark, p: [k * .14, .22, .1] }, { g: box(.13, .07, .25), c: SKIN, p: [k * .15, .04, .04] },
-      { g: cyl(.105, .105, .05, 9), c: col, p: [k * .27, 1.2, -.03], r: [Math.PI / 2, 0, 0] }, { g: cyl(.068, .068, .06, 9), c: SKIN, p: [k * .275, 1.2, -.035], r: [Math.PI / 2, 0, 0] },          // kuping
+    { g: ico(.25), c: col, p: [0, .74, .02], r: lean, s: [1, 1.12, .8] }, { g: ico(.21), c: col, p: [0, .5, .08], s: [1, 1, .9] }, { g: ico(.16), c: dark, p: [0, .36, .1] }, { g: ico(.18), c: SKIN, p: [0, .66, -.09], r: lean, s: [.9, 1.15, .55] },
+    ...[-1, 1].flatMap(k => [{ g: cyl(.105, .105, .05, 9), c: col, p: [k * .27, 1.2, -.03], r: [Math.PI / 2, 0, 0] }, { g: cyl(.068, .068, .06, 9), c: SKIN, p: [k * .275, 1.2, -.035], r: [Math.PI / 2, 0, 0] },          // kuping
       { g: ico(.115, 2), c: SKIN, p: [k * .085, 1.22, -.24], s: [1, 1.1, .5] },
       { g: ico(.098, 2), c: '#ffffff', p: [k * .092, 1.235, -.285], s: [1, 1.12, .6] }, { g: ico(.052, 1), c: '#120b08', p: [k * .082, 1.23, -.333], s: [1, 1.1, .5] }, { g: ico(.017, 0), c: '#ffffff', p: [k * .082 + .02, 1.258, -.36] }]), // mata
     { g: ico(.25, 2), c: col, p: [0, 1.2, -.06] }, { g: ico(.12, 1), c: SKIN, p: [0, 1.08, -.27], s: [1.15, .75, .75] }, { g: box(.045, .02, .02), c: '#4a2c1c', p: [0, 1.125, -.36] }, { g: box(.11, .014, .02), c: '#4a2c1c', p: [0, 1.05, -.357] },
@@ -113,6 +112,7 @@ class Marks {
   }
 }
 const stubG = k => bake([{ g: cyl(.085, .078, .1, 7), c: k, p: [0, -.03, 0] }, { g: cyl(.07, .06, .05, 7), c: MEAT, p: [0, -.09, 0] }, { g: cyl(.024, .024, .13, 6), c: BONE, p: [0, -.11, 0] }]);
+const lidG = {}, lids = c => lidG[c] ||= bake([-1, 1].map(k => ({ g: ico(.108, 2), c, p: [k * .092, 1.235, -.286], s: [1, 1.12, .66] })));
 const silMat = new THREE.MeshBasicMaterial({ color: '#ff4a2a', transparent: true, opacity: .75, depthTest: false, depthWrite: false, fog: false });
 const COL = [['#7d7f86', '#565860'], ['#d09a3e', '#96682a'], ['#a5502c', '#74351d'], ['#4b3a33', '#33261f'], ['#7a4a2a', '#57331c']], NAMES = ['Dimas', 'Sari', 'Bagas', 'Wulan'];
 
@@ -125,6 +125,7 @@ export class SurvivorBot {
       const m = this.parts[k] = new THREE.Mesh(this.geo[0][k], skinMat), s = new THREE.Mesh(this.geo[0][k], silMat);
       s.renderOrder = 20; s.visible = false; m.add(s); this.sil.push(s); this.g.add(m); if (k !== 'body') m.position.set(k === 'L' ? -.29 : .29, .9, -.06);
     }
+    this.lid = new THREE.Mesh(lids(b), skinMat); this.lid.visible = false; this.parts.body.add(this.lid); this.bk = rnd(1, 4);
     scene.add(this.g); this.pos = this.g.position; this.reset(0, 0);
   }
   reset(x, z) { this.pos.set(x, 0, z); this.home = [x, z]; this.yaw = Math.random() * 6; this.hp = 100; this.alive = true; this.escaped = false; this.boost = 0; this.t = Math.random() * 9; this.tk = 0; this.wait = rnd(.5, 3); this.goal = null; this.flee = 0; this.reveal = 0; this.vel = 0; this.fall = 0; this.flinch = 0; this.g.visible = true; this.wave = 0; this.held = false; this.restore(); this.setStage(0); }
@@ -162,6 +163,7 @@ export class SurvivorBot {
   }
   update(dt) {
     const G = this.G, W = G.world; this.t += dt; this.boost -= dt; this.flinch = Math.max(0, this.flinch - dt * 3); let v = 0;
+    if ((this.bk -= dt) < -.13) this.bk = Math.random() < .2 ? .12 : rnd(1.6, 5); this.lid.visible = !this.alive || (this.shut ?? this.bk < 0); // kedip
     this.reveal -= dt; for (const s of this.sil) s.visible = this.reveal > 0 && this.alive;
     if (this.held) { // digendong monster: meronta pelan, lengan kebuka
       const w = Math.sin(this.t * 3.1) * .05, P = this.parts; this.fall = 0; P.body.position.y = 0; P.L.position.y = P.R.position.y = .9; P.L.rotation.set(.35 + w, 0, -1.15 + w); P.R.rotation.set(.35 - w, 0, 1.15 + w); this.g.rotation.set(0, this.yaw, w * .6, 'YXZ'); return;
@@ -197,7 +199,7 @@ export class SurvivorBot {
 const FL = '#2b2320', FL2 = '#181311', PALE = '#a3947c', GUM = '#5a1418', FACE = '#6e5a50', HIDE = '#3b302b';
 export function monsterModel() {
   const g = new THREE.Group(), part = (geo, x, y, z) => { const m = new THREE.Mesh(geo, skinMat); m.position.set(x, y, z); g.add(m); return m; };
-  const t = [{ g: ico(.5), c: FL, p: [0, .72, 0], s: [1.12, .92, .8] }, { g: ico(.36), c: FL2, p: [0, .18, .06], s: [1, 1, .85] }, { g: ico(.36), c: HIDE, p: [0, .66, -.2], s: [1.05, .85, .6] }, { g: ico(.27), c: FL, p: [-.5, .92, 0] }, { g: ico(.27), c: FL, p: [.5, .92, 0] }];
+  const t = [{ g: ico(.5), c: FL, p: [0, .72, 0], s: [1.12, .92, .8] }, { g: ico(.36), c: FL2, p: [0, .18, .06], s: [1, 1, .85] }, { g: ico(.27), c: FL2, p: [0, -.1, .1] }, { g: ico(.17), c: FL, p: [0, -.3, .14] }, { g: ico(.36), c: HIDE, p: [0, .66, -.2], s: [1.05, .85, .6] }, { g: ico(.27), c: FL, p: [-.5, .92, 0] }, { g: ico(.27), c: FL, p: [.5, .92, 0] }];
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) t.push({ g: box(.21, .03, .05), c: PALE, p: [s * .14, .46 + i * .095, -.4 - Math.sin(i / 3 * 3) * .02], r: [0, s * .5, s * .24] }); // rusuk nongol
   for (let i = 0; i < 34; i++) { const a = i * 2.4, y = .15 + (i % 9) * .11; t.push({ g: new THREE.ConeGeometry(.06, .3, 3), c: i % 3 ? FL2 : HIDE, p: [Math.cos(a) * .48, y, .12 + Math.abs(Math.sin(a)) * .3], r: [2.3, a, 0] }); } // bulu gimbal
   const torso = part(bake(t), 0, 1, 0);
@@ -211,19 +213,16 @@ export function monsterModel() {
   const arm = () => bake([{ g: cyl(.16, .12, .85, 7), c: FL, p: [0, -.4, 0] }, { g: ico(.14, 0), c: HIDE, p: [0, -.84, .02] }, { g: cyl(.13, .1, .8, 7), c: FL2, p: [0, -1.22, -.06], r: [.12, 0, 0] }, { g: box(.25, .16, .26), c: FACE, p: [0, -1.68, -.13] }, ...[-1.5, -.5, .5, 1.5].flatMap(k => [{ g: box(.05, .06, .18), c: FACE, p: [k * .06, -1.72, -.32], r: [.3, 0, 0] }, { g: new THREE.ConeGeometry(.024, .13, 4), c: PALE, p: [k * .06, -1.77, -.44], r: [-1.9, 0, 0] }]),
     ...Array.from({ length: 14 }, (_, i) => ({ g: new THREE.ConeGeometry(.05, .26, 3), c: i % 2 ? FL2 : HIDE, p: [Math.cos(i * 2.4) * .11, -.25 - i * .09, Math.sin(i * 2.4) * .11], r: [Math.PI, 0, 0] }))]);
   const L = part(arm(), -.62, 1.82, -.2), R = part(arm(), .62, 1.82, -.2);
-  const leg = () => bake([{ g: cyl(.19, .13, .5, 7), c: FL, p: [0, -.22, -.04], r: [-.25, 0, 0] }, { g: cyl(.12, .09, .46, 7), c: FL2, p: [0, -.62, .02], r: [.2, 0, 0] }, { g: box(.2, .1, .42), c: FACE, p: [0, -.88, -.1] }]);
-  const l1 = part(leg(), -.24, .93, .12), l2 = part(leg(), .24, .93, .12);
   const light = new THREE.PointLight('#ff2a14', 3.2, 6, 1.6); light.position.set(0, 1.9, -1.1); g.add(light);
-  return { g, torso, head, L, R, l1, l2, light, eyeM };
+  return { g, torso, head, L, R, light, eyeM };
 }
 export function poseMonster(m, phase, moving, atk, t, crouch) {
   const q = Math.floor(phase * 7) / 7, a = q * Math.PI, s = moving ? .55 : .04; // fase dipatah-patahkan supaya geraknya kaku
-  m.l1.rotation.x = Math.sin(a) * s; m.l2.rotation.x = -Math.sin(a) * s;
   const twitch = Math.sin(Math.floor(t * 9) * 12.9) * .06; m.head.rotation.set(twitch, twitch * 2, Math.sin(Math.floor(t * 3) * 7.7) * .16);
-  let l = -Math.sin(a) * s * .7 + .12, r = Math.sin(a) * s * .7 + .12;
+  let l = -Math.sin(a) * s * 1.45 + .12, r = Math.sin(a) * s * 1.45 + .12;
   if (atk > 0) { const k = atk > .45 ? (1 - atk) / .55 : 1 - atk / .45; if (atk > .45) { r = 2.7 * k; l = 1.1 * k; } else { r = 2.7 - 2.3 * k; l = 1.1 - .9 * k; } }
   m.L.rotation.set(l, 0, -.16); m.R.rotation.set(r, 0, .16); m.torso.rotation.x = -.38 - (atk > 0 && atk < .45 ? .35 : 0);
-  m.g.scale.set(1, crouch, 1); m.torso.position.y = 1 + (moving ? Math.abs(Math.sin(a)) * .05 : 0);
+  m.g.scale.set(1, crouch, 1); const lift = moving ? Math.abs(Math.cos(a)) * .13 : 0; m.torso.position.y = 1 + lift; m.head.position.y = 1.98 + lift; m.L.position.y = m.R.position.y = 1.82 + lift; m.torso.rotation.z = moving ? Math.sin(a) * .13 : 0;
 }
 
 /* ================= AI MONSTER ================= */

@@ -3,7 +3,7 @@
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const SENS = [['pelan', .65], ['sedang', 1], ['cepat', 1.5]];
 export class Eyes {
-  constructor(video) { this.v = video; this.on = false; this.face = false; this.x = this.y = 0; this.outX = this.outY = 0; this.sens = 1; this.busy = false; this.say = () => { }; }
+  constructor(video) { this.v = video; this.on = false; this.face = false; this.x = this.y = 0; this.outX = this.outY = 0; this.lid = 0; this.b0 = .2; this.bl = 0; this.sens = 1; this.busy = false; this.say = () => { }; }
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser ini gak ngasih akses kamera. Harus dibuka lewat https');
     this.say('Minta izin kamera…');
@@ -20,10 +20,13 @@ export class Eyes {
     } catch (e) { console.error(e); this.stop(); throw new Error('Pelacak matanya gagal dimuat'); }
     this.on = true; this.busy = false; this.center();
   }
-  stop() { this.on = this.face = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.v.srcObject = null; this.outX = this.outY = 0; }
+  stop() { this.on = this.face = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.v.srcObject = null; this.outX = this.outY = 0; this.shut = false; }
   center() { this.cal = []; this.c = null; this.say('Liat ke TENGAH layar…'); } // ambil titik "lihat lurus"
   got(r) {
-    this.busy = false; this.face = !!r; this.seen = performance.now(); if (!r || !this.on) return; if (r.blink > .5) return; // kedipan diabaikan
+    this.busy = false; this.face = !!r; this.seen = performance.now(); if (!r || !this.on) return;
+    // kedip: dibanding kebiasaan mata orangnya, karena tiap mata beda sipitnya
+    if (r.blink < this.b0) this.b0 += (r.blink - this.b0) * .3; else if (r.blink < this.b0 + .2) this.b0 += (r.blink - this.b0) * .02;
+    this.shut = r.blink > Math.max(.36, this.b0 + (this.shut ? .2 : .28)); if (this.shut) { this.bl = performance.now(); return; } // arah lirikan diabaikan selama merem
     if (!this.c) {
       this.cal.push(r); if (this.cal.length < 16) return;
       const m = k => this.cal.map(q => q[k]).sort((a, b) => a - b)[8]; this.c = { x: m('x'), y: m('y') }; this.x = this.y = 0; this.say('Siap! Lirik kiri kanan buat nengok', 1); return;
@@ -32,6 +35,7 @@ export class Eyes {
     if (Math.abs(this.tx) < .1) this.c.x += this.tx * .01; // titik tengah ikut pelan kalau posisi duduk geser
   }
   tick(now, dt) { // dipanggil tiap frame
+    const cl = this.on && this.face && (this.shut || now - this.bl < 90) ? 1 : 0; this.lid += (cl - this.lid) * (1 - Math.exp(-(cl ? 45 : 22) * dt)); // merem cepat, melek agak pelan
     if (!this.on) return;
     if (!this.busy && this.v.readyState >= 2 && now - (this.lt || 0) > 45) {
       this.busy = true; this.lt = now;

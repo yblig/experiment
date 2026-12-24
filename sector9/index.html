@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sector-9</title>
-<meta name="claude:search" content="Sector-9, prototipe game horor 3D di browser. Pemain jadi Survivor yang bergerak dengan mendorong lantai dan dinding pakai dua tangan gaya VR (arm-based locomotion), atau jadi Monster pemburu dengan cakar dan sonar. Semua karakternya monyet bermata besar, kamera bisa dikendalikan lirikan mata lewat kamera depan (eye tracking). Ada mode Public Match lawan bot dan Private Server untuk latihan. Tempatnya backrooms: wallpaper kuning, karpet, lampu neon. Asymmetrical horror game, three.js.">
+<meta name="claude:search" content="Sector-9, prototipe game horor 3D di browser. Pemain jadi Survivor yang bergerak dengan mendorong lantai dan dinding pakai dua tangan gaya VR (arm-based locomotion), atau jadi Monster pemburu dengan cakar dan sonar. Semua karakternya monyet bermata besar, kamera bisa dikendalikan lirikan mata lewat kamera depan (eye tracking), kedip ikut kebaca, dan tangan asli di depan kamera bisa jadi tangan monyetnya (hand tracking). Ada mode Public Match lawan bot dan Private Server untuk latihan. Tempatnya backrooms: wallpaper kuning, karpet, lampu neon. Asymmetrical horror game, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,7 @@
 <body class="menu">
 <canvas id="view"></canvas>
 <div id="grime"></div><div id="danger"></div><div id="bloodrim"></div><div id="flash"></div>
+<div id="lidT"></div><div id="lidB"></div>
 <div id="touch"></div>
 
 <section id="title">
@@ -28,11 +29,11 @@
     <button id="goPublic" disabled><b id="pubLabel">MEMUAT…</b><span>Simulasi lawan bot</span></button>
     <button id="goPrivate" disabled><b>PRIVATE SERVER</b><span>Mode tes, tanpa monster yang ngejar</span></button>
   </div>
-  <button id="goEye" aria-pressed="false"><b>KAMERA MATA: MATI</b><span>Lirik kiri kanan buat nengok, pakai kamera depan</span></button>
+  <div class="cams"><button id="goHand" aria-pressed="false"><b>TANGAN ASLI: MATI</b><span>Ayun tangan di depan kamera</span></button><button id="goEye" aria-pressed="false"><b>KAMERA MATA: MATI</b><span>Lirik buat nengok, kedip juga</span></button></div>
   <p id="how"></p>
 </section>
 
-<div id="eyeBox" hidden><div id="eyeView"><video id="cam" playsinline muted></video><i id="eyeDot"></i></div><button id="bCenter">Tengahin</button><button id="bSens">Belok: sedang</button></div>
+<div id="eyeBox" hidden><div id="eyeView"><video id="cam" playsinline muted></video><i id="eyeDot"></i><i id="dotL">L</i><i id="dotR">R</i></div><button id="bCenter">Tengahin</button><button id="bSens">Belok: sedang</button></div>
 <p id="eyeSay" role="status"></p>
 <div id="hud">
   <div id="info"><span id="cards">KEYCARD: 0/2</span><span id="cond"></span></div>
