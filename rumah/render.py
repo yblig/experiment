@@ -16,4 +16,7 @@ for f in fr:
     if a.look: yaw, pit = X.dir_ang([float(v) for v in a.look.split(',')]); fov = a.fov
     if a.pano: cam.rotation_euler = (math.pi/2+(roll*.5 if t < 3.7 else 0), 0, math.radians(-46)+(yaw-X.cam_at(4.5)[1] if t < 3.7 else 0))
     else: cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = (S.Matrix.Rotation(yaw-math.pi/2, 4, "Z") @ S.Matrix.Rotation(math.pi/2+pit, 4, "X") @ S.Matrix.Rotation(roll, 4, "Z")).to_quaternion(); cam.data.angle = math.radians(fov)
+    if a.pano:
+        full = f % 24 == 0 or t < 4.2; s.render.use_border = not full; s.render.use_crop_to_border = False
+        s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = .19, .81, .13, .73
     s.render.filepath = fn+".tmp.jpg"; bpy.ops.render.render(write_still=True); os.replace(fn+".tmp.jpg", fn); print("FRAME", f, round(time.time()-t1, 1), flush=True)
