@@ -34,6 +34,42 @@ def shot_frames(shot, timings):
     return max(2, int(round(secs * FPS)))
 
 
+def flow_camera(cam, F, first=False):
+    """Zack D style 'one take' feel: a slow constant push-in through the shot, a quick
+    push INTO the subject in the last frames, and (after the first shot) a pull-out from
+    close in the first frames. assemble.py dissolves across each cut, so the push-in of
+    one shot melts into the pull-out of the next. Leaves shots alone whose lens is animated."""
+    def lens_curves():
+        ad = cam.data.animation_data
+        if not (ad and ad.action):
+            return []
+        try:
+            from bpy_extras.anim_utils import action_get_channelbag_for_slot
+            bag = action_get_channelbag_for_slot(ad.action, ad.action_slot)
+            fcs = bag.fcurves if bag else []
+        except Exception:
+            fcs = getattr(ad.action, "fcurves", [])
+        return [fc for fc in fcs if fc.data_path == "lens"]
+    if lens_curves():
+        return
+    L = cam.data.lens
+    keys = []
+    a = min(10, max(2, F // 5))
+    if first:
+        keys.append((1, L))
+    else:
+        keys += [(1, L * 1.28), (a, L * 1.0)]
+    keys += [(max(a + 1, F - 9), L * 1.12), (F, L * 1.38)]
+    for f, v in keys:
+        cam.data.lens = v
+        cam.data.keyframe_insert("lens", frame=f)
+    for fc in lens_curves():
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.easing = "EASE_IN_OUT"
+    cam.data.lens = L
+
+
 def render_one(story_path, sid, work, engine, stills, scale, samples):
     """Runs inside a child process: build + render one shot."""
     sys.path.insert(0, HERE)
@@ -49,6 +85,16 @@ def render_one(story_path, sid, work, engine, stills, scale, samples):
     sc.frame_start, sc.frame_end = 1, F
     if sc.camera is None:
         raise SystemExit(f"{sid}: build() made no camera - call z.camera(...)")
+    # ZACK LOOK (v3): no pop-up 3D titles, and a camera that never stops moving.
+    is_sub = sid == "s99" or shot.get("sub")
+    if not is_sub and not getattr(story, "SCREEN_TEXT", False):
+        for o in bpy.data.objects:
+            if o.name.startswith("stext"):
+                o.hide_render = True
+                o.hide_viewport = True
+    if not is_sub and getattr(story, "FLOW", True) and shot.get("flow", True):
+        order = [s["id"] for s in story.SHOTS]
+        flow_camera(sc.camera, F, first=order.index(sid) == 0)
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.compression = 15
     if stills is not None:
