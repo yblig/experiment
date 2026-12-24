@@ -1,4 +1,4 @@
-// eyes.js: kamera depan jadi pengendali tolehan. Lirik lurus = diam, lirik kiri/kanan = kamera belok.
+// eyes.js: kamera depan jadi pengendali tolehan. Miringin kepala kiri/kanan = belok, lirikan mata = lihat atas/bawah.
 // Gambar kamera cuma diolah di perangkat ini, gak dikirim atau disimpan.
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const SENS = [['pelan', .65], ['sedang', 1], ['cepat', 1.5]];
@@ -33,11 +33,11 @@ export class Eyes {
     if (!this.c) {
       if (performance.now() < this.calAt) return; this.cal.push(r); if (this.cal.length < 20) return;
       const m = k => this.cal.map(q => q[k]).sort((a, b) => a - b)[10], mx = m('x'), dev = this.cal.map(q => Math.abs(q.x - mx)).sort((a, b) => a - b)[14];
-      if (dev > .07 && this.tries++ < 3) { this.cal.splice(0, 12); return; } /* matanya masih jalan-jalan, ambil lagi */
-      this.c = { x: m('x'), y: m('y') }; this.x = this.y = 0; this.say('Siap! Lirik kiri kanan buat nengok', 1); this.done?.(); return;
+      if (dev > 4 && this.tries++ < 3) { this.cal.splice(0, 12); return; } /* matanya masih jalan-jalan, ambil lagi */
+      this.c = { x: Math.max(-10, Math.min(10, m('x'))), y: m('y') }; this.x = this.y = 0; this.say('Siap! Miringin kepala buat belok', 1); this.done?.(); return;
     }
     this.tx = r.x - this.c.x; this.ty = r.y - this.c.y;
-    if (Math.abs(this.tx) < .1) this.c.x += this.tx * .01; // titik tengah ikut pelan kalau posisi duduk geser
+    if (Math.abs(this.tx) < 5) this.c.x += this.tx * .004; // titik tengah ikut pelan kalau posisi duduk geser
   }
   tick(now, dt) { // dipanggil tiap frame
     const cl = this.on && this.face && (this.shut || now - this.bl < 90) ? 1 : 0; this.lid += (cl - this.lid) * (1 - Math.exp(-(cl ? 45 : 22) * dt)); // merem cepat, melek agak pelan
@@ -46,10 +46,11 @@ export class Eyes {
       this.busy = true; this.lt = now;
       createImageBitmap(this.v, { resizeWidth: 320, resizeHeight: Math.round(320 * this.v.videoHeight / this.v.videoWidth) || 240 }).then(img => this.w.postMessage({ img, t: performance.now() }, [img]), () => { this.busy = false; });
     }
-    const ok = this.c && now - (this.good || 0) < 650, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * k; this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
+    const ok = this.c && now - (this.good || 0) < 650, k = 1 - Math.exp(-11 * dt); this.x += ((ok ? this.tx || 0 : 0) - this.x) * (1 - Math.exp(-14 * dt)); this.y += ((ok ? this.ty || 0 : 0) - this.y) * k;
     // zona diam di tengah, makin jauh lirikannya makin cepat beloknya
     const f = (v, dz, w) => { const a = Math.abs(v) - dz; return a <= 0 ? 0 : Math.sign(v) * Math.min(1, Math.pow(a / w, 1.25)); };
-    this.outX = f(this.x, .13, .42); this.outY = f(this.y, .13, .4);
+    // goyangan kepala pas ngayun tangan cuma di bawah 8 derajat, jadi baru belok lewat 10. Penuh di 32
+    this.outX = f(this.x, 10, 22); this.outY += ((Math.abs(this.x) > 12 ? 0 : f(this.y, .2, .35)) - this.outY) * (1 - Math.exp(-7 * dt)); // pas kepala miring, bacaan matanya kacau jadi dilurusin
   }
   get rate() { return this.outX * 2.1 * SENS[this.sens][1]; }
 }

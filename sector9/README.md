@@ -19,7 +19,7 @@ Jangan dibuka langsung dengan klik dua kali `index.html`, karena ES Module butuh
 | Lompat | tarik dua analog kencang barengan, atau tombol LOMPAT | Spasi |
 | Manjat | kayuh sambil nempel tembok | W ke arah tembok |
 | Nengok | geser tengah layar | mouse |
-| Kamera mata | nyalain di menu, liat ke tengah buat kalibrasi, terus lirik kiri/kanan. **Tengahin** kalau melenceng | sama, R buat tengahin |
+| Kepala + mata | nyalain di menu, liat bidikan buat kalibrasi. Miringin kepala = belok, lirik atas/bawah = lihat atas/bawah. **Tengahin** kalau melenceng | sama, R buat tengahin |
 | Tangan asli | nyalain TANGAN ASLI di menu, senderin tabletnya: satu ayunan dari atas ke bawah = satu lompatan, dikepal = mundur, sabet samping = cakar, kepal pas deket = tangkep | sama |
 | Dada-dada | tombol DADA, atau tahan analog di atas terus goyang kiri kanan | G |
 | Monster nangkep pelari | AMBIL pas deket, terus geser jari di badannya: pelan = robek tipis, kenceng = dalem | E, terus klik-geser |

@@ -15,11 +15,10 @@ onmessage = async e => {
     const o = lm.detectForVideo(img, t), p = o.faceLandmarks[0];
     if (p) {
       const b = {}; for (const c of o.faceBlendshapes[0].categories) b[c.categoryName] = c.score;
-      // arah bola mata, dari sudut pandang orangnya: + kanan, + atas
-      const ex = (b.eyeLookOutRight + b.eyeLookInLeft - b.eyeLookOutLeft - b.eyeLookInRight) / 2, ey = (b.eyeLookUpLeft + b.eyeLookUpRight - b.eyeLookDownLeft - b.eyeLookDownRight) / 2;
-      // arah kepala: posisi hidung dibanding tepi wajah (gambar kamera tidak dicermin)
-      const w = Math.hypot(p[454].x - p[234].x, p[454].y - p[234].y) || 1, h = Math.abs(p[152].y - p[10].y) || 1;
-      r = { x: ex + -(p[1].x - (p[234].x + p[454].x) / 2) / w * 1.5, y: ey - (p[1].y - (p[10].y + p[152].y) / 2) / h * 1.6, blink: Math.min(b.eyeBlinkLeft, b.eyeBlinkRight), fx: 1 - (p[33].x + p[263].x) / 2, fy: (p[33].y + p[263].y) / 2, fw: w * .5 };
+      // atas bawah: dari bola mata. Kiri kanan: dari MIRINGNYA kepala (garis antara dua ujung mata), + = miring ke kanan orangnya
+      const ey = (b.eyeLookUpLeft + b.eyeLookUpRight - b.eyeLookDownLeft - b.eyeLookDownRight) / 2, W = img.width, H = img.height;
+      const roll = -Math.atan2((p[263].y - p[33].y) * H, (p[263].x - p[33].x) * W) * 57.3, w = Math.hypot(p[454].x - p[234].x, (p[454].y - p[234].y) * H / W) || 1;
+      r = { x: roll, y: ey, blink: Math.min(b.eyeBlinkLeft, b.eyeBlinkRight), fx: 1 - (p[33].x + p[263].x) / 2, fy: (p[33].y + p[263].y) / 2, fw: w * .5 };
     }
   } catch { }
   img.close(); postMessage({ r });
