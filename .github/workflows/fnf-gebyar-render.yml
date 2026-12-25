@@ -39,7 +39,7 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           mkdir out
-          for f in intro mid end cont fin fix take tamat; do ffmpeg -v error -framerate 24 -i fr/${f}_%04d.jpg -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 18 -profile:v high -level 4.0 -bf 2 -g 12 -movflags +faststart out/$f.mp4; done
+          for f in fix take tamat; do ffmpeg -v error -framerate 24 -i fr/${f}_%04d.jpg -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 18 -profile:v high -level 4.0 -bf 2 -g 12 -movflags +faststart out/$f.mp4; done
           ls -la out
           cd out && git init -q -b fnf-gebyar-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm "Gebyar cutscene renders"
           git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:claude/fnf-gebyar-out
