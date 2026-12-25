@@ -1,6 +1,6 @@
 import os,base64,sys
 from playwright.sync_api import sync_playwright
-s,n=int(sys.argv[1]),int(sys.argv[2]);FPS=24;films={'mid':13.6,'intro':13.0,'end':14.0}
+s,n=int(sys.argv[1]),int(sys.argv[2]);FPS=24;films={'cont':12.2,'fin':13.0}
 jobs=[(k,i) for k,l in films.items() for i in range(round(l*FPS))][s::n]
 os.makedirs('fr',exist_ok=True)
 with sync_playwright() as p:
