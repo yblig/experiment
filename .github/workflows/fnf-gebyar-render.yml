@@ -1,0 +1,45 @@
+name: Render FNF Gebyar cutscenes
+on:
+  push:
+    branches: ['claude/fnf-gebyar-render']
+    paths: ['fnf-gebyar/**', '.github/workflows/fnf-gebyar-render.yml']
+permissions:
+  contents: write
+concurrency:
+  group: fnf-gebyar-render
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        s: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    defaults: { run: { working-directory: fnf-gebyar } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8123 >/dev/null 2>&1 &
+          sleep 2
+          python shard.py ${{ matrix.s }} 20
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fr-${{ matrix.s }}', path: fnf-gebyar/fr, retention-days: 3 }
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'fr-*', path: fr, merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir out
+          for f in intro mid end; do ffmpeg -v error -framerate 24 -i fr/${f}_%04d.jpg -vf "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 18 -profile:v high -level 4.0 -bf 2 -g 12 -movflags +faststart out/$f.mp4; done
+          ls -la out
+          cd out && git init -q -b fnf-gebyar-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm "Gebyar cutscene renders"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:claude/fnf-gebyar-out
