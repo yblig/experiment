@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ikonin</string>
+    <string name="title_activity_main">Ikonin</string>
+    <string name="package_name">com.yblig.ikonin</string>
+    <string name="custom_url_scheme">com.yblig.ikonin</string>
+</resources>

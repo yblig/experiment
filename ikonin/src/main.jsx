@@ -1,0 +1,11 @@
+import '@fontsource/baloo-2/500.css';
+import '@fontsource/baloo-2/700.css';
+import './theme.css';
+import { createRoot } from 'react-dom/client';
+import { storage } from './lib/storage.js';
+import { native } from './lib/native.js';
+const root = createRoot(document.getElementById('app'));
+await Promise.all([storage.init(), native.init()]);
+const { default: App } = await import('./App.jsx');
+root.render(<App />);
+native.hideSplash();
