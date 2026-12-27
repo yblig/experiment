@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const Y=V(0,1,0),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();
-export const TX={};
+export const TX={},opt={tx:0};
+// tekstur dikecilin buat HP: bitmap aslinya langsung dibuang biar memorinya gak penuh
+export function kecilin(t,m=opt.tx){const i=t?.image;if(!m||!i||t.userData.kc||!(i.width>m||i.height>m))return t;t.userData.kc=1;const s=m/Math.max(i.width,i.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*s));c.height=Math.max(1,Math.round(i.height*s));c.getContext('2d').drawImage(i,0,0,c.width,c.height);t.image=c;i.close?.();t.needsUpdate=true;return t}
 const loader=new THREE.TextureLoader();
 export function tex(name,rep=1,srgb=true){
   const k=name+rep;if(TX[k])return TX[k];
-  const t=loader.load('tx/'+name+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;
+  const t=loader.load('tx/'+name+'.jpg',t=>kecilin(t));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;
   if(srgb)t.colorSpace=THREE.SRGBColorSpace;return TX[k]=t;
 }
 export function param(fn,nu,nv){ // permukaan bebas: fn(u,v)->Vector3

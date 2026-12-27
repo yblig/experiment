@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SK from 'three/addons/utils/SkeletonUtils.js';
-import {V,Kit,param} from './geo.js';
+import {V,Kit,param,kecilin} from './geo.js';
 export const gl=new GLTFLoader();gl.register(p=>{p.textureLoader=new THREE.TextureLoader(p.options.manager);return{name:'gambar'}});const cache={};
-export const glb=n=>cache[n]??=gl.loadAsync('m/'+n+'.glb').then(g=>g.scene);
+export const glb=n=>cache[n]??=gl.loadAsync('m/'+n+'.glb').then(g=>{const S=new Set();g.scene.traverse(o=>{for(const m of[].concat(o.material||[]))for(const k in m)if(m[k]?.isTexture&&!S.has(m[k])){S.add(m[k]);kecilin(m[k])}});return g.scene});
 // Orang asli hasil scan (Microsoft Rocketbox, lisensi MIT), dipotong jadi kepala, atasan, bawahan biar bisa tuker baju
 export const ORANG={
   dito:{nama:'Rian',g:'l',k:'l10',a:'j1',b:'j1'},bagas:{nama:'Bagas',g:'l',k:'l17',a:'l17',b:'l09'},rafi:{nama:'Rafi',g:'l',k:'l01',a:'l01',b:'l01'},

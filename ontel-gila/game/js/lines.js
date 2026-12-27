@@ -37,7 +37,6 @@ export const L=[
 ['montir','Hahaha! Jatuhnya keren, bro! Ulang, ulang, tadi belum gue rekam!'],
 ['joko','Woi! Lihat jalan, dong! Klakson sudah bunyi dari tadi!'],
 ];
-export const SUARA={rt:[.72,.92],montir:[.85,1.08],ibu:[1.25,1.1],pantai:[1.08,1.12],joko:[.62,.95],sari:[1.45,1.08]};
 export const MISI=[
 {id:'keliling',o:'rt',n:'Keliling kampung',i:'map',d:'Lewati 3 lingkaran cahaya',b:[0,1],e:2,uang:600},
 {id:'standing',o:'montir',n:'Raja standing',i:'bike',d:'Standing 4 detik tanpa jatuh',b:[3,4],e:5,uang:900},
@@ -49,5 +48,5 @@ export const MISI=[
 {id:'ronda',o:'rt',n:'Ronda malam',i:'moon',d:'Cek 4 pos pakai lampu',b:[21,22],e:23,uang:2000},
 {id:'mega',o:'pantai',n:'Penerbangan ontel',i:'rocket',d:'Terbang 40 meter dari papan raksasa',b:[24,25],e:26,uang:6000},
 ];
-// potongan waktu tiap kalimat di s/suara.mp3 (detik)
-export const POTONG=[[0.0,5.283],[5.633,10.343],[10.693,15.713],[16.063,22.303],[22.653,26.963],[27.313,32.723],[33.073,38.357],[38.707,43.61],[43.96,49.67],[50.02,54.95],[55.3,60.66],[61.01,66.29],[66.64,72.41],[72.76,76.05],[76.4,81.0],[81.35,87.773],[88.123,92.463],[92.813,98.06],[98.41,103.0],[103.35,107.85],[108.2,113.07],[113.42,116.774],[117.124,121.364],[121.714,127.564],[127.914,132.874],[133.224,139.604],[139.954,145.544],[145.894,150.718],[151.068,154.97],[155.32,159.285],[159.635,164.068],[164.418,167.181],[167.531,172.308],[172.658,175.625],[175.975,179.735],[180.085,183.545]];
+// lama tiap kalimat (detik)
+export const LAMA=[5.28,4.71,5.02,6.24,4.31,5.41,5.28,4.9,5.71,4.93,5.36,5.28,5.77,3.29,4.6,6.42,4.34,5.25,4.59,4.5,4.87,3.35,4.24,5.85,4.96,6.38,5.59,4.82,3.9,3.97,4.43,2.76,4.78,2.97,3.76,3.46];
