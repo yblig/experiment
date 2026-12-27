@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","rbox":"./lib/RoundedBoxGeometry.js","roomenv":"./lib/RoomEnvironment.js"}}</script>
+<script type=module>
+import {makeFilm,cues} from './film.js';
+const q=new URLSearchParams(location.search);let tm=null;try{const r=await fetch('timing.json');if(r.ok)tm=await r.json()}catch{}
+try{const f=await makeFilm(c,tm,{cpu:1,w:+q.get('w')||1920,h:+q.get('h')||1080});window.F=f;window.info={frames:f.frames,scenes:f.T.scenes,end:f.T.end,s:f.T.s,d:f.T.d,boom:f.T.boom,P:f.T.P,cues:cues(f.T)};
+window.shot=n=>{f.draw(n/30);return c.toDataURL('image/jpeg',.93).slice(23)};window.ready=1}catch(e){window.ready='ERR '+e.stack}
+</script>

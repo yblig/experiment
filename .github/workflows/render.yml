@@ -1,0 +1,27 @@
+name: render DO NOT PRESS
+on: {push: {branches: [jangan-dipencet]}}
+permissions: {contents: write}
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {k: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          cd film && npm init -y >/dev/null && npm i playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: |
+          cd film; K=${{ matrix.k }}; END=7306
+          FROM=$((END*K/19)) TO=$((END*(K+1)/19)) node render.mjs part $K 19 part$(printf %02d $K).mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: "part${{ matrix.k }}", path: film/part*.mp4, compression-level: 0}
+  gather:
+    needs: part
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: p, merge-multiple: true}
+      - run: |
+          cd p && ls -la && git init -q -b jangan-dipencet-hasil && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Rendered parts"
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jangan-dipencet-hasil
