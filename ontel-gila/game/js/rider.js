@@ -86,30 +86,30 @@ export function pose(r,p){
 const mix=(a,b,t)=>a+(b-a)*t;
 // pose naik sepeda, dipakai pemain sendiri, bot, sama teman online
 export class BikeRider{
-  constructor(r,bk){this.r=r;this.k={sup:0,whl:0,lep:0,diri:0,sprint:0,air:0,cheer:0};this.t=Math.random()*9;this.set(bk)}
+  constructor(r,bk){this.r=r;this.k={sup:0,whl:0,lep:0,diri:0,sprint:0,air:0,cheer:0,land:0,diam:0,menang:0,tuck:0,miring:0};this.t=Math.random()*9;this.set(bk)}
   set(bk){this.bk=bk;bk.frame.add(this.r.root);this.r.root.position.set(0,0,0);this.r.root.rotation.set(0,0,0);
     // cari condong badan biar tangan pas sampai setang
     bk.root.updateMatrixWorld(true);const g=this.grip(0,new THREE.Vector3()),r=this.r,L=(r.len.aL[0]+r.len.aL[1])*.9;let best=9;this.lean=.2;for(let a=-.2;a<1.15;a+=.02){const y=bk.hipSeat.y+.07+Math.cos(a)*r.shoulderUp,z=bk.hipSeat.z+Math.sin(a)*r.shoulderUp,d=Math.abs(Math.hypot(g.y+.04-y,g.z-z,.09)-L);if(d<best){best=d;this.lean=a}}}
   grip(i,out){const b=this.bk;out.copy(b.grips[i]);b.steer.updateMatrixWorld(true);out.applyMatrix4(b.fork.matrixWorld);return b.frame.worldToLocal(out)}
   update(dt,s){ // s:{sup,whl,lep,diri,sprint,air,crank,steer,cheer}
-    this.t+=dt;const k=this.k,e=1-Math.exp(-dt*9);for(const n in k)k[n]+=((s[n]||0)-k[n])*e;
+    this.t+=dt;const k=this.k,e=1-Math.exp(-dt*9);for(const n in k)k[n]+=((s[n]||0)-k[n])*(n=='land'?1-Math.exp(-dt*20):e);
     const b=this.bk,t=this.t,c=s.crank,cs=[Math.cos(c),Math.cos(c+Math.PI)],sn=[Math.sin(c),Math.sin(c+Math.PI)];
     const sp=k.sprint*(1-k.sup)*(1-k.diri),sup=k.sup,di=k.diri;
     const hip=hp.copy(b.hipSeat).add(w1.set(0,.075,0)).clone();
     hip.y+=sp*.1+k.air*.07;hip.z+=sp*.14-k.air*.04;hip.x+=Math.sin(c)*(.012+sp*.05);
-    hip.z-=k.whl*.1;hip.y-=0;
+    hip.z-=k.whl*.1;hip.y+=-k.land*.13-k.tuck*.05+k.whl*.03;hip.z-=k.land*.07;hip.x+=k.miring*.09*(1-di)+k.whl*Math.sin(t*2.3)*.025;hip.y+=k.air*Math.sin(t*5)*.012;
     hip.y=mix(hip.y,b.hipSeat.y+.34,sup);hip.z=mix(hip.z,b.hipSeat.z-.24,sup);
     hip.y=mix(hip.y,b.hipSeat.y+(this.r.len.lL[0]+this.r.len.lL[1])*.93+.05,di);hip.x+=di*Math.sin(t*3)*.03;
-    let lean=this.lean+sp*.28+k.air*.16-k.whl*.22;lean=mix(lean,1.42,sup);lean=mix(lean,.1+Math.sin(t*2.6)*.06,di);lean=mix(lean,Math.max(0,this.lean-.25),k.lep*(1-sup));
+    let lean=this.lean+k.land*.3+k.tuck*.35+Math.abs(k.miring)*.1+sp*.28+k.air*.16-k.whl*.22;lean=mix(lean,1.42,sup);lean=mix(lean,.1+Math.sin(t*2.6)*.06,di);lean=mix(lean,Math.max(0,this.lean-.25),k.lep*(1-sup));
     const hands=[0,1].map(i=>{const g=this.grip(i,new THREE.Vector3());g.y+=.028;g.z-=.05;const x=i?-1:1;
       const f=Math.max(k.lep,di);if(f>.01)g.lerp(new THREE.Vector3(x*.78,hip.y+.52+Math.sin(t*4+i*2)*.07,hip.z+.12),f);
-      if(k.cheer>.01&&i==0)g.lerp(new THREE.Vector3(.34,hip.y+.98+Math.sin(t*11)*.05,hip.z+.1),k.cheer);return g});
+      if(k.cheer>.01&&i==0)g.lerp(new THREE.Vector3(.34,hip.y+.98+Math.sin(t*11)*.05,hip.z+.1),k.cheer);if(k.menang>.01)g.lerp(new THREE.Vector3(x*(.34+.05*Math.sin(t*6)),hip.y+.98+Math.sin(t*9+i*1.6)*.09,hip.z+.12),k.menang);return g});
     const feet=[0,1].map(i=>{const p=b.pedals[i].position,x=i?-1:1,v=new THREE.Vector3(x*(b.pedals[i].userData?.x||Math.abs(p.x)+.055),b.BB.y-cs[i]*b.cl+this.r.ankle+.012,b.BB.z-sn[i]*b.cl*-1*-1-.075);
       v.z=b.BB.z+(-sn[i])*b.cl-.075;
       if(sup>.01)v.lerp(new THREE.Vector3(x*(.1+.03*Math.sin(t*3+i)),hip.y+.03+Math.sin(t*7+i*3)*.035,hip.z-.84),sup);
-      if(di>.01)v.lerp(new THREE.Vector3(x*.075,b.hipSeat.y+this.r.ankle+.0,b.hipSeat.z+(i?-.05:.04)),di);return v});
-    const free=Math.max(k.lep,di);
-    pose(this.r,{hip,lean,hands,feet,footPitch:[0,1].map(i=>mix(.12+sn[i]*.22,1.35,sup)),headPitch:mix(-.02,-.25,sup)-k.whl*.1,headYaw:-(s.steer||0)*-.5,twist:Math.sin(c)*.03*(1+sp*2),kneeOut:.2,elbow:free>.5?[.2,-1,-.3]:[.75,-.55,-.2],
+      if(k.diam>.01&&i==1)v.lerp(new THREE.Vector3(.27,this.r.ankle+.012,b.BB.z+.03),k.diam*(1-sup)*(1-di));if(k.tuck>.01){v.y+=k.tuck*.03}if(di>.01)v.lerp(new THREE.Vector3(x*.075,b.hipSeat.y+this.r.ankle+.0,b.hipSeat.z+(i?-.05:.04)),di);return v});
+    const free=Math.max(k.lep,di,k.menang);
+    pose(this.r,{hip,lean,hands,feet,footPitch:[0,1].map(i=>mix(.12+sn[i]*.22,1.35,sup)),headPitch:mix(-.02,-.25,sup)-k.whl*.1,headYaw:(s.steer||0)*.5+k.miring*.45,twist:Math.sin(c)*.03*(1+sp*2)+k.miring*.16+k.lep*Math.sin(t*2)*.12,kneeOut:.2,elbow:free>.5?[.2,-1,-.3]:[.75,-.55,-.2],
       handDir:free>.5?[1,.1,.2]:[.05,-.42,1]});
   }
 }

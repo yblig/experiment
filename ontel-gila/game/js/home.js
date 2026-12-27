@@ -40,7 +40,7 @@ export async function buildHome(scene,q){
   Promise.all([ph('metal_tool_chest',-2.4,-.62,0,1),ph('spray_paint_bottles',-5.6,-.6,.3,1,.94),ph('boombox',-4.5,-.65,.2,1,.94),ph('tire_pump',-1.5,.2,.6,1),ph('old_tyre',-6.45,3.4,.4,1),ph('old_tyre',-6.42,3.35,1.2,1,.2),ph('plastic_monobloc_chair',-1.7,1.6,-1.9,1),ph('cardboard_box',-1.55,3.4,.3,1)]);
   // cahaya
   const amb=new THREE.HemisphereLight(0xfff4e2,0x8a7560,1.0);scene.add(amb);const sp=new THREE.SpotLight(0xfff1dc,42,9,.75,.6,1.6);sp.position.set(-3.1,2.92,3.3);sp.target.position.set(-4,.3,1.6);sp.castShadow=true;sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.0006;sp.shadow.normalBias=.02;scene.add(sp,sp.target);
-  const pl=(c,i,x,z)=>{const l=new THREE.PointLight(c,i,8,1.7);l.position.set(x,2.55,z);scene.add(l);return l};H.lights=[pl(0xffe3b8,9,2.2,1.5),pl(0xffe9c8,11,.4,-3.4),pl(0x9fd8ff,8,-6.2,2.8)];
+  const pl=(c,i,x,z)=>{const l=new THREE.PointLight(c,i,8,1.7);l.position.set(x,2.55,z);scene.add(l);return l};H.lights=q?[pl(0xffe3b8,9,2.2,1.5),pl(0xffe9c8,11,.4,-3.4),pl(0x9fd8ff,8,-6.2,2.8)]:[];if(!q){amb.intensity=1.7;sp.castShadow=false}
   H.bikeAt=V(-4,.06,1.7);
   H.tour=[{n:'Ruang tamu',p:[.0,1.55,.0],t:[3.4,.9,2.2],l:28,s:27},{n:'Kamar tidur',p:[1.3,1.6,-1.5],t:[4.2,.7,-4.7],l:29},{n:'Dapur',p:[.1,1.6,-1.5],t:[-2.4,.9,-5],l:30},{n:'Kamar mandi',p:[-3.7,1.6,-3.4],t:[-6,.9,-5],l:31},{n:'Bengkel',p:[-1.6,1.6,3.3],t:[-4.4,.7,1],l:32}];
   H.block=(x,z)=>{for(const w of H.walls)if(x>w[0]&&x<w[2]&&z>w[1]&&z<w[3])return true;return false};
