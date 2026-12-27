@@ -1,0 +1,6 @@
+Ontel 20: "BMX" oleh stealth86, sketchfab.com, CC BY 4.0 (dipecah per bagian, disederhanakan, dicat ulang)
+Orang: Microsoft Rocketbox Avatar Library, lisensi MIT (dipotong per bagian, warna kulit dan baju diubah)
+Pohon, sapi, perabot rumah: Quaternius (CC0)
+Tekstur, langit, kardus, ban, kursi, boombox, kotak alat: Poly Haven (CC0)
+Suara: sfx-library (CC0) dan earshot. Telolet, ayam berkokok, pipa besi: MyInstants. Suara karakter: dibuat pemilik game di Gemini
+Ikon: Lucide (ISC). Mesin 3D: three.js (MIT). Sambungan online: Trystero (MIT)

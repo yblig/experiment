@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ontel Gila</string>
+    <string name="title_activity_main">Ontel Gila</string>
+    <string name="package_name">com.yblig.ontelgila</string>
+    <string name="custom_url_scheme">com.yblig.ontelgila</string>
+</resources>
