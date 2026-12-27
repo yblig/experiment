@@ -27,7 +27,7 @@ export const PARTS={
   sayap:{label:'Sayap',opsi:{tidak:['Tanpa',0],spoiler:['Spoiler',700],bambu:['Bambu',3000],jet:['Jet delta',8000]}},
   depan:{label:'Depan',opsi:{tidak:['Kosong',0],keranjang:['Keranjang',400],tameng:['Tameng',900]}},
   lampu:{label:'Lampu',opsi:{dinamo:['Senter kecil',0],ganda:['Mata ganda',700],led:['Batang LED',1600]}},
-  klakson:{label:'Klakson',opsi:{bel:['Bel kring',0],telolet:['Telolet',800],ayam:['Ayam jago',600],sirine:['Sirine',900]}},
+  klakson:{label:'Klakson',opsi:{bel:['Bel kring',0],telolet:['Telolet',800],ayam:['Ayam jago',600],sirine:['Sirine',900],siul:['Siulan',300],peluit:['Peluit wasit',400],pegas:['Pegas boing',500]}},
   hiasan:{label:'Hiasan',opsi:{tidak:['Polos',0],gelas:['Gelas di jari-jari',150],papan:['Papan nama',200],rumbai:['Rumbai',250],bendera:['Bendera',300]}},
   topi:{label:'Topi',opsi:{tidak:['Tanpa',0],helm:['Helm',300],caping:['Caping',0],peci:['Peci',200]}},
 };

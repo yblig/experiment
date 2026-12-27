@@ -1,7 +1,7 @@
 // Suara: rekaman di folder s/, loop halus, sama suara karakter (file TTS sendiri atau suara bawaan HP).
 import {L,LAMA} from './lines.js';
 export const vol={sfx:.9,music:.32,voice:1};let ac,buf={},master,mus,loops={};
-const NAMES=['freewheel','bell','cluck','slam','wind','cheer','splash','skid','siren','metal','thud','buy','coin','check','shaker','boo','swoosh','crickets','drops','birds','music','rocket','telolet','rooster','pipe','whoosh','impact','click','ratchet','win','popper','plastic','pop','riser','boom','toggle','box'];
+const NAMES=['freewheel','bell','cluck','slam','wind','cheer','splash','skid','siren','metal','thud','buy','coin','check','shaker','boo','swoosh','crickets','drops','birds','music','rocket','telolet','rooster','pipe','whoosh','impact','click','ratchet','win','popper','plastic','pop','riser','boom','toggle','box','tepuk','pegas','prestasi','kilap','bola','gigit','peluit','siul','jepret','langkah_jalan','langkah_rumput'];
 export function start(){if(ac){ac.resume();return}ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.connect(ac.destination);
   NAMES.forEach(async n=>{try{buf[n]=await ac.decodeAudioData(await (await fetch('s/'+n+'.mp3')).arrayBuffer());if(n=='music')music(true)}catch(e){}});}
 export function play(n,v=1,rate=1,pan=0){if(!ac||!buf[n]||document.hidden)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate*(1+(Math.random()-.5)*.05);g.gain.value=v*vol.sfx;let o=g;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.8,Math.min(.8,pan));g.connect(p);o=p}s.connect(g);o.connect(master);s.start();return s}
