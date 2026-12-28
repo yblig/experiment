@@ -1,6 +1,7 @@
 // Lalu lintas: angkot, mobil keluarga, pikap, truk, bus, motor, becak. Jalannya di lajur kiri kayak di Indonesia.
 import * as THREE from 'three';
 import {V,Kit,param} from './geo.js';
+import {MAP} from './peta.js';
 import {ROADS,ground,circles,solids,surface} from './world.js';
 import {makePerson,pose,idle} from './rider.js';
 const PI=Math.PI,St=THREE.MeshStandardMaterial;let VM;
@@ -47,9 +48,9 @@ export async function buildTraffic(scene,q,onHonk){
     if(j=='motor'){motorKit(k);info={w:.7,l:1.8,wz:[],v:11};const p=await makePerson(c2,{topi:c2=='ayu'?null:'helm'});e.g.add(p.root);p.root.updateMatrixWorld(true);if(p.sarung)p.sarung.visible=false;pose(p,{hip:V(0,.9,-.22),lean:.12,hands:[V(.28,1.07,.14),V(-.28,1.07,.14)],feet:[V(.17,.36,.06),V(-.17,.36,.06)],footPitch:0,kneeOut:.35,elbow:[.7,-.6,-.2],handDir:[0,-.2,1],headPitch:.02});p.root.traverse(o=>{if(o.isMesh)o.frustumCulled=true})}
     else info=JENIS[j](k);
     k.group({...m,...ex,cat:mt(c),pita:mt(j=='motor'?'#fff':c2||'#fff',.4)},{parent:e.g});Object.assign(e,info);
-    e.road=i%3==2||j=='truk'?'A':i%2?'B':'A';e.dir=(cnt[e.road]++)%2?1:-1;e.s=(cnt[e.road]*.137*ROADS[e.road].len*1.7)%ROADS[e.road].len;e.sp=e.v;scene.add(e.g);T.list.push(e)}
+    e.road=!ROADS.B||i%3==2||j=='truk'?'A':i%2?'B':'A';e.dir=(cnt[e.road]++)%2?1:-1;e.s=(cnt[e.road]*.137*ROADS[e.road].len*1.7)%ROADS[e.road].len;e.sp=e.v;scene.add(e.g);T.list.push(e)}
   // becak parkir + orang duduk
-  for(const[x,z,r,c]of[[147,-14,PI/2,'#c1121f'],[-6,-134,.4,'#1d4ed8'],[214,8.2,PI,'#0e9f6e']]){const g=becak().group({...m,...ex,cat:mt(c),tenda:Object.assign(mt('#20232a',.7,0),{side:2})});g.position.set(x,ground(x,z)+(x>130?.12:0),z);g.rotation.y=r;scene.add(g);circles.push({x,z,r:.9})}
+  for(const[x,z,r,c]of MAP!=1?[]:[[147,-14,PI/2,'#c1121f'],[-6,-134,.4,'#1d4ed8'],[214,8.2,PI,'#0e9f6e']]){const g=becak().group({...m,...ex,cat:mt(c),tenda:Object.assign(mt('#20232a',.7,0),{side:2})});g.position.set(x,ground(x,z)+(x>130?.12:0),z);g.rotation.y=r;scene.add(g);circles.push({x,z,r:.9})}
   const D=new THREE.Object3D(),Mx=new THREE.Matrix4(),Rx=new THREE.Matrix4();
   const at=(r,s,o)=>{const n=r.s.length-1;s=((s%n)+n)%n;const i=s|0,f=s-i,a=r.s[i],b=r.s[(i+1)%(n+1)];o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f;o.y=a.y+(b.y-a.y)*f;o.tx=a.tx+(b.tx-a.tx)*f;o.tz=a.tz+(b.tz-a.tz)*f;return o};const P={},P2={};
   T.update=(dt,pl,night)=>{let wi=0;if(T.tutup)for(const e of T.list)e.g.visible=false;else for(const e of T.list){const r=ROADS[e.road],n=r.s.length-1;let want=e.v;

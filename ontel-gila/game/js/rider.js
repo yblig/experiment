@@ -91,9 +91,9 @@ export function pose(r,p){
     pl.set(0,0,0);w1.copy(p.feet[i]).applyMatrix4(R.matrixWorld);const pole=new THREE.Vector3(s*(p.kneeOut??.18),p.kneeUp??.35,p.kneeFwd??1).applyQuaternion(rq);
     limb(r,'UpperLeg'+S,'LowerLeg'+S,'Foot'+S,w1,pole,r.len['l'+S]);
     tq.setFromEuler(e1.set(Array.isArray(p.footPitch)?p.footPitch[i]:p.footPitch||0,p.footYaw||0,0,'YXZ'));setWQ(B['Foot'+S],q1.copy(rq).multiply(tq).multiply(r.footQ[S]));
-    w1.copy(p.hands[i]).applyMatrix4(R.matrixWorld);const el=p.elbow||[.6,-.7,-.25];pole.set(s*el[0],el[1],el[2]).applyQuaternion(rq);
+    w1.copy(p.hands[i]).applyMatrix4(R.matrixWorld);const el=i&&p.el1&&p.ikut?.[1]>.3?p.el1:p.elbow||[.6,-.7,-.25];pole.set(s*el[0],el[1],el[2]).applyQuaternion(rq);
     limb(r,'UpperArm'+S,'LowerArm'+S,'Hand'+S,w1,pole,r.len['a'+S]);
-    if(p.handDir){const hd=i&&p.handDir1||p.handDir,f=a1.set(s*hd[0],hd[1],hd[2]).normalize(),n=a2.set(s*(p.palm?p.palm[0]:0),p.palm?p.palm[1]:-1,p.palm?p.palm[2]:0);n.addScaledVector(f,-n.dot(f)).normalize();a3.crossVectors(n,f);mat.makeBasis(a3,n,f);setWQ(B['Hand'+S],q1.copy(rq).multiply(tq.setFromRotationMatrix(mat)).multiply(r.handQ[S]))}
+    if(p.handDir){const hd=i&&p.handDir1||p.handDir,f=a1.set(s*hd[0],hd[1],hd[2]).normalize();if(p.ikut?.[i]>.05){B['LowerArm'+S].getWorldPosition(w1);B['Hand'+S].getWorldPosition(w2b);w2b.sub(w1).normalize().applyQuaternion(q2.copy(rq).invert());f.lerp(w2b,Math.min(1,p.ikut[i]*1.6)).normalize()}const n=a2.set(s*(p.palm?p.palm[0]:0),p.palm?p.palm[1]:-1,p.palm?p.palm[2]:0);n.addScaledVector(f,-n.dot(f)).normalize();a3.crossVectors(n,f);mat.makeBasis(a3,n,f);setWQ(B['Hand'+S],q1.copy(rq).multiply(tq.setFromRotationMatrix(mat)).multiply(r.handQ[S]))}
     i++}
 }
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -101,7 +101,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const camp=(a,b,w)=>{a.hip.lerp(b.hip,w);for(const i of[0,1]){a.hands[i].lerp(b.hands[i],w);a.feet[i].lerp(b.feet[i],w);a.fp[i]=mix(a.fp[i],b.fp[i],w);a.elbow[i]=mix(a.elbow[i],b.elbow[i],w)}a.elbow[2]=mix(a.elbow[2],b.elbow[2],w);for(const k of['lean','headPitch','headYaw','headRoll','twist','yaw','roll','kneeOut','free','fr0','fr1','fy'])a[k]=mix(a[k],b[k],w)};
 const salin=o=>({...o,hip:o.hip.clone(),hands:o.hands.map(v=>v.clone()),feet:o.feet.map(v=>v.clone()),fp:[...o.fp],elbow:[...o.elbow]});
 export class BikeRider{
-  constructor(r,bk){this.r=r;this.k={sup:0,whl:0,lep:0,diri:0,sprint:0,air:0,cheer:0,land:0,diam:0,menang:0,tuck:0,miring:0,rem:0,siap:0,endo:0};this.t=Math.random()*9;this.g=0;this.gw=0;this.gt=0;this.A=0;this.sy=this.sv=0;this.sx=this.sxv=0;this.set(bk)}
+  constructor(r,bk){this.r=r;this.k={sup:0,whl:0,lep:0,diri:0,sprint:0,air:0,cheer:0,land:0,diam:0,menang:0,tuck:0,miring:0,rem:0,siap:0,endo:0,mundur:0,hop:0};this.t=Math.random()*9;this.g=0;this.gw=0;this.gt=0;this.A=0;this.sy=this.sv=0;this.sx=this.sxv=0;this.set(bk)}
   set(bk){this.bk=bk;bk.frame.add(this.r.root);this.r.root.position.set(0,0,0);this.r.root.rotation.set(0,0,0);
     // cari condong badan biar tangan pas sampai setang
     bk.root.updateMatrixWorld(true);const g=this.grip(0,new THREE.Vector3()),r=this.r,L=(r.len.aL[0]+r.len.aL[1])*.9;let best=9;this.lean=.2;for(let a=-.2;a<1.15;a+=.02){const y=bk.hipSeat.y+.07+Math.cos(a)*r.shoulderUp,z=bk.hipSeat.z+Math.sin(a)*r.shoulderUp,d=Math.abs(Math.hypot(g.y+.04-y,g.z-z,.09)-L);if(d<best){best=d;this.lean=a}}}
@@ -118,27 +118,27 @@ export class BikeRider{
     const sp=k.sprint*(1-k.sup)*(1-k.diri)*(1-this.gw),sup=k.sup,di=k.diri,L=this.r.len,kaki=L.lL[0]+L.lL[1],nap=Math.sin(t*1.9);
     const hip=hp.copy(b.hipSeat).add(w1.set(0,.075,0)).clone();
     hip.y+=sp*.1+k.air*.07+this.sy;hip.z+=sp*.14-k.air*.04-k.rem*.05;hip.x+=Math.sin(c)*(.012+sp*.055);
-    hip.z-=k.whl*.1;hip.y+=-k.land*.13-k.siap*.08-k.tuck*.05+k.whl*.03;hip.z-=k.land*.07+k.siap*.05;hip.x+=this.sx*.18*(1-di)+k.whl*Math.sin(t*2.3)*.025;hip.y+=k.air*Math.sin(t*5)*.012+k.endo*.05;hip.z-=k.endo*.12;
+    hip.z-=k.whl*.04;hip.y+=-k.land*.13-k.siap*.08-k.tuck*.05+k.whl*.03;hip.z-=k.land*.07+k.siap*.05;if(k.mundur>.01){const ph=(s.jarak||0)*4.2;hip.y-=k.mundur*(.05-.02*Math.abs(Math.cos(ph)));hip.x+=k.mundur*Math.cos(ph)*.03;hip.z+=k.mundur*.05}hip.x+=this.sx*.18*(1-di)+k.whl*Math.sin(t*2.3)*.025;hip.y+=k.air*Math.sin(t*5)*.012+k.endo*.13+k.hop*.06;hip.z-=k.endo*.1;
     hip.y=mix(hip.y,b.hipSeat.y+.34,sup);hip.z=mix(hip.z,b.hipSeat.z-.24,sup);
-    hip.y=mix(hip.y,b.hipSeat.y+kaki*(.93-.1*Math.min(1,Math.abs(this.sx)*3)-k.land*.2)+.05,di);hip.x+=di*Math.sin(t*3)*.03;
-    let lean=this.lean+k.land*.3+k.siap*.22+k.tuck*.35+Math.abs(k.miring)*.1+sp*(.28+.04*Math.sin(c*2))+k.air*.16-k.whl*.22-k.rem*.12+nap*.012;lean=mix(lean,1.42,sup);lean=mix(lean,.1+Math.sin(t*2.6)*.06+k.land*.3,di);lean=mix(lean,Math.max(0,this.lean-.25),k.lep*(1-sup));
+    hip.y=mix(hip.y,b.hipSeat.y+kaki*(.88-.08*Math.min(1,Math.abs(this.sx)*3)-k.land*.2)+.05,di);hip.x+=di*Math.sin(t*2.2)*.012;hip.z+=di*.02;
+    let lean=this.lean+k.land*.3+k.siap*.22+k.tuck*.35+Math.abs(k.miring)*.1+sp*(.28+.04*Math.sin(c*2))+k.air*.16+k.whl*.2-k.rem*.12+nap*.012;lean=mix(lean,1.42,sup);lean=mix(lean,.16+Math.sin(t*2.2)*.03+k.land*.3,di);lean+=k.endo*.18;lean=mix(lean,Math.max(0,this.lean-.25),k.lep*(1-sup));
     const G=[0,1].map(i=>{const g=this.grip(i,new THREE.Vector3());g.y+=.028;g.z-=.05;return g}),ay2=Math.sin(t*4);
     const hands=[0,1].map(i=>{const g=G[i].clone(),x=i?-1:1;
       const f=Math.max(k.lep,di);if(f>.01)g.lerp(new THREE.Vector3(x*.78,hip.y+.52+Math.sin(t*4+i*2)*.07-x*this.sx*.6,hip.z+.12),f);
       if(k.cheer>.01&&i==0)g.lerp(new THREE.Vector3(.34,hip.y+.98+Math.sin(t*11)*.05,hip.z+.1),k.cheer);if(k.menang>.01)g.lerp(new THREE.Vector3(x*(.34+.05*Math.sin(t*6)),hip.y+.98+Math.sin(t*9+i*1.6)*.09,hip.z+.12),k.menang);return g});
     const feet=[0,1].map(i=>{const p=b.pedals[i].position,x=i?-1:1,v=new THREE.Vector3(x*(b.pedals[i].userData?.x||Math.abs(p.x)+.055),b.BB.y-cs[i]*b.cl+this.r.ankle+.012,b.BB.z+(-sn[i])*b.cl-.075);
       if(sup>.01)v.lerp(new THREE.Vector3(x*(.1+.03*Math.sin(t*3+i)),hip.y+.03+Math.sin(t*7+i*3)*.05,hip.z-.84),sup);
-      if(k.diam>.01&&i==1)v.lerp(new THREE.Vector3(.27,this.r.ankle+.012,b.BB.z+.03),k.diam*(1-sup)*(1-di));if(k.tuck>.01){v.y+=k.tuck*.03}if(di>.01)v.lerp(new THREE.Vector3(x*.075,b.hipSeat.y+this.r.ankle+.0,b.hipSeat.z+(i?-.05:.04)),di);return v});
-    const lihat=clamp((s.steer||0)*.5+k.miring*.55,-.7,.7),o={hip,lean,hands,feet,fp:[0,1].map(i=>mix(.12+sn[i]*.22,1.35,sup)),headPitch:mix(-.02,-.25,sup)-k.whl*.1+k.land*.12+k.rem*.06+this.sy*.8,headYaw:lihat+k.diam*.25*Math.sin(t*.7),headRoll:-this.sx*.55,twist:Math.sin(c)*.03*(1+sp*2.4)+k.miring*.16+k.lep*Math.sin(t*2)*.12,yaw:0,roll:-this.sx*.35-Math.sin(c)*sp*.05,kneeOut:.2,elbow:[.75,-.55,-.2],free:Math.max(k.lep,di,k.menang),fr0:k.cheer,fr1:0,fy:0,by:0,br:0,wh:0};
+      if(k.mundur>.01){const ph=(s.jarak||0)*4.2+(i?Math.PI:0),up=Math.max(0,Math.sin(ph));v.lerp(new THREE.Vector3(x*.25,this.r.ankle+.012+up*.12,b.BB.z+.12-Math.cos(ph)*.24),k.mundur)}if(k.diam>.01&&i==1)v.lerp(new THREE.Vector3(-.27,this.r.ankle+.012,b.BB.z+.06),k.diam*(1-sup)*(1-di));if(k.tuck>.01){v.y+=k.tuck*.03}if(di>.01)v.lerp(new THREE.Vector3(x*.11,b.hipSeat.y+this.r.ankle+.0,b.hipSeat.z+(i?-.02:.03)),di);return v});
+    const lihat=clamp((s.steer||0)*.5+k.miring*.55,-.7,.7),o={hip,lean,hands,feet,fp:[0,1].map(i=>mix(.12+sn[i]*.22,1.35,sup)),headPitch:mix(-.02,-.25,sup)+k.whl*.62-k.endo*.55+k.land*.12+k.rem*.06+this.sy*.8,headYaw:lihat+k.diam*.25*Math.sin(t*.7)-k.mundur*.95,headRoll:-this.sx*.55,twist:-k.mundur*.18+Math.sin(c)*.03*(1+sp*2.4)+k.miring*.16+k.lep*Math.sin(t*2)*.12,yaw:0,roll:-this.sx*.35-Math.sin(c)*sp*.05,kneeOut:.2+di*.18,elbow:[.75,-.55,-.2],free:Math.max(k.lep,di,k.menang),fr0:k.cheer,fr1:0,fy:0,by:0,br:0,wh:0};
     if(o.free>0){const w=Math.min(1,o.free*2);o.elbow=[mix(.75,.2,w),mix(-.55,-1,w),mix(-.2,-.3,w)]}
-    if(this.gw>.01&&GAYA[this.g]){const T=salin(o);GAYA[this.g].f(T,{t:this.gt+3,sd:b.hipSeat,g:G,an:this.r.ankle,kaki,b,A:this.A,sr:s.sisi||1,air:s.air});camp(o,T,smooth(this.gw));const w=smooth(this.gw);o.by=GAYA[this.g].put?T.by:T.by*w;o.wh=T.wh;o.br=T.br*w}
+    if(this.gw>.01&&GAYA[this.g]){const T=salin(o);GAYA[this.g].f(T,{T:(x,y,z)=>{const v=new THREE.Vector3(x,y,z+(b.b?.ra?0:0));b.root.updateWorldMatrix(true,false);const w=b.root.parent?b.root.parent.localToWorld(v):v;return this.r.root.worldToLocal(w)},t:this.gt+3,sd:b.hipSeat,g:G,an:this.r.ankle,kaki,b,A:this.A,sr:s.sisi||1,air:s.air});camp(o,T,smooth(this.gw));const w=smooth(this.gw);o.by=GAYA[this.g].put?T.by:T.by*w;o.wh=T.wh;o.br=T.br*w}
     // sepeda ikut gaya: setang muter, badan sepeda muter, sepeda dimiringin
     this.by=o.by;this.br=o.br;const wh=o.wh,F=b.frame,P=b.steer.position,Q=this.r.root;if(wh||this.wh0){F.rotation.y=wh;const cw=Math.cos(wh),sw=Math.sin(wh);F.position.set(P.x-(P.x*cw+P.z*sw),0,P.z-(-P.x*sw+P.z*cw));Q.rotation.y=-wh;Q.position.set(P.x*cw-P.z*sw,0,P.x*sw+P.z*cw).multiplyScalar(-1).add(w2.set(P.x,0,P.z));this.wh0=wh}
     const hd=i=>{const f=Math.max(o.free,i?o.fr1:o.fr0);return f>.5?[1,.1,.2]:[.05,-.42,1]};
-    pose(this.r,{...o,footPitch:o.fp,footYaw:o.fy,handDir:hd(0),handDir1:hd(1)});
+    pose(this.r,{...o,ikut:[Math.max(o.free,o.fr0),Math.max(o.free,o.fr1)],footPitch:o.fp,footYaw:o.fy,handDir:hd(0),handDir1:hd(1)});
   }
 }
-const w2=new THREE.Vector3(),smooth=x=>x*x*(3-2*x),clamp=THREE.MathUtils.clamp;
+const w2=new THREE.Vector3(),w2b=new THREE.Vector3(),smooth=x=>x*x*(3-2*x),clamp=THREE.MathUtils.clamp;
 export function idle(r,t,o={}){ // berdiri: ngobrol, dadah, goyang
   const h=r.hip0,s=Math.sin(t*1.7),w=o.wave||0,tk=o.talk||0;
   pose(r,{hip:hp.set(s*.012,h.y-.012,h.z).clone(),lean:.02+.015*Math.sin(t*2),yaw:o.yaw||0,twist:s*.02,headYaw:(o.look||0)+.12*Math.sin(t*.7),headPitch:.04*Math.sin(t*2.3)*(1+tk),

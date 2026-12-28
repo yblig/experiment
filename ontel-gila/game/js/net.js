@@ -11,8 +11,8 @@ export class Net{
       m.onPeerJoin(c=>p.send(this.prof,{target:c.peerId}));m.onPeerLeave(c=>this.gone(c.peerId));
       this.sendS=d=>s.send(d);this.sendP=d=>p.send(d);this.sendC=d=>c.send(d);this.sendR=d=>rr.send(d);this.bye=()=>m.leave()}
     this.on=true;return code}
-  slim(p){const q={n:p.n,c:p.c,o:p.o,b:p.b,l:p.l,p:p.p,m:p.m};if(JSON.stringify(q).length>3400)q.p='';return q}
-  prof_(i,d){if(!d||typeof d!='object')return;const c=d.c,n=String(d.n||'Teman').slice(0,16),ph=typeof d.p=='string'&&d.p.length<9000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.p)?d.p:'';const k=JSON.stringify([n,c,d.o,d.b,d.l,ph.length,d.m]);const e=this.peers[i]??={};if(e.k===k)return;e.k=k;this.h.profile(i,{n,c,o:String(d.o||'dito'),b:String(d.b||''),l:String(d.l||''),p:ph,m:d.m==2||d.m==3?d.m:1})}
+  slim(p){const q={n:p.n,c:p.c,o:p.o,b:p.b,l:p.l,p:p.p,m:p.m,w:p.w};if(JSON.stringify(q).length>3400)q.p='';return q}
+  prof_(i,d){if(!d||typeof d!='object')return;const c=d.c,n=String(d.n||'Teman').slice(0,16),ph=typeof d.p=='string'&&d.p.length<9000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.p)?d.p:'';const k=JSON.stringify([n,c,d.o,d.b,d.l,ph.length,d.m,d.w]);const e=this.peers[i]??={};if(e.k===k)return;e.k=k;this.h.profile(i,{n,c,o:String(d.o||'dito'),b:String(d.b||''),l:String(d.l||''),p:ph,m:Number.isInteger(d.m)&&d.m>=1&&d.m<=5?d.m:1,w:typeof d.w=='string'&&/^[a-z0-9]{3,24}$/i.test(d.w)?d.w:''})}
   state(i,s){if(!Array.isArray(s)||s.length<12||s.some(v=>typeof v!='number'||!isFinite(v)))return;const e=this.peers[i]??={};this.h.state(i,s)}
   gone(i){if(this.peers[i]){delete this.peers[i];this.h.gone(i)}}
   send(s){if(this.on)try{const r=this.sendS(s);r?.catch?.(()=>{})}catch(e){}}

@@ -34,6 +34,7 @@ export function pura(k,o={}){const{w=17,d=20,n=7,h=6}=o;candiBentarDi(k,0,d/2,3,
   // padmasana
   const X=w*.33,Z=-d*.02;k.box('paras',1.9,.6,1.9,X,.3,Z);k.box('bata',1.4,.9,1.4,X,1.05,Z);k.box('paras',1.55,.2,1.55,X,1.6,Z);k.box('bata',1,1.2,1,X,2.3,Z);k.box('paras',1.3,.16,1.1,X,2.98,Z);k.box('paras',1.1,1.1,.18,X,3.6,Z-.45);k.box('gold',.6,.7,.06,X,3.55,Z-.34);k.solid(1.9,1.9,X,Z);bale(k,-w*.28,d*.2);tedung(k,-1.9,-d*.12,'#fbf8ee');tedung(k,1.7,-d*.12,'#f4c430');k.solid(4.4,4.4,-w*.2,-d*.26)}
 const candiBentarDi=(k,x,z,gap,h)=>{const X=k.X,o=[k.ox,k.oz],T=new THREE.Matrix4().makeTranslation(x,0,z);k.X=X.clone().multiply(T);const c=C(k.ry),s=S(k.ry);k.ox=o[0]+x*c+z*s;k.oz=o[1]-x*s+z*c;candiBentar(k,gap,h);k.X=X;[k.ox,k.oz]=o};
+export const baleSaja=k=>bale(k,0,0,3.6,3);
 // rumah pekarangan Bali: angkul angkul, tembok, dua bale, sanggah
 export function rumahBali(k,o={}){const w=(o.w||9)+2.5,d=9.5,f=d/2+.4;for(const e of[-1,1]){tembokB(k,e*1.7,e*w/2,f,0,1.35);tembokB(k,-d/2,f,e*w/2,1,1.35);k.box('bata',.8,2.5,.9,e*1.2,1.25,f);k.box('paras',.95,.2,1.05,e*1.2,2.5,f);k.box('paras',.4,1.3,.98,e*1.2,1.4,f)}tembokB(k,-w/2,w/2,-d/2,0,1.35);k.box('paras',3.3,.25,1.1,0,2.72,f);limas(k,'roof',3.9,2,1,2.85,0,f,.25);kerucut(k,'paras',.14,.5,0,3.8,f);k.box('emasu',.75,2.2,.1,-.42,1.15,f-.2);k.box('emasu',.75,2.2,.1,.75,1.15,f-.6,0,1.2);
   // bale daja
@@ -117,7 +118,7 @@ export function bangunDaerah(c){const{k,M,W,ROADS,ground,roadDist,occ,free,along
     taruh(243,28,PI/2,12,jamGadang);tm('Jam Gadang','landmark',243,14,'#b5562b');
     {const s=A[(hi+40)%A.length];k.place(s.x,s.y,s.z,Math.atan2(s.tx,s.tz));for(const e of[-1,1]){k.box('minang',2.2,6.4,2.2,e*7,3.2,0);k.solid(2.4,2.4,e*7,0,7);const X=k.X;k.X=X.clone().multiply(new THREE.Matrix4().makeTranslation(e*7,6.4,0));gonjong(k,2.6,3,1.2,0,{lb:.5,na:1.2});k.X=X}k.box('minang',12,1,1,0,6.3,0);const X=k.X;k.X=X.clone().multiply(new THREE.Matrix4().makeTranslation(0,6.7,0));gonjong(k,9,2.6,1.5,0,{lb:1.2,na:1.6});k.X=X;c.papan(k,6.3,.56)}
     for(let i=60;i<A.length-20;i+=88){const s=A[i];if(s.z>240&&Math.abs(s.x)<125)continue;for(const e of[-1,1]){const p=along('A',i,e*17);if(!free(p.x,p.z,9)||roadDist(p.x,p.z)<13)continue;taruh(p.x,p.z,p.ry,9,q=>{gadang(q,{w:8});rangkiang(q,-4,7.2)});break}}
-  }else{ // Jakarta
+  }else if(MAP==4){ // Jakarta
     taruh(10,-120,0,34,monas);tm('Monas','landmark',10,-94,'#c9971c');
     {const s=A[(hi+44)%A.length];k.place(s.x,s.y,s.z,Math.atan2(s.tx,s.tz));for(const e of[-1,1]){k.col='#f6e7b4';k.box('wall',2,6,2,e*7,3,0);k.box('green',2.1,.5,2.1,e*7,1,0);limas(k,'roof',3,3,1.6,6,e*7,0,.1);k.solid(2.1,2.1,e*7,0,7);ondelDi(k,e*9.4,.4,e>0)}k.box('green',12.4,1.1,.7,0,5.6,0);k.col='#f2c230';for(let i=0;i<24;i++)k.at('plain',new THREE.ConeGeometry(.26,.55,3),-6+i*.52,4.8,.3,PI,PI,0,[1,1,.3]);limas(k,'roof',13,2.4,1.4,6.1,0,0,.6);c.papan(k,5.6,.4)}
     {const p=dekat('H',10,-222),x=p.x-31,z=-222;taruh(x,z,PI/2,18,q=>kotaTua(q,28));tm('Kota Tua','landmark',x+14,z,'#8a5a3b')}
