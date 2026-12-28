@@ -1,7 +1,7 @@
-// Penghubung antar HP: dua server pesan publik dipakai barengan, pesan kembar dibuang. Kalau satu mati, yang satu jalan terus.
+// Penghubung antar HP: tiga server pesan publik dipakai barengan, pesan kembar dibuang. Kalau satu mati atau diblok wifi, yang lain jalan terus.
 import {connect} from '../lib/mqtt.esm.js';
 const loc=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),q=new URLSearchParams(location.search).get('broker');
-const B=loc&&q?[q]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const B=loc&&q?[q]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 export const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');
 export class Net{
   constructor(me,on,stat){this.me=me;this.on=on;this.stat=stat;this.seen=new Map;this.n=0;this.boot=uid();this.c=[]}
