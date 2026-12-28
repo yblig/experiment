@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DOR! Tembak-tembakan pake kamera</title>
+<meta name="description" content="Main tembak-tembakan bareng temen, HP masing-masing jadi pistolnya.">
+<meta name="theme-color" content="#ff4e1a">
+<meta property="og:title" content="DOR! Tembak-tembakan pake kamera"><meta property="og:description" content="Masuk room, arahin kamera ke temenmu, dor.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff4e1a'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2315110e' stroke-width='3'/%3E%3Cpath d='M16 3v8M16 21v8M3 16h8M21 16h8' stroke='%2315110e' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body data-s="home">
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="fx"></canvas>
+<div id="frost"></div><div id="hurt"></div>
+
+<section class="scr" id="home"><div class="wrap">
+  <h1>DOR!</h1><p class="tag">HP kamu jadi pistolnya. Arahin kamera ke temenmu, tembak, darah dia berkurang di HP-nya.</p>
+  <img class="hero" src="img/hero.webp" alt="">
+  <div class="form"><label for="nama">Nama kamu</label><input id="nama" maxlength="12" autocomplete="off" placeholder="Budi">
+  <button class="b ink" id="bikin">Bikin room</button>
+  <div class="row"><input id="kode" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Kode room" aria-label="Kode room"><button class="b paper" id="masuk">Masuk</button></div>
+  <button class="lnk" id="solo">Latihan sendiri dulu</button><p class="err" id="herr" role="alert"></p></div>
+</div></section>
+
+<section class="scr" id="lobby"><div class="wrap">
+  <header class="lh"><button class="ic" id="keluar" aria-label="Keluar room"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><small>Kode room</small><b id="lkode">00000</b></div><button class="b paper sm" id="bagi">Bagiin link</button></header>
+  <div class="stat"><span id="snet">Nyambung</span><span id="sai">Nyiapin kamera</span></div>
+  <h2>Pemain <i id="cnt">1</i></h2><ul id="list"></ul><p class="note" id="lnote"></p>
+  <div class="dur" id="dur" role="radiogroup" aria-label="Lama main"><button data-m="3">3 menit</button><button data-m="5" class="on">5 menit</button><button data-m="10">10 menit</button></div>
+  <button class="b ink" id="mulai">Mulai</button><p class="safe">Jangan main di jalan yang ada motornya. Kalo lari, liat depan, jangan liat layar.</p>
+</div></section>
+
+<section class="scr clr" id="scan"><div class="sbox"><i></i><i></i><i></i><i></i></div>
+  <div class="stop"><small id="sstep">1 dari 2</small><b id="sname"></b><span id="shint"></span></div>
+  <div class="sbtm"><button class="b paper sm" id="sbatal">Batal</button><button id="sjepret" aria-label="Scan"><i></i></button><div id="ssw"></div></div></section>
+
+<section class="scr clr" id="game">
+  <div class="top"><div class="hp"><b id="hpn">100</b><div class="bar"><i id="hpg"></i><i id="hpb"></i></div></div><div class="tm" id="tm">5:00</div><div class="kd"><span><b id="k">0</b>bunuh</span><span><b id="d">0</b>mati</span></div></div>
+  <ul id="feed"></ul><div id="msg"></div><div id="tname"></div>
+  <div class="ctl"><button id="scope" aria-label="Zoom"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button><button id="rel" aria-label="Isi ulang"><b id="am">12</b><small id="mx">12</small></button><button id="fire" aria-label="Tembak"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/></svg></button></div>
+  <div id="guns"></div><button class="ic q" id="udah" aria-label="Selesai"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</section>
+<section id="dead"><small>Kena dor sama</small><b id="dby"></b><span id="dw"></span><div id="dcd">5</div><p>Lari dulu, cari tempat sembunyi</p></section>
+<div id="count"></div>
+<section class="scr" id="end"><div class="wrap"><small class="k">Waktu habis</small><h1 id="win"></h1><ol id="rank"></ol><button class="b ink" id="lagi">Balik ke room</button></div></section>
+<div id="toast" role="status"></div>
+<script type="module" src="js/main.js"></script></body></html>

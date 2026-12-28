@@ -1,0 +1,7 @@
+const N='pistol1 pistol2 pistol3 revolver1 revolver2 smg1 smg2 smg3 ak1 ak2 ak3 m41 m42 m43 shotgun1 shotgun2 sniper1 sniper2 minigun1 minigun2 minigun3 roket1 boom1 boom2 laser1 laser2 plasma1 plasma2 petir1 petir2 es1 beku reload pump switch kosong hit head kena kaca whiz mati hidup kill streak tik mulai menang join klik scan jepret jantung'.split(' ');
+let A,out;const raw={},buf={};N.forEach(n=>raw[n]=fetch(`snd/${n}.mp3`).then(r=>r.arrayBuffer()).catch(()=>null));
+export function wake(){if(A){A.state!='running'&&A.resume();return}A=new(window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});const c=A.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=9;c.attack.value=.002;c.release.value=.12;out=A.createGain();out.gain.value=.9;out.connect(c).connect(A.destination);
+  for(const n of N)raw[n].then(b=>b&&A.decodeAudioData(b,d=>{const x=d.getChannelData(0);let i=0;while(i<x.length&&Math.abs(x[i])<.02)i++;buf[n]={d,o:Math.max(0,i/d.sampleRate-.002)}},()=>{}))}
+export function snd(n,v=1,rate=1,when=0){const b=buf[n];if(!A||!b)return;const s=A.createBufferSource(),g=A.createGain();s.buffer=b.d;s.playbackRate.value=rate;g.gain.value=v;s.connect(g).connect(out);s.start(A.currentTime+when,b.o)}
+let L={};export function shotSnd(G){let i;do i=1+(Math.random()*G.t|0);while(G.t>1&&i==L[G.id]);L[G.id]=i;snd(G.id+i,G.auto?.62:.85,.96+Math.random()*.08);if(G.pump)snd('pump',.5,1,.38)}
+export const pick=(a,...r)=>snd(a[Math.random()*a.length|0],...r);
