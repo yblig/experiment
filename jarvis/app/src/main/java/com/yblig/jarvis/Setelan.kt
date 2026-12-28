@@ -9,7 +9,7 @@ object Setelan {
     private lateinit var app: Context
     lateinit var store: Store
     val DEF = mapOf("aktif" to "1", "suara" to "6", "cepat" to "105", "bahasa" to "auto", "denger" to "id-ID", "stt" to "auto", "mesin" to "natural", "peka" to "med", "terus" to "0", "sahut" to "0",
-        "teks" to "1", "warna" to "kuning", "kota" to "Denpasar", "cctvFreeze" to "1", "claudeDikte" to "1", "claudeKirim" to "1", "mata" to "1", "langkah" to "5", "nama" to "", "geminiKey" to "", "kataku" to "")
+        "teks" to "1", "warna" to "kuning", "kota" to "Denpasar", "cctvFreeze" to "1", "claudeDikte" to "1", "claudeKirim" to "1", "mata" to "1", "langkah" to "8", "nama" to "", "geminiKey" to "", "kataku" to "")
     fun init(c: Context) { if (!::app.isInitialized) { app = c.applicationContext; store = Store(File(app.filesDir, "data.json")) } }
     val ctx: Context get() = app
     private fun p() = app.getSharedPreferences("jarvis", Context.MODE_PRIVATE)

@@ -34,6 +34,9 @@ interface Dev {
     fun stopSemua()
     fun ui(page: String)
     fun rekam(on: Boolean): Boolean
+    fun jeda(ms: Long)
+    /** AI di dalem tablet tanpa key, null kalau belum diunduh */
+    fun niat(): Niat?
 }
 
 /** @param ask abis ngomong langsung dengerin lagi */

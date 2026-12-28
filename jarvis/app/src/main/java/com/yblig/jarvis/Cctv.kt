@@ -30,40 +30,61 @@ import kotlin.math.min
 /** Kamera publik: Bali dari portal resmi Pemprov Bali & ATCS Denpasar, sisanya siaran live YouTube. */
 @SuppressLint("StaticFieldLeak")
 object Cctv {
-    class Cam(val nama: String, val url: String, val yt: Boolean, val asal: String)
+    class Cam(val nama: String, val url: String, val yt: Boolean, val asal: String, val lat: Double = 0.0, val lon: Double = 0.0)
     private val h = Handler(Looper.getMainLooper())
-    val bali: List<Cam> by lazy { val a = JSONArray(Setelan.ctx.assets.open("cctv.json").bufferedReader().use { it.readText() }); (0 until a.length()).map { val o = a.getJSONArray(it); Cam(o.getString(0), o.getString(1), false, if (o.getString(1).contains("denpasar")) "ATCS Kota Denpasar" else "Bali Satu Data") } }
+    val semua: List<Cam> by lazy { val a = JSONArray(Setelan.ctx.assets.open("cctv.json").bufferedReader().use { it.readText() }); (0 until a.length()).map { val o = a.getJSONArray(it); Cam(o.getString(0), o.getString(1), false, o.getString(2), o.getDouble(3), o.getDouble(4)) } }
     @Volatile private var antre: List<Cam> = emptyList(); @Volatile private var ke = 0
     private var akar: FrameLayout? = null; private var kotak: FrameLayout? = null; private var isi: FrameLayout? = null; private var judul: TextView? = null; private var sub: TextView? = null
+    private var gagalYt = 0; private var macet = 0; private var posisi = -1L; private var main = false
+    /** Tiap detik: jam LIVE jalan, dan kalau gambarnya macet disambung ulang. */
+    private val detak = object : Runnable { override fun run() { if (akar == null) return; val c = antre.getOrNull(ke) ?: return
+        pl?.let { p -> main = p.isPlaying && p.currentPosition != posisi; if (main) macet = 0 else macet++; posisi = p.currentPosition; if (macet == 9) { p.seekToDefaultPosition(); p.prepare() } else if (macet >= 18) { macet = 0; lanjut() } }
+        sub?.text = android.text.Html.fromHtml((if (main) "<font color='#FF6B57'>\u25CF LIVE " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "</font>&nbsp; " else "nyambungin&nbsp; ") + c.asal + if (antre.size > 1) "&nbsp; ${ke + 1}/${antre.size}" else "", 0)
+        h.postDelayed(this, 1000) } }
+    private fun lanjut() { if (ke + 1 < antre.size) { ke++; putar(antre[ke]) } else { info?.text = "Kameranya mati. Coba tempat lain."; info?.visibility = View.VISIBLE; pl?.stop() } }
+    private var info: TextView? = null
     private var pl: ExoPlayer? = null; private var web: WebView? = null; private var bukaYt: View? = null; private var par: WindowManager.LayoutParams? = null
 
     fun hidup(c: Cam): Boolean = c.yt || try { val x = URL(c.url).openConnection() as HttpURLConnection; x.connectTimeout = 3500; x.readTimeout = 3500; x.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36"); x.responseCode == 200 } catch (e: Exception) { false }
     /** Cek barengan, balikin yang nyala aja, urutannya tetep. */
-    fun saring(l: List<Cam>): List<Cam> { val ex = Executors.newFixedThreadPool(8); try { return ex.invokeAll(l.map { c -> Callable { hidup(c) } }, 9, TimeUnit.SECONDS).mapIndexedNotNull { i, f -> if (!f.isCancelled && try { f.get() } catch (e: Exception) { false }) l[i] else null } } finally { ex.shutdownNow() } }
+    fun saring(l: List<Cam>, dtk: Long = 9): List<Cam> { val ex = Executors.newFixedThreadPool(12); try { return ex.invokeAll(l.map { c -> Callable { hidup(c) } }, dtk, TimeUnit.SECONDS).mapIndexedNotNull { i, f -> if (!f.isCancelled && try { f.get() } catch (e: Exception) { false }) l[i] else null } } finally { ex.shutdownNow() } }
 
-    fun cariBali(q0: String): List<Cam> {
-        val q = q0.lowercase().replace(Regex("\\b(bali|denpasar|jalan|jl|di|daerah|deket|dekat|kota|lampu merah)\\b"), " ").replace("perempatan", "simpang").replace("pertigaan", "simpang").replace(Regex("\\s+"), " ").trim()
-        if (q.isEmpty()) return if (q0.contains("denpasar", true)) bali.filter { it.asal.startsWith("ATCS") }.take(24) else bali.filter { it.nama.contains(Regex("kuta|legian|besakih|jimbaran|seminyak|batur|ngurah", RegexOption.IGNORE_CASE)) }.take(24)
-        val inti = q.removePrefix("simpang ").ifEmpty { q }
-        return bali.map { it to Teks.mirip(inti, it.nama.lowercase().replace(Regex("\\b(cctv|simpang|perempatan|pertigaan|ptz|co?\\d+)\\b|[()/,.-]"), " ").trim()) }.filter { it.second >= 0.8 }.sortedByDescending { it.second }.map { it.first }.take(24)
+    private val DAERAH = mapOf("bali" to "Bali", "denpasar" to "Denpasar", "jogja" to "Jogja", "yogya" to "Jogja", "yogyakarta" to "Jogja", "jogjakarta" to "Jogja", "semarang" to "Semarang", "bandung" to "Bandung")
+    private fun rapi(q: String) = q.lowercase().replace("batu bulan", "batubulan").replace(Regex("(?:jalan |jl )?pratu ma\\w+ ram\\w+"), "batubulan").replace("perempatan", "simpang").replace("pertigaan", "simpang").replace("prapatan", "simpang").replace(Regex("\\s+"), " ").trim()
+    fun cariNama(q0: String): List<Cam> {
+        val q = rapi(q0); DAERAH[q]?.let { d -> return semua.filter { it.asal == d }.shuffled().take(30) }
+        val d = q.split(" ").firstNotNullOfOrNull { DAERAH[it] }
+        val inti = q.split(" ").filter { it !in DAERAH && it !in setOf("jalan", "jl", "di", "daerah", "deket", "dekat", "kota", "simpang", "lampu", "merah", "kamera") }.joinToString(" "); if (inti.isEmpty()) return semua.filter { it.asal == d }.take(30)
+        return semua.filter { d == null || it.asal == d || d == "Bali" && it.asal == "Denpasar" }.map { it to Teks.mirip(inti, it.nama.lowercase().replace(Regex("\\b(cctv|simpang|perempatan|pertigaan|ptz|panoramic|co?\\d+)\\b|[()/,.-]"), " ").replace(Regex("\\s+"), " ").trim()) }.filter { it.second >= 0.8 }.sortedByDescending { it.second }.map { it.first }.take(24)
     }
+    /** Kamera nyala yang paling deket dari satu titik. */
+    private fun terdekat(t: Web.Tempat, maks: Double): Pair<List<Cam>, Double>? { val l = semua.map { it to Web.km(t.lat, t.lon, it.lat, it.lon) }.filter { it.second <= maks }.sortedBy { it.second }.take(36); if (l.isEmpty()) return null; val n = saring(l.map { it.first }); return if (n.isEmpty()) null else n to l.first { it.first === n[0] }.second }
+    private fun besar(q: String) = q.split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
 
-    /** Balik nama kamera yang tampil, "!pesan" kalau ada masalah, null kalau gak ada. */
-    fun cari(q: String): String? {
+    /** Balik nama kamera yang tampil, "!pesan" kalau kalimatnya khusus, null kalau gak ada sama sekali. */
+    fun cari(q0: String): String? {
         if (!Tampilan.boleh()) return "!Biar CCTV-nya bisa nongol di atas layar, nyalain dulu izin tampil di atas aplikasi lain di Setelan."
-        Tampilan.kerjaan("nyari kamera $q")
-        val b = cariBali(q); val nyala = if (b.isEmpty()) emptyList() else saring(b)
-        val yt = if (nyala.isNotEmpty()) emptyList() else Web.kameraYoutube(if (b.isNotEmpty() && !q.contains("bali", true)) "$q Bali" else q).map { Cam(it.second, it.first, true, "YouTube live") }
-        val l = nyala + yt; if (l.isEmpty()) return if (b.isNotEmpty()) "!Kamera di $q lagi mati semua bos, coba tempat lain." else null
-        antre = l; ke = 0; tampil(l[0], true); return if (l[0].yt) "live dari " + q.split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } } else pendek(l[0].nama)
+        val q = rapi(q0); Tampilan.kerjaan("nyari kamera $q")
+        fun pasang(l: List<Cam>, x: String): String { antre = l; ke = 0; gagalYt = 0; tampil(l[0], true); return x }
+        val cocok = cariNama(q); if (cocok.isNotEmpty()) saring(cocok).let { if (it.isNotEmpty()) return pasang(it, pendek(it[0].nama) + if (it[0].asal in q0) "" else ", ${it[0].asal}") }
+        val kota = Setelan["kota"]
+        val t = if (cocok.isNotEmpty()) Web.Tempat("Indonesia", cocok[0].lat, cocok[0].lon) else Web.lokasi("$q, $kota")?.takeIf { it.nama.contains("Indonesia") } ?: Web.lokasi("$q, Bali, Indonesia") ?: Web.lokasi(q)
+        val indo = t != null && t.nama.contains("Indonesia")
+        val alasan = if (cocok.isNotEmpty()) "Kamera $q lagi mati" else "Di ${besar(q)} gak ada kamera publik"
+        if (indo) terdekat(t!!, 6.0)?.let { (l, km) -> return pasang(l, "!$alasan. Yang nyala paling deket ${pendek(l[0].nama)}, ${Teks.fmt(Math.round(km * 10) / 10.0)} km dari situ.") }
+        val kata = q.split(" ").filter { it.length > 3 }
+        val yt = Web.kameraYoutube(if (indo && !q.contains("bali") && t!!.nama.contains("Bali")) "$q Bali" else q).map { Cam(it.second, it.first, true, "YouTube live") }.filter { v -> !indo || kata.any { v.nama.contains(it, true) } }
+        if (yt.isNotEmpty()) return pasang(yt, "live dari ${besar(q)}")
+        if (indo) terdekat(t!!, 150.0)?.let { (l, km) -> return pasang(l, "!$alasan. Yang nyala paling deket ${pendek(l[0].nama)}, ${Teks.fmt(Math.round(km).toDouble())} km dari situ.") }
+        return if (indo) "!$alasan, dan yang di sekitarnya juga lagi mati semua." else null
     }
     fun pendek(s: String) = s.replace(Regex("[^\\p{IsLatin}\\d .,'&()/-]"), " ").replace(Regex("(?i)cctv|live ?cam(era)?|24/7|4k|hd\\b|streaming|\\blive\\b|en direct"), "").replace(Regex("\\s+"), " ").trim(' ', '-', ',', '/', '.').take(48).trim().ifEmpty { "kameranya" }
     fun ganti(): String? { if (antre.size < 2 || akar == null) return null; ke = (ke + 1) % antre.size; tampil(antre[ke], false); return pendek(antre[ke].nama) }
-    fun buka(c: Cam) { antre = listOf(c); ke = 0; tampil(c, true) }
+    fun buka(c: Cam) { antre = listOf(c) + semua.filter { it.asal == c.asal && it !== c }.shuffled().take(12).let { saring(it) }; ke = 0; gagalYt = 0; tampil(c, true) }
     val kebuka get() = akar != null
     fun tutup(): Boolean { val a = akar != null; h.post { bersih() }; return a }
     private fun lepasPutar() { pl?.release(); pl = null; web?.let { it.loadUrl("about:blank"); it.destroy() }; web = null; isi?.removeAllViews() }
-    private fun bersih() { lepasPutar(); akar?.let { try { Tampilan.wm.removeView(it) } catch (e: Exception) { } }; akar = null; kotak = null; isi = null; Suara.fokus(false) }
+    private fun bersih() { h.removeCallbacks(detak); lepasPutar(); akar?.let { try { Tampilan.wm.removeView(it) } catch (e: Exception) { } }; akar = null; kotak = null; isi = null; Suara.fokus(false) }
 
     private fun tampil(c: Cam, baru: Boolean) {
         val beku = Setelan.on("cctvFreeze")
@@ -102,18 +123,20 @@ object Cctv {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun putar(c: Cam) {
-        val f = isi ?: return; lepasPutar(); bukaYt?.visibility = if (c.yt) View.VISIBLE else View.GONE; judul?.text = pendek(c.nama); sub?.text = c.asal + if (antre.size > 1) "  ·  ${ke + 1} dari ${antre.size}" else ""
+        val f = isi ?: return; lepasPutar(); bukaYt?.visibility = if (c.yt) View.VISIBLE else View.GONE; judul?.text = pendek(c.nama); main = false; macet = 0; posisi = -1; h.removeCallbacks(detak); h.post(detak)
         val x = Tampilan.ctx
-        val info = TextView(x).apply { text = "Nyambungin kamera"; typeface = Tampilan.huruf(); textSize = 15f; setTextColor(Color.parseColor("#B8AA98")); gravity = Gravity.CENTER }
+        val info = TextView(x).apply { text = "Nyambungin kamera"; typeface = Tampilan.huruf(); textSize = 15f; setTextColor(Color.parseColor("#B8AA98")); gravity = Gravity.CENTER }; this.info = info
         if (c.yt) { val w = WebView(x); web = w; w.setBackgroundColor(Color.BLACK); w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true; w.settings.mediaPlaybackRequiresUserGesture = false; w.webChromeClient = WebChromeClient()
             w.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !(r.url.host ?: "").endsWith("youtube.com") }
-            f.addView(w, FrameLayout.LayoutParams(-1, -1)); w.loadUrl("https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1&rel=0", mapOf("Referer" to "https://com.yblig.jarvis"))
+            val aku = c; w.addJavascriptInterface(object { @android.webkit.JavascriptInterface fun kabar(s: String) { h.post { if (web !== w) return@post; if (s == "jalan") { main = true; info.visibility = View.GONE } else if (s.startsWith("rusak")) { android.util.Log.w("Jarvis", "youtube $s ${aku.url}"); if (++gagalYt < 5 && ke + 1 < antre.size) lanjut() else { info.visibility = View.GONE; w.loadUrl("https://m.youtube.com/watch?v=" + aku.url) } } } } }, "Kam")
+            f.addView(w, FrameLayout.LayoutParams(-1, -1)); info.isClickable = false; f.addView(info, FrameLayout.LayoutParams(-1, -1))
+            w.loadDataWithBaseURL("https://com.yblig.jarvis/", "<meta name=viewport content='width=device-width'><meta name=referrer content=strict-origin-when-cross-origin><style>*{margin:0;background:#000}iframe{width:100vw;height:100vh;border:0}</style><div id=p></div><script src='https://www.youtube.com/iframe_api'></script><script>var ok=0;function onYouTubeIframeAPIReady(){new YT.Player('p',{width:'100%',height:'100%',videoId:'${c.url}',playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,origin:'https://com.yblig.jarvis'},events:{onReady:function(e){e.target.mute();e.target.playVideo()},onStateChange:function(e){if(e.data==1){ok=1;Kam.kabar('jalan')}},onError:function(e){Kam.kabar('rusak '+e.data)}}})}setTimeout(function(){if(!ok)Kam.kabar('rusak lama')},14000)</script>", "text/html", "utf-8", null)
         } else { val tv = TextureView(x); f.addView(tv, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)); f.addView(info, FrameLayout.LayoutParams(-1, -1))
             val e = ExoPlayer.Builder(x).build(); pl = e; e.setVideoTextureView(tv); e.volume = 0f
             e.addListener(object : Player.Listener { override fun onRenderedFirstFrame() { info.visibility = View.GONE }
                 override fun onVideoSizeChanged(v: VideoSize) { if (v.width > 0 && f.width > 0) { val s = min(f.width / v.width.toFloat(), f.height / v.height.toFloat()); tv.layoutParams = FrameLayout.LayoutParams((v.width * s).toInt(), (v.height * s).toInt(), Gravity.CENTER) } }
-                override fun onPlayerError(er: PlaybackException) { if (pl !== e) return; if (ke + 1 < antre.size) { ke++; h.post { putar(antre[ke]) } } else { info.text = "Kameranya mati. Coba tempat lain."; info.visibility = View.VISIBLE } } })
-            e.setMediaItem(MediaItem.fromUri(c.url)); e.playWhenReady = true; e.prepare() }
+                override fun onPlayerError(er: PlaybackException) { if (pl === e) h.post { lanjut() } } })
+            e.setMediaItem(MediaItem.Builder().setUri(c.url).setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(6000).build()).build()); e.playWhenReady = true; e.prepare() }
     }
 
     class Ikon(val k: String) : android.graphics.drawable.Drawable() {

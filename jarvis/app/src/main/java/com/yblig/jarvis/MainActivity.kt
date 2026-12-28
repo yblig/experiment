@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun panggil(m: String, a: String): String = try { kerja(m, a) } catch (e: Exception) { android.util.Log.w("Jarvis", "ui $m", e); "" }
         private fun kerja(m: String, a: String): String { val s = Setelan.store
             when (m) {
-                "status" -> return JSONObject().put("izin", izin()).put("hidup", JarvisService.hidup).put("st", Jarvis.keadaan).put("whisper", Kuping.whisperAda()).put("unduh", unduh).put("google", Kuping.googleAda()).put("masalah", Jarvis.masalah).put("terlatih", Setelan["kataku"].split("/").count { it.isNotBlank() })
+                "status" -> return JSONObject().put("izin", izin()).put("hidup", JarvisService.hidup).put("st", Jarvis.keadaan).put("whisper", Kuping.whisperAda()).put("unduh", unduh).put("gemma", OtakLokal.ada()).put("gemmaPersen", OtakLokal.persen()).put("gemmaBisa", OtakLokal.cocok()).put("ram", OtakLokal.ramGb()).put("google", Kuping.googleAda()).put("masalah", Jarvis.masalah).put("terlatih", Setelan["kataku"].split("/").count { it.isNotBlank() })
                     .put("set", JSONObject().also { o -> for (k in Setelan.DEF.keys) o.put(k, if (k == "geminiKey") (if (Setelan[k].isEmpty()) "" else "ada") else Setelan[k]) }).toString()
                 "set" -> { val o = JSONObject(a); val k = o.getString("k"); if (k !in Setelan.DEF) return ""; Setelan[k] = o.getString("v"); if (k == "peka") Jarvis.kuping.segarkan(); if (k == "bahasa") Jarvis.otak.bahasa = Setelan[k]; if (k == "stt") Setelan.setInt("pipaGagal", 0) }
                 "izin" -> runOnUiThread { val p = Uri.parse("package:$packageName"); when (a) { "mic" -> requestPermissions(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(Manifest.permission.RECORD_AUDIO), 1); "notif" -> if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2) else go(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
@@ -81,11 +81,13 @@ class MainActivity : Activity() {
                 "saklar" -> { s.upd("alarm", a.toInt()) { it.put("on", !it.optBoolean("on", true)); it.put("at", com.yblig.jarvis.brain.Store.next(it.getLong("at"), it.optString("repeat").ifEmpty { if (it.getLong("at") < System.currentTimeMillis()) "daily" else "" }, System.currentTimeMillis())) }; Alarm.pasang(this@MainActivity) }
                 "alarm" -> { val o = JSONObject(a); Jarvis.otak.pasang(o.getString("kind"), o.getLong("at"), o.optString("text"), o.optString("repeat")) }
                 "cmds" -> return JSONArray(Jarvis.otak.cmds.map { JSONObject().put("c", it.cat).put("e", JSONArray(it.ex)) }).toString()
-                "cams" -> return JSONArray(Cctv.bali.map { JSONArray(listOf(it.nama, it.asal)) }).toString()
-                "cekcam" -> ex.execute { val l = Cctv.bali; val hidup = Cctv.saring(l.filter { it.asal == "Bali Satu Data" }).map { it.nama } + Cctv.saring(l.filter { it.asal != "Bali Satu Data" }.take(48)).map { it.nama }; kirim("cams", JSONArray(hidup).toString()) }
-                "cam" -> { if (!Tampilan.boleh()) { kerja("izin", "overlay"); return "" }; Cctv.bali.firstOrNull { it.nama == a }?.let { Cctv.buka(it) } }
+                "cams" -> return JSONArray(Cctv.semua.map { JSONArray(listOf(it.nama, it.asal)) }).toString()
+                "cekcam" -> ex.execute { val hidup = Cctv.saring(Cctv.semua.filter { it.asal == a }, 25).map { it.nama }; kirim("cams", JSONArray(hidup).toString(), a) }
+                "cam" -> { if (!Tampilan.boleh()) { kerja("izin", "overlay"); return "" }; val o = JSONArray(a); Cctv.semua.firstOrNull { it.nama == o.getString(0) && it.asal == o.getString(1) }?.let { x -> ex.execute { Cctv.buka(x) } } }
                 "cari" -> ex.execute { val r = Cctv.cari(a); kirim("cari", r ?: ""); Tampilan.sembunyi() }
                 "key" -> { val k = a.trim(); if (k.isEmpty()) { Setelan["geminiKey"] = ""; return "" }; val lama = Setelan["geminiKey"]; Setelan["geminiKey"] = k; ex.execute { val r = Gemini.tanya("Balas satu kata: siap", false); if (r == null && Gemini.galat == "key") Setelan["geminiKey"] = lama; kirim("key", if (r != null) "ok" else Gemini.galat); kirim("kabar", "") } }
+                "gemma" -> return OtakLokal.unduh()
+                "gemmahapus" -> { OtakLokal.hapus(); kirim("kabar", "") }
                 "whisper" -> unduhWhisper()
                 "whisperhapus" -> { Kuping.whisperDir.deleteRecursively(); kirim("kabar", "") }
                 "latih" -> { if (!JarvisService.hidup) return "mati"; Jarvis.kuping.latih = { x -> val r = Jarvis.kuping.ajari(x); if (r != null) { val l = (Setelan["kataku"].split("/").filter { it.isNotBlank() } + "${r.second} :2.0 #0.15 @JARVIS").distinct().takeLast(12); Setelan["kataku"] = l.joinToString("/"); Jarvis.kuping.segarkan() }; kirim("latih", r?.first ?: ""); kirim("kabar", "") }; Jarvis.kuping.dengar() }

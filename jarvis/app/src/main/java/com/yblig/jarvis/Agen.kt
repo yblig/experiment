@@ -59,7 +59,7 @@ object Agen {
         try {
             val aks = LayarService.ini
             if (guide && aks == null) return Reply("Biar gue bisa liat layar, nyalain dulu izin Aksesibilitas Jarvis di Setelan.", "Turn on Accessibility for Jarvis in Settings first.", ok = false)
-            if (Setelan["geminiKey"].isEmpty()) return Reply("Buat yang bebas gini gue butuh key Gemini, gratis kok. Tempel di Setelan.", "I need a free Gemini key for that. Add it in Settings.", ok = false)
+            if (Setelan["geminiKey"].isEmpty()) return lokal(tugas, guide, id)
             val isi = JSONArray()
             for ((a, b) in riwayat) { isi.put(pesan("user", JSONObject().put("text", a))); isi.put(pesan("model", JSONObject().put("text", b))) }
             val awal = JSONArray().put(JSONObject().put("text", "Perintah user: $tugas"))
@@ -69,7 +69,7 @@ object Agen {
             while (id == nomor && langkah++ < 28) {
                 val body = JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sistem(guide))))).put("contents", isi).put("tools", alat(guide))
                     .put("toolConfig", JSONObject().put("functionCallingConfig", JSONObject().put("mode", "ANY")))
-                val r = Gemini.minta(Gemini.PINTER, body, 45000) ?: return Reply(Gemini.pesanGalat(), "Gemini didn't respond. Try again in a moment.", ok = false)
+                val r = Gemini.minta(Gemini.PINTER, body, 45000) ?: return if (langkah == 1 && OtakLokal.ada()) lokal(tugas, guide, id) else Reply(Gemini.pesanGalat(), "Gemini didn't respond. Try again in a moment.", ok = false)
                 if (id != nomor) break
                 val c = r.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content") ?: return Reply("Gue gak bisa jawab yang itu.", "I can't help with that one.", ok = false)
                 if (!c.has("role")) c.put("role", "model")
@@ -91,6 +91,39 @@ object Agen {
             return if (id != nomor) Reply("", "", diam = true) else Reply("Kepanjangan langkahnya, gue stop dulu biar gak ngaco.", "That took too many steps, so I stopped.", ok = false)
         } finally { if (id == nomor) kerja = false; Tampilan.tunjuk(null, "") }
     }
+    private val TANYA = Regex("^(siapa|apa|kapan|kenapa|mengapa|dimana|berapa|gimana|bagaimana|jelas|cerita|menurut|who|what|when|why|where|how|tell|explain)", RegexOption.IGNORE_CASE)
+    private val GERAK = Regex("\\b(buka(in)?|pencet(in)?|klik|tekan|nyalain|matiin|ganti|cari(in)?|ketik(in)?|isi(in)?|pilih|tutup|geser|scroll|cek|kirim(in)?|open|click|tap|turn|find|press)\\b", RegexOption.IGNORE_CASE)
+
+    /** Versi tanpa key: Gemma di dalem tablet yang mutusin mau pencet apa. */
+    private fun lokal(tugas: String, guide: Boolean, id: Int): Reply {
+        if (!OtakLokal.ada()) return Reply("Yang bebas gini gue butuh otak tambahan. Buka Setelan, unduh Otak offline, gratis dan gak pakai key.", "I need the offline brain for that. Download it in Settings, it's free and needs no key.", ok = false)
+        Tampilan.kerjaan("mikir")
+        val s = LayarService.ini
+        if (!guide && (s == null || TANYA.containsMatchIn(tugas) || !GERAK.containsMatchIn(tugas))) { val t = OtakLokal.ngobrol(tugas, false) ?: return Reply("Otak offline gue gagal jalan, kayaknya RAM tablet lu lagi penuh.", "The offline brain failed to run.", ok = false); return Reply(t, t) }
+        if (s == null) return Reply("Nyalain izin Aksesibilitas dulu biar gue bisa mencet.", "Turn on Accessibility first.", ok = false)
+        val sudah = ArrayList<String>(); var n = 0
+        while (id == nomor && n++ < 7) {
+            if (DUIT.containsMatchIn(s.appSekarang())) return Reply("Ini app keuangan, lu pegang sendiri ya.", "That's a finance app, please handle it yourself.", ok = false)
+            val r = OtakLokal.tanya(OtakLokal.PENCET, "Layar:\n${s.ringkas()}\n\nYang sudah dilakukan: ${sudah.joinToString(", ").ifEmpty { "belum ada" }}\nTugas: $tugas", true, 40)?.lines()?.firstOrNull { it.isNotBlank() }?.trim() ?: return Reply("Otak offline gue gagal jalan.", "The offline brain failed to run.", ok = false)
+            if (BuildConfig.DEBUG) android.util.Log.i("Jarvis", "GEMMA $r")
+            if (id != nomor) break
+            val no = Regex("\\d+").find(r)?.value?.toIntOrNull(); val beres = Reply(if (sudah.isEmpty()) "Gue gak nemu tombolnya di layar ini." else "Udah, cek deh.", if (sudah.isEmpty()) "I couldn't find that on this screen." else "Done, take a look.", ok = sudah.isNotEmpty())
+            if (r in sudah) return beres
+            when {
+                r.startsWith("SELESAI", true) -> return if (sudah.isEmpty()) (OtakLokal.ngobrol(tugas, false)?.let { Reply(it, it) } ?: beres) else Reply(r.drop(7).trim(' ', ':').ifEmpty { "Udah." })
+                r.startsWith("BUKA", true) -> { val o = alatnya("buka_app", JSONObject().put("nama", r.drop(4).trim()), tugas, id); if (!o.startsWith("kebuka")) return Reply("App ${r.drop(4).trim()} gak ada di tablet lu.", "That app isn't installed.", ok = false) }
+                r.startsWith("GESER", true) -> alatnya("geser", JSONObject().put("arah", if (r.contains("atas", true)) "atas" else "bawah"), tugas, id)
+                r.startsWith("KEMBALI", true) -> alatnya("tombol", JSONObject().put("nama", "kembali"), tugas, id)
+                no == null || !s.bisaDipencet(no) -> return beres
+                r.startsWith("KETIK", true) -> { val o = alatnya("ketik", JSONObject().put("nomor", no).put("teks", r.substringAfter("|", "").trim()).put("enter", true), tugas, id); if (o != "ok") return Reply("Gue gagal ngetiknya, $o.", "I couldn't type that.", ok = false) }
+                guide -> { val o = alatnya("tunjuk", JSONObject().put("nomor", no).put("ucapan", "Pencet yang ini"), tugas, id); return Reply(if (o.contains("berubah")) "Nah gitu." else "Yang gue lingkarin tadi bos.", "That's the one.") }
+                else -> { val o = alatnya("pencet", JSONObject().put("nomor", no), tugas, id); if (o != "ok") return Reply("Oke gak jadi.", "Okay, I won't.") }
+            }
+            sudah.add(r); Thread.sleep(1100)
+        }
+        return if (id != nomor) Reply("", "", diam = true) else Reply("Udah gue coba, cek layarnya deh.", "I did what I could, check the screen.")
+    }
+
     private fun ingat(a: String, b: String) { riwayat.addLast(a to b); while (riwayat.size > 5) riwayat.removeFirst() }
     private fun pesan(r: String, p: JSONObject) = JSONObject().put("role", r).put("parts", JSONArray().put(p))
 

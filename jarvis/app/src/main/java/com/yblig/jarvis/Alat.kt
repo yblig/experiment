@@ -94,8 +94,11 @@ class Alat : Dev {
     override fun cctvTutup() = Cctv.tutup()
     override fun cctvGanti() = Cctv.ganti()
     override fun agent(tugas: String, guide: Boolean) = Agen.jalan(tugas, guide)
-    override fun ai(prompt: String, search: Boolean) = Gemini.tanya(prompt, search)
-    override fun adaAi() = Setelan["geminiKey"].isNotEmpty()
+    override fun ai(prompt: String, search: Boolean): String? = (if (Setelan["geminiKey"].isNotEmpty()) Gemini.tanya(prompt, search) else null) ?: if (OtakLokal.ada()) { Tampilan.kerjaan("mikir"); if (search) OtakLokal.ngobrol(prompt, true) else OtakLokal.tanya("Kamu Jarvis, asisten suara. Bahasa Indonesia santai, singkat, tanpa markdown.", prompt) } else null
+    override fun adaAi() = Setelan["geminiKey"].isNotEmpty() || OtakLokal.ada()
+    override fun jeda(ms: Long) = Thread.sleep(ms)
+    private val kecil by lazy { try { Niat(c.assets.open("niat.bin").use { it.readBytes() }) } catch (e: Exception) { null } }
+    override fun niat() = kecil
 
     // ---------- Claude ----------
     private val KIRIM = Regex("^(send|kirim)( message| pesan| prompt)?$", RegexOption.IGNORE_CASE)

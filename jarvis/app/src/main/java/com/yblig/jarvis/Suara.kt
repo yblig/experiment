@@ -65,8 +65,8 @@ object Suara {
         gen.execute {
             try { val m = mesin()
                 for (p in ps) { if (id != nomor) break
-                    val t0 = System.nanoTime(); val a = m.generateWithConfig(p, GenerationConfig(sid = Setelan.int("suara", 6), speed = Setelan.int("cepat", 105) / 100f, numSteps = if (berat) 3 else Setelan.int("langkah", 5), extra = mapOf("lang" to if (en) "en" else "id")))
-                    val rtf = (System.nanoTime() - t0) / 1e9f / (a.samples.size / 44100f); if (rtf > 1.1f) berat = true   // tablet kewalahan: turunin kualitas biar gak putus
+                    val t0 = System.nanoTime(); val a = m.generateWithConfig(p, GenerationConfig(sid = Setelan.int("suara", 6), speed = Setelan.int("cepat", 105) / 100f, numSteps = (if (berat) 5 else Setelan.int("langkah", 8)).coerceAtLeast(5), extra = mapOf("lang" to if (en) "en" else "id", "seed" to "1")))
+                    val rtf = (System.nanoTime() - t0) / 1e9f / (a.samples.size / 44100f); if (rtf > 1.1f) berat = true   // tablet kewalahan: turunin dikit, tapi jangan di bawah 5 langkah, di bawah itu suaranya jadi ngaco
                     if (BuildConfig.DEBUG) Log.i("Jarvis", "TTS rtf=$rtf ${a.samples.size / 44100f} detik")
                     while (id == nomor && !q.offer(a.samples, 200, TimeUnit.MILLISECONDS)) { } }
             } catch (e: Throwable) { Log.e("Jarvis", "tts gen", e); gagal.set(true) }

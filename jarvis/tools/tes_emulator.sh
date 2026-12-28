@@ -13,25 +13,24 @@ $A settings put secure enabled_accessibility_services $P/$P.LayarService; $A set
 $A settings put global window_animation_scale 0; $A settings put system screen_off_timeout 1800000
 adb push jarvis/w /data/local/tmp/w >/dev/null; adb push jarvis/tools/uji.pcm /data/local/tmp/ >/dev/null
 $A run-as $P mkdir -p files/whisper; for f in tokens.txt encoder.onnx decoder.onnx; do $A "run-as $P cp /data/local/tmp/w/$f files/whisper/$f"; done; $A "run-as $P cp /data/local/tmp/uji.pcm files/uji.pcm"
-python3 jarvis/tools/gemini_palsu.py > $O/gemini.txt 2>&1 &
 adb logcat -c; $A am start -n $P/.MainActivity; sleep 8; pot 01-buka; sleep 14; set_app; sleep 7; pot 02-bangun-dari-app-lain; sleep 5; pot 03; sleep 14
-uji "kapan candi borobudur dibangun"; sleep 14; pot 04-wiki
-ntar "jam berapa sekarang"; set_app; sleep 6; pot 05-overlay; sleep 2
-ntar "kasih aku cctv di yudistira"; set_app; sleep 14; pot 06-cctv-freeze; sleep 2
+uji "bahasa indonesia"; sleep 5
+ntar "kasih aku cctv di malioboro"; set_app; sleep 13; pot 04-malioboro; sleep 4; pot 05-malioboro-4-detik-kemudian
+ntar "ganti kamera"; set_app; sleep 11; pot 06-ganti
 uji "cctv mode ngambang"; sleep 6
-ntar "cctv taman yuwana asri"; set_app; sleep 16; pot 07-cctv-ngambang
-ntar "ganti kamera"; set_app; sleep 9; uji "tutup cctv"; sleep 5
-ntar "cctv tokyo"; set_app; sleep 16; pot 08-cctv-tokyo; uji "tutup cctv"; sleep 5
-ntar "pencet battery"; set_app; sleep 8; pot 09-klik
-ntar "kembali"; set_app; sleep 7
-uji "key UJI"; sleep 2
-ntar "tolong bukain halaman baterai di layar ini"; set_app; sleep 12; pot 10-agen
-ntar "tolong reset pengaturan di layar ini"; set_app; sleep 12; pot 11-agen-nanya; sleep 28
-$A input keyevent HOME; sleep 1; ntar "ini harus pencet mana"; set_app; sleep 7; pot 12-nuntun; $A input tap 460 1070; sleep 6; pot 13-abis-nuntun
-uji "timer 5 detik"; sleep 1; $A input keyevent HOME; sleep 12; pot 14-timer; uji "stop"; sleep 3
-$A input keyevent HOME; $A input keyevent SLEEP; sleep 1; $A input keyevent WAKEUP; $A wm dismiss-keyguard; sleep 1
-uji "bikinin password"; sleep 6; uji "tambah telur sama susu ke daftar belanja"; sleep 5; uji "catat beli susu"; sleep 5; uji "bukain catatanku"; sleep 5; pot 15
+ntar "cctv batu bulan"; set_app; sleep 22; pot 07-batubulan
+ntar "cctv simpang tohpati"; set_app; sleep 22; pot 08-tohpati
+ntar "cctv shibuya tokyo"; set_app; sleep 45; pot 09-shibuya; uji "tutup cctv"; sleep 5
+uji "bukain cctv"; sleep 28; pot 10-halaman-cctv
+uji "idupin senter bang"; sleep 5; uji "berisik banget kecilin suaranya"; sleep 5; uji "gue bingung mau ngerjain apa ya"; sleep 8
+ntar "scroll ke bawah terus kembali"; set_app; sleep 9
+uji "kenapa kucing suka tidur"; sleep 7; pot 11-tanpa-otak
+uji "bukain setelan jarvis"; sleep 4; $A input swipe 1500 1300 1500 500; sleep 1; pot 12-setelan
+$A mkdir -p /sdcard/Android/data/$P/files/ai; adb push gemma.litertlm /sdcard/Android/data/$P/files/ai/gemma4.litertlm | tail -1; $A ls -la /sdcard/Android/data/$P/files/ai
+uji "kenapa kucing suka tidur"; sleep 60; pot 13-gemma-ngobrol
+uji "siapa penemu telepon"; sleep 35; pot 14-gemma-fakta
+ntar "tolong bukain halaman baterai di sini"; set_app; sleep 50; pot 15-gemma-mencet
 $A dumpsys meminfo $P | head -40 > $O/memori.txt; $A dumpsys activity services $P > $O/service.txt
 adb logcat -d -s Jarvis:* AndroidRuntime:E > $O/log.txt; adb logcat -d > $O/semua.txt
-grep -E "JAWAB|DENGER|FATAL|kepanggil" $O/log.txt || true
+grep -E "JAWAB|DENGER|FATAL|kepanggil|GEMMA|youtube" $O/log.txt || true
 ! grep -q "FATAL EXCEPTION" $O/log.txt

@@ -60,6 +60,9 @@ class LayarService : AccessibilityService() {
         val l = pindai(); val w = resources.displayMetrics.widthPixels.toFloat(); val h = resources.displayMetrics.heightPixels.toFloat()
         return "<layar app=\"${appSekarang()}\">\n" + l.mapIndexed { i, e -> "$i ${e.k} \"${e.t.take(if (e.k == "teks") 220 else 90)}\" (${(e.r.centerX() / w * 1000).toInt()},${(e.r.centerY() / h * 1000).toInt()})" }.joinToString("\n").take(14000) + "\n</layar>"
     }
+    /** Versi pendek buat otak offline. */
+    fun ringkas(): String = pindai().withIndex().filter { it.value.k != "teks" || it.index < 12 }.take(60).joinToString("\n") { (i, e) -> "$i. ${e.t.take(70)} [${e.k.substringBefore('(')}]" }
+    fun bisaDipencet(i: Int) = els.getOrNull(i)?.let { it.k != "teks" } ?: false
     fun semuaTeks(): String { val o = LinkedHashSet<String>(); jalanSemua { if (it.isVisibleToUser && !it.isPassword) { val t = teksNya(it); if (t.length > 1) o.add(t) } }; return o.joinToString("\n") }
     fun adaRahasia(): Boolean { var x = false; jalanSemua { if (it.isPassword) x = true }; return x }
     fun kotak(i: Int) = els.getOrNull(i)?.r

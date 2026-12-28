@@ -62,6 +62,7 @@ class Brain(val dev: Dev, val st: Store, val now: () -> Calendar = { Calendar.ge
         tunggu?.let { f -> tunggu = null
             if (Regex("(batal|gak jadi|tidak jadi|cancel|never ?mind|udahan|stop)").matches(t)) { return selesai(r("Oke batal.", "Okay, cancelled."), en) }
             f(bersih)?.let { return selesai(it, en) } }
+        rantai(bersih)?.let { return selesai(it, en) }
         for (cm in cmds) for (re in cm.re) {
             val s = if (cm.raw) raw else t
             val m = re.matchEntire(s) ?: continue
@@ -76,8 +77,24 @@ class Brain(val dev: Dev, val st: Store, val now: () -> Calendar = { Calendar.ge
     private fun bebas(s: String, t: String, en: Boolean): Reply {
         Teks.hitung(t.replace(Regex("^(?:berapa(?: hasil(?:nya)?)?|hitung(?:in)?|what is|calculate|how much is)\\s+"), "").replace(Regex("\\s+(?:berapa|sama dengan(?: berapa)?|equals)$"), ""))?.let { return r("Hasilnya ${Teks.fmt(it)}.", "That's ${Teks.fmt(it)}.") }
         fakta(t)?.let { return r(it) }
+        val (nid, yk) = dev.niat()?.tebak(Teks.light(s)) ?: ("none" to 0f)
+        val nc = if (nid == "none" || yk < 0.5f) null else cmds.firstOrNull { it.id == nid }
+        fun gas(): Reply { val x = nc!!.ex[0]; val c = Teks.canon(x); val rw = Teks.light(x); for (re in nc.re) re.matchEntire(if (nc.raw) rw else c)?.let { return nc.run(M(c, rw, it.groupValues)) }; return r("Gagal bos.", "That failed.") }
+        if (nc != null && yk >= 0.75f) return gas()
         if (dev.adaAi()) return dev.agent(s, false)
+        if (nc != null) { tunggu = { if (ya(it)) gas() else tanyaWeb(s, en) }; return Reply("Maksud lu ${nc.ex[0]}?", "Did you mean ${nc.ex.last()}?", ask = true) }
         return tanyaWeb(s, en)
+    }
+
+    /** "buka youtube terus ketik kucing terus tekan enter": dikerjain satu satu. */
+    private fun rantai(s: String): Reply? {
+        val p = Teks.light(s).split(Regex("\\s+(?:terus|trus|lalu|abis itu|habis itu|kemudian|and then|then)\\s+", RegexOption.IGNORE_CASE)).filter { it.isNotBlank() }
+        if (p.size !in 2..6) return null
+        val id = p.map { cocok(it) ?: return null }
+        if (id.any { it in setOf("note.add", "claude.newask", "claude.ask", "remind.set", "mem.add", "stop", "app.uninstall") || it.endsWith(".clear") } || cocok(s) in setOf("claude.newask", "claude.ask", "note.add")) return null
+        var x: Reply? = null
+        for ((i, k) in p.withIndex()) { x = jawab(k).first; if (!x.ok || x.ask || tunggu != null) return x; if (i < p.size - 1) dev.jeda(if (id[i] == "app.open" || id[i].startsWith("claude")) 2600 else 900) }
+        return Reply("Beres semua. " + x!!.id, "All done. " + x.en)
     }
 
     fun tanyaWeb(q: String, en: Boolean): Reply {

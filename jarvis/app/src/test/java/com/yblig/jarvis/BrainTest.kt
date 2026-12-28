@@ -33,6 +33,9 @@ class FakeDev : Dev {
     override fun stopSemua() { log.add("stop") }
     override fun ui(page: String) { log.add("ui:$page") }
     override fun rekam(on: Boolean) = true
+    override fun jeda(ms: Long) {}
+    override fun niat() = NIAT
+    companion object { val NIAT by lazy { Niat(File("src/main/assets/niat.bin").readBytes()) } }
 }
 
 class BrainTest {
@@ -44,6 +47,7 @@ class BrainTest {
         val b = brain(); val salah = ArrayList<String>(); var n = 0
         assertEquals("id kembar", b.cmds.size, b.cmds.map { it.id }.toSet().size)
         for (c in b.cmds) for (e in c.ex) for (p in listOf("", "Hey Jarvis, ", "halo jarvis ")) { n++; val r = b.cocok(p + e); if (r != c.id) salah.add("${c.id}: '$p$e' -> $r") }
+        File("build/cmds.json").writeText(org.json.JSONArray(b.cmds.map { org.json.JSONObject().put("id", it.id).put("ex", org.json.JSONArray(it.ex.map { e -> Teks.canon(e) })) }).toString())
         println("PERINTAH ${b.cmds.size} CONTOH $n SALAH ${salah.size}")
         assertTrue(salah.distinct().joinToString("\n"), salah.isEmpty())
         assertTrue(b.cmds.size >= 200)
@@ -88,6 +92,13 @@ class BrainTest {
         assertTrue(b.jawab("what time is it").second); assertFalse(b.jawab("jam berapa").second)
         b.jawab("volume lima puluh persen"); assertEquals("vol:music:set:50", dev.log.last())
         assertTrue(b.jawab("5 km berapa meter").first.id.contains("5.000"))
+    }
+    @Test fun aiKecil() {
+        val a = org.json.JSONArray(File("src/test/niat_uji.json").readText()); for (i in 0 until a.length()) assertEquals(a.getJSONArray(i).getString(0), a.getJSONArray(i).getString(1), FakeDev.NIAT.tebak(a.getJSONArray(i).getString(0)).first)
+        val b = brain(); b.jawab("idupin senter bang"); assertEquals("torch:true", dev.log.last())
+        b.jawab("bikin chat claude yang baru dong"); assertEquals("claude:new", dev.log.last())
+        b.jawab("buka youtube terus pencet cari abis itu ketik kucing lucu terus tekan enter"); assertEquals(listOf("app:YouTube", "layar:click:cari", "layar:type:kucing lucu", "layar:enter"), dev.log.takeLast(4))
+        b.jawab("catat beli susu terus telur"); assertEquals("Beli susu terus telur", b.st.list("note").last().getString("text"))
     }
     @Test fun pagarAgen() {
         for (x in listOf("com.lenovo.app", "com.anthropic.claude", "com.roblox.client", "com.brilliant.x")) assertFalse(x, Agen.DUIT.containsMatchIn(x))

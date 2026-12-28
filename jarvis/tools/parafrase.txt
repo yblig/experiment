@@ -1,0 +1,82 @@
+# parafrase buat latihan, id:kalimat|kalimat
+time:sekarang pukul berapa ya|liat jam dong|udah jam segini jam berapa sih|tell me the time
+date:hari ini tanggal piro|tanggalan hari ini|kasih tau tanggal
+day:ini hari senin apa selasa|sekarang tuh hari apaan
+torch.on:gelap banget nih kasih lampu|nyalain lampu senternya|butuh cahaya nih|lampu tabletnya idupin|light please
+torch.off:lampunya udah gak kepake matiin|senternya matiin aja|lampu matiin
+vol.up:gak kedengeran nih suaranya|kurang gede suaranya|suaranya kecil banget|kerasin dikit suaranya|i can't hear it
+vol.down:kegedean suaranya|kupingku sakit suaranya|jangan kenceng kenceng|pelanin dikit suaranya|too loud
+vol.mute:diemin suaranya|bikin hening|jangan ada suara|silent aja
+vol.max:kencengin sampe mentok|suara paling gede|volume penuhin
+br.up:layarnya gelap banget|kurang terang nih|gak keliatan layarnya|terangin dikit
+br.down:mata sakit layarnya terang banget|layarnya bikin silau|gelapin dikit layarnya|too bright
+bat:hp ku masih kuat berapa lama|batrenya tinggal berapa|perlu dicas gak nih|berapa persen lagi dayanya
+stor:tabletku penuh gak|memorinya masih cukup gak|sisa ruang kosongnya
+nav.home:balikin ke menu awal|keluar ke depan|tutup semua balik ke awal
+nav.back:balik ke yang tadi|ke halaman sebelumnya|mundur satu
+nav.shot:jepret layar ini|foto layarnya|simpen gambar layar ini|capture this
+nav.lock:matiin layarnya|tidurin tabletnya|kunci tablet
+nav.notif:ada pesan masuk gak|liat pemberitahuan|cek notif dong
+scr.down:turunin halamannya|geser bawah lagi|lanjut ke bawah
+scr.up:naikin halamannya|balik ke atas
+mu.next:gak suka lagu ini|ganti lagu lain dong|lagu lain dong|lewatin yang ini
+mu.pause:berhentiin musiknya|stop dulu musiknya|diemin lagunya bentar
+mu.play:lanjutin musiknya|setel musik dong|idupin lagunya lagi|pengen denger musik
+mu.prev:lagu yang tadi dong|balikin ke lagu sebelumnya
+joke:hibur gue dong|bikin gue ketawa|kasih yang receh|ada lawakan gak|make me laugh
+riddle:kasih gue tebakan susah|ayo tebak tebakan
+motiv:gue butuh penyemangat|lagi males nih kasih kata kata|gue pengen nyerah
+food:bingung mau makan apa|laper tapi bingung menunya|menu makan malem apa ya
+bored:gak ada kerjaan nih|mati gaya banget|bete banget gak ada yang seru
+todo.next:gue bingung mau ngerjain apa|enaknya sekarang ngapain|kerjaan mana dulu nih|apa yang harus gue lakuin
+todo.list:pr gue apa aja|kerjaan gue masih banyak gak|apa aja yang belum gue kerjain
+note.list:liat catetan gue|gue pernah nyatet apa aja|buka semua catatan
+shop.list:gue mau ke pasar beli apa aja|belanja apa aja nih
+alarm.list:gue pasang alarm jam berapa aja|liat semua alarm|besok gue dibangunin jam berapa
+alarm.clear:buang semua alarm gue|gak usah bangunin gue lagi
+timer.left:waktunya masih lama gak|timernya tinggal berapa|berapa lama lagi timernya
+timer.stop:batalin timernya|gak jadi timernya
+sw.start:hitungin waktunya mulai sekarang|mulai catat waktu
+wx.now:panas gak di luar|di luar gimana cuacanya|suhu udara sekarang|dingin gak hari ini
+wx.tomorrow:besok panas apa hujan|besok bakal cerah gak
+wx.rain:perlu payung gak|mendung nih bakal hujan gak|jemuran aman gak
+news:ada kabar apa di indonesia|lagi rame apa sekarang|apa yang viral hari ini
+quake:tadi goyang goyang ada gempa ya|barusan gempa dimana
+pray:udah adzan belum|jam sholat hari ini
+claude.new:bikinin obrolan baru sama claude|mulai chat dari awal di claude|reset chat claude
+claude.open:masuk ke claude dong|mau ngobrol sama claude|ke aplikasi claude
+claude.dictate:ketikin yang gue omongin|gue ngomong lu yang ngetik
+claude.read:claude jawab apa tadi|bacain yang ditulis claude
+cctv.list:kamera apa aja yang ada|liat semua kamera cctv|mau liat cctv
+cctv.close:kameranya udahan|tutup layar cctvnya|udah selesai liat cctv
+cctv.next:kamera yang lain dong|cctv berikutnya|pindah ke kamera lain
+cctv.freeze:pas buka cctv layar belakang dibekuin aja
+cctv.float:cctvnya kecil aja jangan nutupin layar|biar layar tetep bisa dipake pas cctv
+guide:ini gimana caranya|gue bingung di halaman ini|tombolnya yang mana sih|abis ini pencet apa
+screen.what:ini halaman apa sih|bacain tulisan di layar|isi layarnya apa
+net:kok internet lemot|wifinya mati ya|cek sinyal dong
+set.wifi:mau sambungin wifi|ganti jaringan wifi
+set.bt:mau konek speaker bluetooth|sambungin headset
+set.main:buka settingan tablet|mau ngatur tablet
+cam.photo:mau foto foto|buka kameranya|mau selfie
+rec.on:rekam omongan gue|gue mau ngerekam suara
+rec.off:udah selesai rekamnya|berhenti ngerekam
+gal:liat foto foto gue|buka album foto
+voice.next:suara lu jelek ganti dong|coba pakai suara lain
+voice.slow:ngomongnya kecepetan|pelan pelan aja ngomongnya
+voice.fast:ngomongnya lelet banget|cepetan dikit ngomongnya
+sleep:istirahat aja dulu|jangan dengerin gue dulu
+cmds:lu bisa bantu apa aja|fitur lu apa aja
+who:lu tuh siapa sih|kenalan dong
+coin:pilihin gambar apa angka|undi pakai koin
+dice:kocok dadunya|main dadu
+rps:ayo suit|main gunting batu kertas
+guess:main tebak tebak angka|gue mau nebak angka
+story:bacain cerita sebelum tidur|dongengin gue
+pass.gen:butuh kata sandi baru yang susah|bikin sandi acak
+thanks:makasih banyak bantuannya|keren makasih
+gn:gue tidur dulu ya|mau bobo dulu
+tired:badan gue pegel|gue lemes banget
+brief.now:rangkumin hari gue|hari ini ada apa aja
+calc:itungin dong
+none:siapa presiden pertama indonesia|kenapa laut asin|cara bikin nasi goreng|jelasin fotosintesis|ibukota jepang apa|kenapa dinosaurus punah|apa bedanya virus sama bakteri|tolong tulis surat buat guru|bikinin puisi tentang ibu|siapa pencipta gravitasi|cara main catur|kenapa langit biru|apa itu inflasi|berapa jumlah tulang manusia|kapan perang dunia dua|siapa messi|film horor yang bagus apa|gimana cara diet|kucing makan apa|cara daftar akun roblox|how does a rocket work|who invented the phone|what is the capital of france|tell me about space|gue abis berantem sama temen|menurut lu alien ada gak|kenapa gue susah fokus|apa arti hidup|cara ngusir nyamuk|rumus luas segitiga gimana|harga iphone berapa|resep sate ayam|gimana cara nabung|apa itu cctv|sejarah volume bangun ruang|kenapa baterai bisa meledak|siapa penemu lampu|kapan alarm ditemukan|lagu apa yang paling terkenal|berapa kecepatan suara|kenapa layar bisa retak

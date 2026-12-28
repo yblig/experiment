@@ -60,6 +60,10 @@ object Web {
         return o.optString("Answer").takeIf { it.length > 1 && !it.startsWith("{") } ?: o.optString("AbstractText").takeIf { it.length > 20 }
     }
 
+    /** Cari koordinat tempat, sampai nama desa atau jalan (OpenStreetMap). */
+    fun lokasi(q: String): Tempat? { val a = get("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${enc(q)}")?.let { try { JSONArray(it) } catch (e: Exception) { null } } ?: return null; val o = a.optJSONObject(0) ?: return null; return Tempat(o.optString("display_name"), o.optString("lat").toDoubleOrNull() ?: return null, o.optString("lon").toDoubleOrNull() ?: return null) }
+    fun km(a: Double, b: Double, c: Double, d: Double): Double { val x = Math.toRadians(d - b) * Math.cos(Math.toRadians((a + c) / 2)); val y = Math.toRadians(c - a); return Math.sqrt(x * x + y * y) * 6371 }
+
     data class Tempat(val nama: String, val lat: Double, val lon: Double)
     fun geo(q: String): Tempat? {
         val r = obj("https://geocoding-api.open-meteo.com/v1/search?name=${enc(q)}&count=1&language=id")?.optJSONArray("results")?.optJSONObject(0) ?: return null

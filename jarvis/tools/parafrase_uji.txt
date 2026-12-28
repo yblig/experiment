@@ -1,0 +1,40 @@
+# gak dipakai latihan, cuma buat ngukur
+time:sekarang jam brp ya bro
+torch.on:gelap nih nyalain lampu dong|idupin senter bang
+torch.off:udah terang matiin lampunya
+vol.up:suaranya kekecilan nih|gedein dikit suara videonya
+vol.down:berisik banget kecilin|suaranya terlalu keras
+br.up:layar gue redup banget
+br.down:silau mata gue|layarnya keterangan banget
+bat:batre gue sisa berapa sih|masih ada berapa persen baterainya
+stor:penyimpanan tablet gue sisa berapa giga
+nav.home:balik ke layar depan dong
+nav.shot:ss layarnya dong|tolong foto layar ini
+nav.notif:cek notifikasi gue dong|ada notif apa aja
+scr.down:geser ke bawah dikit lagi
+mu.next:lagunya ganti dong bosen|skip lagu ini
+mu.pause:stop dulu lagunya
+joke:gue lagi sedih kasih lawakan dong|ngelucu dong
+motiv:gue males banget nih semangatin
+food:enaknya makan apa ya malem ini|gue bingung makan apa
+todo.next:gue harus ngapain ya sekarang bingung|enaknya ngerjain apa dulu
+todo.list:tugas gue apa aja yang belum
+alarm.list:alarm gue ada jam berapa aja
+timer.left:timernya sisa berapa menit lagi
+wx.now:cuaca di luar gimana ya|panas banget ya berapa derajat sih
+wx.tomorrow:besok kira kira hujan gak ya
+wx.rain:bakal hujan gak ya nanti
+news:ada berita apa hari ini bro
+claude.new:gue mau chat baru di claude dong|bikin chat claude yang baru
+claude.open:bukain aplikasi claude dong
+cctv.list:gue mau liat liat cctv dong
+cctv.close:tutup aja cctvnya
+cctv.next:liat kamera yang lain dong
+guide:gue bingung ini harus klik yang mana|abis ini gue harus pencet apa
+screen.what:bacain isi layar gue dong
+set.wifi:gue mau ganti wifi
+cam.photo:gue mau foto bukain kamera
+voice.next:ganti suara lu dong jelek
+voice.slow:lu ngomongnya kecepetan pelanin
+cmds:lu bisa ngapain aja sih sebenernya
+none:siapa penemu komputer|kenapa kucing takut air|cara bikin donat gimana|jelasin tata surya dong|what is gravity|menurut lu bagusan ayam apa bebek|cara biar pinter matematika|tinggi monas berapa|kenapa manusia mimpi|bikinin cerita tentang naga
