@@ -120,6 +120,8 @@ object Agen {
                 else -> { val o = alatnya("pencet", JSONObject().put("nomor", no), tugas, id); if (o != "ok") return Reply("Oke gak jadi.", "Okay, I won't.") }
             }
             sudah.add(r); Thread.sleep(1100)
+            // sekali pencet udah cukup, kecuali tugasnya emang berantai. Biar gak kebablasan mencet yang lain.
+            if (r.startsWith("PENCET", true) && !Regex("\\b(terus|lalu|abis itu|then|sampai)\\b", RegexOption.IGNORE_CASE).containsMatchIn(tugas)) return Reply("Udah gue pencet, cek deh.", "Tapped it, take a look.")
         }
         return if (id != nomor) Reply("", "", diam = true) else Reply("Udah gue coba, cek layarnya deh.", "I did what I could, check the screen.")
     }

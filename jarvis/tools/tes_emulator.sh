@@ -18,9 +18,8 @@ uji "bahasa indonesia"; sleep 5
 ntar "kasih aku cctv di malioboro"; set_app; sleep 13; pot 04-malioboro; sleep 4; pot 05-malioboro-4-detik-kemudian
 ntar "ganti kamera"; set_app; sleep 11; pot 06-ganti
 uji "cctv mode ngambang"; sleep 6
-ntar "cctv batu bulan"; set_app; sleep 22; pot 07-batubulan
-ntar "cctv simpang tohpati"; set_app; sleep 22; pot 08-tohpati
-ntar "cctv shibuya tokyo"; set_app; sleep 45; pot 09-shibuya; uji "tutup cctv"; sleep 5
+ntar "cctv batu bulan"; set_app; sleep 30; pot 07-batubulan
+ntar "cctv shibuya tokyo"; set_app; sleep 50; pot 09-shibuya; uji "tutup cctv"; sleep 5
 uji "bukain cctv"; sleep 28; pot 10-halaman-cctv
 uji "idupin senter bang"; sleep 5; uji "berisik banget kecilin suaranya"; sleep 5; uji "gue bingung mau ngerjain apa ya"; sleep 8
 ntar "scroll ke bawah terus kembali"; set_app; sleep 9
@@ -29,7 +28,7 @@ uji "bukain setelan jarvis"; sleep 4; $A input swipe 1500 1300 1500 500; sleep 1
 $A mkdir -p /sdcard/Android/data/$P/files/ai; adb push gemma.litertlm /sdcard/Android/data/$P/files/ai/gemma4.litertlm | tail -1; $A ls -la /sdcard/Android/data/$P/files/ai
 uji "kenapa kucing suka tidur"; sleep 60; pot 13-gemma-ngobrol
 uji "siapa penemu telepon"; sleep 35; pot 14-gemma-fakta
-ntar "tolong bukain halaman baterai di sini"; set_app; sleep 50; pot 15-gemma-mencet
+ntar "tolong bukain halaman baterai di sini"; set_app; sleep 40; pot 15-gemma-mencet
 $A dumpsys meminfo $P | head -40 > $O/memori.txt; $A dumpsys activity services $P > $O/service.txt
 adb logcat -d -s Jarvis:* AndroidRuntime:E > $O/log.txt; adb logcat -d > $O/semua.txt
 grep -E "JAWAB|DENGER|FATAL|kepanggil|GEMMA|youtube" $O/log.txt || true

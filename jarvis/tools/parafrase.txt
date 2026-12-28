@@ -80,3 +80,10 @@ tired:badan gue pegel|gue lemes banget
 brief.now:rangkumin hari gue|hari ini ada apa aja
 calc:itungin dong
 none:siapa presiden pertama indonesia|kenapa laut asin|cara bikin nasi goreng|jelasin fotosintesis|ibukota jepang apa|kenapa dinosaurus punah|apa bedanya virus sama bakteri|tolong tulis surat buat guru|bikinin puisi tentang ibu|siapa pencipta gravitasi|cara main catur|kenapa langit biru|apa itu inflasi|berapa jumlah tulang manusia|kapan perang dunia dua|siapa messi|film horor yang bagus apa|gimana cara diet|kucing makan apa|cara daftar akun roblox|how does a rocket work|who invented the phone|what is the capital of france|tell me about space|gue abis berantem sama temen|menurut lu alien ada gak|kenapa gue susah fokus|apa arti hidup|cara ngusir nyamuk|rumus luas segitiga gimana|harga iphone berapa|resep sate ayam|gimana cara nabung|apa itu cctv|sejarah volume bangun ruang|kenapa baterai bisa meledak|siapa penemu lampu|kapan alarm ditemukan|lagu apa yang paling terkenal|berapa kecepatan suara|kenapa layar bisa retak
+vol.down:berisik banget kecilin suaranya|berisik nih|suaranya keras banget turunin
+vol.up:suaranya kekecilan gedein|suaranya gak kedengeran
+br.up:layarnya redup banget|redup nih layarnya terangin
+br.down:layarnya keterangan|layarnya terlalu terang
+nav.shot:ss layarnya|tolong ss dong
+cmds:lu bisa ngapain aja|kemampuan lu apa aja
+joke:ngelucu dong|coba ngelucu
