@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DOR! cek koneksi</title><link rel="stylesheet" href="style.css"><style>body{background:var(--or);padding:24px;overflow:auto}h1{font-size:44px;margin-bottom:18px}p{font-size:22px;margin:8px 0}</style></head><body><h1>Cek koneksi</h1><p id="a">Lagi nyambung</p><p id="b"></p><p id="c"></p>
+<script type="module">
+import {Net,uid} from './js/net.js';const $=i=>document.getElementById(i),room='cek'+uid(),A=uid(),B=uid(),T=[],t0={};
+const s=()=>$('a').textContent=`Server nyambung: HP satu ${a.up} dari 2, HP dua ${b.up} dari 2`;
+const a=new Net(A,(t,d)=>{if(t=='pong'&&t0[d.i]){T.push(performance.now()-t0[d.i]);delete t0[d.i];$('b').textContent=`Pesan bolak balik: ${T.length} dari 10 sampe`;const m=[...T].sort((x,y)=>x-y)[T.length>>1];$('c').textContent=`Jeda tembakan kira-kira ${Math.round(m/2)} milidetik`}},s),b=new Net(B,(t,d)=>{if(t=='ping')b.send('pong',{i:d.i})},s);
+a.join(room);b.join(room);let n=0;const h=setInterval(()=>{if(!a.up||!b.up)return;if(n++>=10){clearInterval(h);return}t0[n]=performance.now();a.send('ping',{i:n})},500);
+setTimeout(()=>{if(!a.up)$('b').textContent='Ga bisa nyambung. Coba ganti wifi atau pake kuota.'},15000);
+</script></body></html>
