@@ -35,7 +35,7 @@ object Cctv {
     val bali: List<Cam> by lazy { val a = JSONArray(Setelan.ctx.assets.open("cctv.json").bufferedReader().use { it.readText() }); (0 until a.length()).map { val o = a.getJSONArray(it); Cam(o.getString(0), o.getString(1), false, if (o.getString(1).contains("denpasar")) "ATCS Kota Denpasar" else "Bali Satu Data") } }
     @Volatile private var antre: List<Cam> = emptyList(); @Volatile private var ke = 0
     private var akar: FrameLayout? = null; private var kotak: FrameLayout? = null; private var isi: FrameLayout? = null; private var judul: TextView? = null; private var sub: TextView? = null
-    private var pl: ExoPlayer? = null; private var web: WebView? = null; private var par: WindowManager.LayoutParams? = null
+    private var pl: ExoPlayer? = null; private var web: WebView? = null; private var bukaYt: View? = null; private var par: WindowManager.LayoutParams? = null
 
     fun hidup(c: Cam): Boolean = c.yt || try { val x = URL(c.url).openConnection() as HttpURLConnection; x.connectTimeout = 3500; x.readTimeout = 3500; x.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36"); x.responseCode == 200 } catch (e: Exception) { false }
     /** Cek barengan, balikin yang nyala aja, urutannya tetep. */
@@ -54,10 +54,10 @@ object Cctv {
         Tampilan.kerjaan("nyari kamera $q")
         val b = cariBali(q); val nyala = if (b.isEmpty()) emptyList() else saring(b)
         val yt = if (nyala.isNotEmpty()) emptyList() else Web.kameraYoutube(if (b.isNotEmpty() && !q.contains("bali", true)) "$q Bali" else q).map { Cam(it.second, it.first, true, "YouTube live") }
-        val l = nyala + yt; if (l.isEmpty()) return null
-        antre = l; ke = 0; tampil(l[0], true); return pendek(l[0].nama)
+        val l = nyala + yt; if (l.isEmpty()) return if (b.isNotEmpty()) "!Kamera di $q lagi mati semua bos, coba tempat lain." else null
+        antre = l; ke = 0; tampil(l[0], true); return if (l[0].yt) "live dari " + q.split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } } else pendek(l[0].nama)
     }
-    fun pendek(s: String) = s.replace(Regex("[\\p{So}\\p{Cs}【】\\[\\]|｜]"), " ").replace(Regex("(?i)cctv|live ?cam(era)?|24/7|4k|hd\\b|streaming"), "").replace(Regex("\\s+"), " ").trim().take(60).ifEmpty { "kameranya" }
+    fun pendek(s: String) = s.replace(Regex("[^\\p{IsLatin}\\d .,'&()/-]"), " ").replace(Regex("(?i)cctv|live ?cam(era)?|24/7|4k|hd\\b|streaming|\\blive\\b|en direct"), "").replace(Regex("\\s+"), " ").trim(' ', '-', ',', '/', '.').take(48).trim().ifEmpty { "kameranya" }
     fun ganti(): String? { if (antre.size < 2 || akar == null) return null; ke = (ke + 1) % antre.size; tampil(antre[ke], false); return pendek(antre[ke].nama) }
     fun buka(c: Cam) { antre = listOf(c); ke = 0; tampil(c, true) }
     val kebuka get() = akar != null
@@ -88,6 +88,7 @@ object Cctv {
         sub = TextView(c).apply { typeface = Tampilan.huruf(); textSize = 12.5f; setTextColor(Color.parseColor("#B8AA98")); maxLines = 1 }
         tl.addView(judul); tl.addView(sub); bar.addView(tl, LinearLayout.LayoutParams(0, -2, 1f))
         fun tb(ds: String, gb: String, f: () -> Unit) = ImageButton(c).apply { contentDescription = ds; setBackgroundColor(Color.TRANSPARENT); setImageDrawable(Ikon(gb)); setOnClickListener { f() } }
+        bukaYt = tb("Buka di YouTube", "luar") { antre.getOrNull(ke)?.takeIf { it.yt }?.let { Jarvis.alat.intent("url", "https://www.youtube.com/watch?v=" + it.url); tutup() } }; bar.addView(bukaYt, LinearLayout.LayoutParams(d(52f), d(56f)))
         bar.addView(tb("Kamera berikutnya", "next") { ganti() }, LinearLayout.LayoutParams(d(52f), d(56f))); bar.addView(tb("Tutup CCTV", "x") { tutup() }, LinearLayout.LayoutParams(d(52f), d(56f)))
         kol.addView(bar, LinearLayout.LayoutParams(-1, d(56f))); isi = FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }; kol.addView(isi, LinearLayout.LayoutParams(-1, lebar * 9 / 16)); k.addView(kol)
         val p: WindowManager.LayoutParams
@@ -101,7 +102,7 @@ object Cctv {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun putar(c: Cam) {
-        val f = isi ?: return; lepasPutar(); judul?.text = pendek(c.nama); sub?.text = c.asal + if (antre.size > 1) "  ·  ${ke + 1} dari ${antre.size}" else ""
+        val f = isi ?: return; lepasPutar(); bukaYt?.visibility = if (c.yt) View.VISIBLE else View.GONE; judul?.text = pendek(c.nama); sub?.text = c.asal + if (antre.size > 1) "  ·  ${ke + 1} dari ${antre.size}" else ""
         val x = Setelan.ctx
         val info = TextView(x).apply { text = "Nyambungin kamera"; typeface = Tampilan.huruf(); textSize = 15f; setTextColor(Color.parseColor("#B8AA98")); gravity = Gravity.CENTER }
         if (c.yt) { val w = WebView(x); web = w; w.setBackgroundColor(Color.BLACK); w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true; w.settings.mediaPlaybackRequiresUserGesture = false; w.webChromeClient = WebChromeClient()
@@ -117,7 +118,7 @@ object Cctv {
 
     class Ikon(val k: String) : android.graphics.drawable.Drawable() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F3EADB"); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        override fun draw(g: Canvas) { val s = Tampilan.dp(8f).toFloat(); p.strokeWidth = Tampilan.dp(2.6f).toFloat(); val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); if (k == "x") { g.drawLine(x - s, y - s, x + s, y + s, p); g.drawLine(x + s, y - s, x - s, y + s, p) } else { g.drawPath(Path().apply { moveTo(x - s, y - s); lineTo(x, y); lineTo(x - s, y + s) }, p); g.drawPath(Path().apply { moveTo(x + 1, y - s); lineTo(x + s + 1, y); lineTo(x + 1, y + s) }, p) } }
+        override fun draw(g: Canvas) { val s = Tampilan.dp(8f).toFloat(); p.strokeWidth = Tampilan.dp(2.6f).toFloat(); val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); if (k == "x") { g.drawLine(x - s, y - s, x + s, y + s, p); g.drawLine(x + s, y - s, x - s, y + s, p) } else if (k == "luar") { g.drawPath(Path().apply { moveTo(x - s * .1f, y - s * .8f); lineTo(x - s, y - s * .8f); lineTo(x - s, y + s); lineTo(x + s * .8f, y + s); lineTo(x + s * .8f, y + s * .1f) }, p); g.drawPath(Path().apply { moveTo(x + s * .2f, y - s); lineTo(x + s, y - s); lineTo(x + s, y - s * .2f); moveTo(x + s, y - s); lineTo(x, y) }, p) } else { g.drawPath(Path().apply { moveTo(x - s, y - s); lineTo(x, y); lineTo(x - s, y + s) }, p); g.drawPath(Path().apply { moveTo(x + 1, y - s); lineTo(x + s + 1, y); lineTo(x + 1, y + s) }, p) } }
         override fun getIntrinsicWidth() = Tampilan.dp(28f); override fun getIntrinsicHeight() = Tampilan.dp(28f)
         override fun setAlpha(a: Int) {}; override fun setColorFilter(c: ColorFilter?) {}; @Deprecated("") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }

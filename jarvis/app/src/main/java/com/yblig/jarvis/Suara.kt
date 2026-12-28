@@ -23,6 +23,7 @@ object Suara {
     private val ex = Executors.newSingleThreadExecutor()
     private val gen = Executors.newSingleThreadExecutor()
     @Volatile private var tts: OfflineTts? = null
+    @Volatile private var berat = false
     @Volatile private var nomor = 0
     @Volatile var ngomong = false; private set
     private var track: AudioTrack? = null
@@ -37,7 +38,7 @@ object Suara {
         return OfflineTts(Setelan.ctx.assets, OfflineTtsConfig(OfflineTtsModelConfig(supertonic = c, numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)))).also { tts = it }
     }
     fun siapin() { gen.execute { try { if (Setelan["mesin"] == "natural") { mesin(); jadwalLepas() } } catch (e: Throwable) { Log.e("Jarvis", "tts", e) } } }
-    private fun jadwalLepas() { h.removeCallbacks(lepas); h.postDelayed(lepas, 5 * 60_000L) }
+    private fun jadwalLepas() { h.removeCallbacks(lepas); h.postDelayed(lepas, 12 * 60_000L) }
 
     fun potong(t: String): List<String> {
         val o = ArrayList<String>(); var cur = ""
@@ -64,8 +65,9 @@ object Suara {
         gen.execute {
             try { val m = mesin()
                 for (p in ps) { if (id != nomor) break
-                    val a = m.generateWithConfig(p, GenerationConfig(sid = Setelan.int("suara", 6), speed = Setelan.int("cepat", 105) / 100f, numSteps = Setelan.int("langkah", 5), extra = mapOf("lang" to if (en) "en" else "id")))
-                    if (BuildConfig.DEBUG) Log.i("Jarvis", "TTS ${a.samples.size / 44100f} detik")
+                    val t0 = System.nanoTime(); val a = m.generateWithConfig(p, GenerationConfig(sid = Setelan.int("suara", 6), speed = Setelan.int("cepat", 105) / 100f, numSteps = if (berat) 3 else Setelan.int("langkah", 5), extra = mapOf("lang" to if (en) "en" else "id")))
+                    val rtf = (System.nanoTime() - t0) / 1e9f / (a.samples.size / 44100f); if (rtf > 1.1f) berat = true   // tablet kewalahan: turunin kualitas biar gak putus
+                    if (BuildConfig.DEBUG) Log.i("Jarvis", "TTS rtf=$rtf ${a.samples.size / 44100f} detik")
                     while (id == nomor && !q.offer(a.samples, 200, TimeUnit.MILLISECONDS)) { } }
             } catch (e: Throwable) { Log.e("Jarvis", "tts gen", e); gagal.set(true) }
             while (id == nomor && !q.offer(FloatArray(0), 200, TimeUnit.MILLISECONDS)) { }

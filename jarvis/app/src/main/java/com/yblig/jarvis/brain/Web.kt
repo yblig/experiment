@@ -33,13 +33,16 @@ object Web {
         val w = t.split(" ").filter { it !in STOP && it.length > 2 }
         val kapan = Regex("\\b(kapan|when|tahun berapa|tanggal berapa|what year)\\b").containsMatchIn(t)
         val angka = Regex("\\b(berapa|how many|how much|how tall|how old)\\b").containsMatchIn(t)
+        val SIN = mapOf("dibangun" to "didirikan|dibangun|pembangunan", "didirikan" to "didirikan|dibangun|berdiri", "lahir" to "lahir|kelahiran", "meninggal" to "meninggal|wafat|tewas|gugur", "ditemukan" to "ditemukan|penemuan|menemukan", "dibuat" to "dibuat|diciptakan|dikembangkan", "rilis" to "rilis|dirilis|diluncurkan", "born" to "born", "died" to "died|death", "built" to "built|constructed|construction", "founded" to "founded|established")
+        val kerja = w.filter { x -> pages.none { it.first.contains(x, true) } }.let { l -> l.filter { it in SIN }.ifEmpty { l } }
         var best: Triple<Double, String, String>? = null
         pages.forEachIndexed { pi, (ti, ex) ->
             val ss = ex.replace(Regex("\\([^)]*\\)"), "").replace(Regex("\\s+"), " ").split(Regex("(?<=[a-z0-9)\"]{2}[.!?]) (?=[A-Z\"])"))
-            ss.take(14).forEachIndexed { si, s ->
+            ss.take(40).forEachIndexed { si, s ->
                 var sc = w.count { s.contains(it, true) || (it.length > 5 && s.contains(it.take(5), true)) }.toDouble() / maxOf(1, w.size)
                 sc += w.count { ti.contains(it, true) } * 0.35 / maxOf(1, w.size)
-                sc -= pi * 0.12 + si * 0.03
+                sc -= pi * 0.12 + si * 0.012
+                if (kapan && kerja.isNotEmpty()) sc += if (kerja.any { x -> Regex(SIN[x] ?: Regex.escape(x), RegexOption.IGNORE_CASE).containsMatchIn(s) }) 0.6 else -0.9
                 if (kapan) sc += if (Regex("\\b\\d{1,2} [A-Z][a-z]+ \\d{4}|[A-Z][a-z]+ \\d{1,2}, \\d{4}").containsMatchIn(s)) 0.7 else if (Regex("\\b\\d{3,4}\\b").containsMatchIn(s)) 0.35 else 0.0
                 if (angka && s.any { it.isDigit() }) sc += 0.4
                 if (!kapan && !angka && si == 0) sc += 0.35
@@ -48,7 +51,7 @@ object Web {
             }
         }
         val b = best ?: return null
-        if (b.first < 0.45) return null
+        if (b.first < 0.5) return null
         return b.second to b.third.trim().let { if (it.length > 420) it.take(417).substringBeforeLast(' ') + "..." else it }
     }
 

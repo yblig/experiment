@@ -89,8 +89,16 @@ class BrainTest {
         b.jawab("volume lima puluh persen"); assertEquals("vol:music:set:50", dev.log.last())
         assertTrue(b.jawab("5 km berapa meter").first.id.contains("5.000"))
     }
+    @Test fun pagarAgen() {
+        for (x in listOf("com.lenovo.app", "com.anthropic.claude", "com.roblox.client", "com.brilliant.x")) assertFalse(x, Agen.DUIT.containsMatchIn(x))
+        for (x in listOf("com.bca", "id.dana", "ovo.id", "com.gojek.gopay", "id.co.bri.brimo", "com.paypal.android", "com.bni.wondr")) assertTrue(x, Agen.DUIT.containsMatchIn(x))
+        assertTrue(Agen.perluTanya("Beli sekarang", "beliin gue topi")); assertTrue(Agen.perluTanya("Hapus akun", "hapus akun gue")); assertTrue(Agen.perluTanya("Kirim", "buka whatsapp"))
+        assertFalse(Agen.perluTanya("Kirim", "kirim halo ke bapak")); assertFalse(Agen.perluTanya("Search", "cari kucing"))
+    }
+    @Test fun bahasa() { for (x in listOf("volume 50 persen", "timer 5 detik", "screenshot", "stop", "cctv tokyo")) assertFalse(x, Teks.inggris(x)); for (x in listOf("open a new chat", "set a timer for 5 minutes", "what's the weather in tokyo", "give me the cctv in tokyo", "turn off the flashlight")) assertTrue(x, Teks.inggris(x)) }
     @Test fun wikiMilihKalimat() {
         val x = Web.pilih("kapan candi borobudur dibangun", listOf("Borobudur" to "Borobudur adalah sebuah candi Buddha yang terletak di Magelang. Candi ini dibangun sekitar tahun 800-an Masehi pada masa wangsa Syailendra. Candi ini ramai."))
         assertTrue(x.toString(), x!!.second.contains("800"))
+        assertNull(Web.pilih("kapan candi borobudur dibangun", listOf("Borobudur" to "Borobudur adalah candi Buddha di Magelang. Pada 11 Februari 2022 pemerintah meresmikan status Candi Borobudur kembali.")))
     }
 }

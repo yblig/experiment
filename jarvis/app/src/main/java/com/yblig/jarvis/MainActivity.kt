@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         masuk(intent)
     }
     private fun masuk(i: Intent?) { i?.getStringExtra("hal")?.let { if (siap) kirim("hal", it) else hal = it }
-        if (BuildConfig.DEBUG) i?.getStringExtra("uji")?.let { t -> w.postDelayed({ Jarvis.proses(t) }, 500) }
+        if (BuildConfig.DEBUG) i?.getStringExtra("uji")?.let { t -> if (t.startsWith("key ")) Setelan["geminiKey"] = t.drop(4) else w.postDelayed({ Jarvis.proses(t) }, if (i.hasExtra("ntar")) 4000 else 500) }
         if (i?.action == Intent.ACTION_ASSIST || i?.action == Intent.ACTION_VOICE_COMMAND) w.postDelayed({ if (JarvisService.nyala(this)) w.postDelayed({ Jarvis.dengar() }, 600) }, 300) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); masuk(i) }
     private fun js(s: String) = runOnUiThread { w.evaluateJavascript(s, null) }

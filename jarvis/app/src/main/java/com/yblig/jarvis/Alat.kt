@@ -110,9 +110,10 @@ class Alat : Dev {
         when {
             a == "open" -> return if (bukaClaude(false)) null else "Claude gak kebuka."
             a == "new" -> { if (s != null && s.appSekarang() == CLAUDE && s.klikPola(Regex("^(new chat|chat baru|start new chat|obrolan baru|new conversation)$", RegexOption.IGNORE_CASE))) { s.tungguKolom(2500); return null }
-                return if (bukaClaude(true)) { s?.tungguApp(CLAUDE, 5000); s?.tungguKolom(4000); null } else "Claude gak kebuka." }
+                return if (bukaClaude(true)) { if (ada(CLAUDE)) s?.tungguApp(CLAUDE, 5000); if (ada(CLAUDE)) s?.tungguKolom(4000); null } else "Claude gak kebuka." }
             a.startsWith("send:") || a.startsWith("type:") -> { val t = a.drop(5)
                 if (s == null) { val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t); return if (ada(CLAUDE) && go(i.setPackage(CLAUDE))) "Udah gue taruh di Claude, tinggal lu kirim. Kalau mau gue yang kirim, nyalain izin Aksesibilitas." else butuhIzin }
+                if (!ada(CLAUDE)) return "App Claude belum keinstall di tablet ini."
                 if (s.appSekarang() != CLAUDE) { if (!bukaClaude(false)) return "Claude gak kebuka."; if (!s.tungguApp(CLAUDE, 8000)) return "Claude-nya kelamaan kebuka." }
                 if (!s.tungguKolom(6000)) return "Kolom ketiknya gak ketemu."
                 Thread.sleep(250); if (!s.aksi("type:$t")) return "Gue gagal ngetik di Claude."

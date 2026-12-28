@@ -17,7 +17,7 @@ object Gemini {
     fun minta(models: List<String>, body: JSONObject, ms: Int = 30000): JSONObject? {
         val key = Setelan["geminiKey"].trim(); if (key.isEmpty()) return null
         for (m in models) try {
-            val c = URL("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent").openConnection() as HttpURLConnection
+            val c = URL((if (BuildConfig.DEBUG && key == "UJI") "http://10.0.2.2:8099" else "https://generativelanguage.googleapis.com") + "/v1beta/models/$m:generateContent").openConnection() as HttpURLConnection
             c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 10000; c.readTimeout = ms
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", key)
             c.outputStream.use { it.write(body.toString().toByteArray()) }

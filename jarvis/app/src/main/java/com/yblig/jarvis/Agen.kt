@@ -15,7 +15,7 @@ object Agen {
     private val riwayat = ArrayDeque<Pair<String, String>>()
 
     /** App duit: gak boleh dioperasiin otomatis sama sekali. */
-    val DUIT = Regex("bank|bca|mandiri|livin|brimo|\\bbri|bni|danamon|cimb|permata|btpn|jenius|jago|seabank|\\.dana|dana\\.|ovo|gopay|linkaja|paypal|wise|flip|binance|indodax|tokocrypto|pintu|bitcoin|crypto|stockbit|ajaib|bibit|wallet|walletnfcrel", RegexOption.IGNORE_CASE)
+    val DUIT = Regex("bank|bca|mandiri|livin|brimo|\\bbri\\b|\\bbni|danamon|cimb|permata|btpn|jenius|jago|seabank|\\.dana|dana\\.|\\bovo\\b|gopay|linkaja|paypal|transferwise|id\\.flip|binance|indodax|tokocrypto|pintu|bitcoin|crypto|stockbit|ajaib|bibit|wallet|walletnfcrel", RegexOption.IGNORE_CASE)
     val MAHAL = Regex("\\b(bayar|pay|beli|buy|checkout|pesan sekarang|order|place order|transfer|top ?up|subscribe|langganan|berlangganan|hapus|delete|remove|uninstall|copot|reset|format|konfirmasi|confirm|setuju|agree|accept|terima|izinkan|allow|logout|log out|keluar akun|sign out|daftar|sign up|buat akun)\\b", RegexOption.IGNORE_CASE)
     val KIRIM = Regex("\\b(kirim|send|post|posting|unggah|upload|publish|terbitkan|bagikan|share|telepon|call|panggil|balas|reply|comment|komentar|tweet)\\b", RegexOption.IGNORE_CASE)
 
