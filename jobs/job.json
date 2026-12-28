@@ -1,86 +1,14 @@
 {
- "stamp": 1798465407,
+ "stamp": 1798467028,
  "bpy": "5.3.1",
  "shots": [
   {
    "id": "craters",
-   "shot": "s01"
-  },
-  {
-   "id": "craters",
-   "shot": "s02"
-  },
-  {
-   "id": "craters",
-   "shot": "s03"
-  },
-  {
-   "id": "craters",
-   "shot": "s04"
-  },
-  {
-   "id": "craters",
    "shot": "s05"
   },
   {
    "id": "craters",
    "shot": "s06"
-  },
-  {
-   "id": "craters",
-   "shot": "s07"
-  },
-  {
-   "id": "craters",
-   "shot": "s08"
-  },
-  {
-   "id": "craters",
-   "shot": "s09"
-  },
-  {
-   "id": "craters",
-   "shot": "s99"
-  },
-  {
-   "id": "treerings",
-   "shot": "s01"
-  },
-  {
-   "id": "treerings",
-   "shot": "s02"
-  },
-  {
-   "id": "treerings",
-   "shot": "s03"
-  },
-  {
-   "id": "treerings",
-   "shot": "s04"
-  },
-  {
-   "id": "treerings",
-   "shot": "s05"
-  },
-  {
-   "id": "treerings",
-   "shot": "s06"
-  },
-  {
-   "id": "treerings",
-   "shot": "s07"
-  },
-  {
-   "id": "treerings",
-   "shot": "s08"
-  },
-  {
-   "id": "treerings",
-   "shot": "s09"
-  },
-  {
-   "id": "treerings",
-   "shot": "s99"
   }
  ]
 }

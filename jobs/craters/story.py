@@ -113,7 +113,7 @@ def s05(z, F):  # All that speed has to go somewhere, so the rock explodes.
     for o in p.children_recursive:
         if o.type == "MESH":
             for mt in o.data.materials:
-                c.heat_glow(z, mt, [(1, 0.0), (int(t * .4), .25), (t, 2.2)], hot="#ff5200", patchy=False)
+                c.heat_glow(z, mt, [(1, 0.0), (int(t * .4), .25), (t, 1.8)], hot="#ff9a10", patchy=False)
     z.wobble(p, int(t * .5), t, .012, 2)
     z.key(p, t, scale=1.0); z.key(p, t + 4, scale=.001)
     fb = fireball(z, 1.0, 3.0)
@@ -139,14 +139,14 @@ def s06(z, F):  # The blast pushes out equally in every direction.
     L = z.light("POINT", (0, -1.1, .2), 50, "#ff8a3a")
     wm = z.mat("#ffa040", emit=2.2)
     k = 0
-    f = -26
+    f = -84
     while f < F - 8:
         pts = [(math.cos(a), 0, math.sin(a)) for a in [math.radians(197 + i * (146 / 24)) for i in range(25)]]
-        w = z.tube(pts, .012, material=wm, name=f"wave{k}")
+        w = z.tube(pts, .022, material=wm, name=f"wave{k}")
         w.location = (0, -.012, C0[2])
         z.key(w, 1, scale=.001)
-        z.key(w, f, "LINEAR", scale=.35); z.key(w, f + 62, "LINEAR", scale=(4.2, 1.2, 4.2))
-        f += 8; k += 1
+        z.key(w, f, "LINEAR", scale=.35); z.key(w, f + 110, "LINEAR", scale=(4.2, 1.2, 4.2))
+        f += 15; k += 1
     m.debris(z, 1, 60, (0, .1, .1), (.8, 3.0), (1.0, 2.6), (30, 60), seed=8, size=(.012, .04), mat=m.moon_mat(z))
     cam, aim = z.camera((0, -1.9, -.2), C0, lens=34)
     z.key(aim, 1, location=C0); z.key(aim, F, location=(0, 0, -.45))
