@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="akses">Biar Jarvis bisa ngetik di Claude, scroll, mencet tombol, dan nunjukin harus pencet mana. Cuma dipakai pas lu nyuruh. Kolom password dan app keuangan gak disentuh.</string>
+    <color name="dasar">#1A1613</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/dasar</item><item name="android:statusBarColor">@color/dasar</item><item name="android:navigationBarColor">@color/dasar</item><item name="android:colorAccent">#FFB454</item></style>
+</resources>

@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.yblig.jarvis'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.yblig.jarvis'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.0.0'
+        ndk { abiFilters(*(project.hasProperty('emu') ? ['x86_64'] : ['arm64-v8a', 'armeabi-v7a'])) }
+    }
+    signingConfigs {
+        // Kunci sideload, sengaja ada di repo biar update bisa nimpa versi lama.
+        release { storeFile file('sideload.keystore'); storePassword 'sideload'; keyAlias 'sideload'; keyPassword 'sideload' }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release; minifyEnabled false }
+        debug { signingConfig signingConfigs.release }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+    androidResources { noCompress 'onnx', 'bin', 'json' }
+    packaging { jniLibs { excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so'] } }
+    testOptions { unitTests.returnDefaultValues = true }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+
+dependencies {
+    implementation files('libs/sherpa-onnx.aar')
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
