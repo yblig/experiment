@@ -32,6 +32,11 @@ class LayarService : AccessibilityService() {
         rootInActiveWindow?.let { if (it.packageName != packageName || Jarvis.uiDepan) return it }
         return try { windows.sortedByDescending { it.layer }.mapNotNull { it.root }.firstOrNull { it.packageName != packageName && it.packageName != "com.android.systemui" } } catch (e: Exception) { null } ?: rootInActiveWindow
     }
+    /** Semua jendela app yang keliatan (layar dibagi dua, dialog, panel kiri kanan). */
+    private fun semuaAkar(): List<AccessibilityNodeInfo> { val a = akar(); val l = ArrayList<AccessibilityNodeInfo>(); a?.let { l.add(it) }
+        try { for (w in windows.sortedByDescending { it.layer }) if (w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) w.root?.let { r -> if ((r.packageName != packageName || Jarvis.uiDepan) && l.none { it.windowId == r.windowId }) l.add(r) } } catch (e: Exception) { }
+        return l }
+    private fun jalanSemua(f: (AccessibilityNodeInfo) -> Unit) = semuaAkar().forEach { jalan(it, 0, f) }
     fun appSekarang(): String = akar()?.packageName?.toString() ?: ""
     private fun jalan(n: AccessibilityNodeInfo?, d: Int = 0, f: (AccessibilityNodeInfo) -> Unit) { if (n == null || d > 60) return; f(n); for (i in 0 until n.childCount) jalan(n.getChild(i), d + 1, f) }
     private fun teksNya(n: AccessibilityNodeInfo): String { if (n.isPassword) return "[kolom rahasia]"; return listOf(n.text, n.contentDescription, if (Build.VERSION.SDK_INT >= 26) n.hintText else null).firstOrNull { !it.isNullOrBlank() }?.toString()?.replace(Regex("\\s+"), " ")?.trim() ?: "" }
@@ -39,13 +44,13 @@ class LayarService : AccessibilityService() {
 
     @Synchronized private fun pindai(): List<El> {
         val out = ArrayList<El>(); val dm = resources.displayMetrics; val lay = Rect(0, 0, dm.widthPixels, dm.heightPixels + 200)
-        jalan(akar()) { n ->
-            if (!n.isVisibleToUser) return@jalan
-            val r = Rect(); n.getBoundsInScreen(r); if (r.width() < 4 || r.height() < 4 || !Rect.intersects(r, lay)) return@jalan
+        jalanSemua { n ->
+            if (!n.isVisibleToUser) return@jalanSemua
+            val r = Rect(); n.getBoundsInScreen(r); if (r.width() < 4 || r.height() < 4 || !Rect.intersects(r, lay)) return@jalanSemua
             val act = n.isClickable || n.isEditable || n.isCheckable || n.isLongClickable
             val t = teksNya(n).ifEmpty { if (act) anak(n) else "" }
-            if (!act && t.isEmpty()) return@jalan
-            if (!act && out.lastOrNull()?.let { it.t.contains(t) && it.r.contains(r) } == true) return@jalan
+            if (!act && t.isEmpty()) return@jalanSemua
+            if (!act && out.lastOrNull()?.let { it.t.contains(t) && it.r.contains(r) } == true) return@jalanSemua
             val k = when { n.isEditable -> "kolom"; n.isCheckable -> if (n.isChecked) "saklar(nyala)" else "saklar(mati)"; act -> "tombol"; else -> "teks" }
             if (out.size < 170) out.add(El(n, r, t, k))
         }
@@ -55,11 +60,11 @@ class LayarService : AccessibilityService() {
         val l = pindai(); val w = resources.displayMetrics.widthPixels.toFloat(); val h = resources.displayMetrics.heightPixels.toFloat()
         return "<layar app=\"${appSekarang()}\">\n" + l.mapIndexed { i, e -> "$i ${e.k} \"${e.t.take(if (e.k == "teks") 220 else 90)}\" (${(e.r.centerX() / w * 1000).toInt()},${(e.r.centerY() / h * 1000).toInt()})" }.joinToString("\n").take(14000) + "\n</layar>"
     }
-    fun semuaTeks(): String { val o = LinkedHashSet<String>(); jalan(akar()) { if (it.isVisibleToUser && !it.isPassword) { val t = teksNya(it); if (t.length > 1) o.add(t) } }; return o.joinToString("\n") }
-    fun adaRahasia(): Boolean { var x = false; jalan(akar()) { if (it.isPassword) x = true }; return x }
+    fun semuaTeks(): String { val o = LinkedHashSet<String>(); jalanSemua { if (it.isVisibleToUser && !it.isPassword) { val t = teksNya(it); if (t.length > 1) o.add(t) } }; return o.joinToString("\n") }
+    fun adaRahasia(): Boolean { var x = false; jalanSemua { if (it.isPassword) x = true }; return x }
     fun kotak(i: Int) = els.getOrNull(i)?.r
     fun label(i: Int) = els.getOrNull(i)?.let { it.t.ifEmpty { "tombol tanpa nama" } }
-    fun petunjuk(): String { var s = ""; jalan(akar()) { if (it.isFocused && it.isEditable) s = (if (Build.VERSION.SDK_INT >= 26) it.hintText?.toString() else null) ?: "" }; return s }
+    fun petunjuk(): String { var s = ""; jalanSemua { if (it.isFocused && it.isEditable) s = (if (Build.VERSION.SDK_INT >= 26) it.hintText?.toString() else null) ?: "" }; return s }
     fun pencet(i: Int): Boolean = els.getOrNull(i)?.let { klik(it.n, it.r) } ?: false
     private fun klik(n: AccessibilityNodeInfo, r: Rect): Boolean { var x: AccessibilityNodeInfo? = n; var k = 0; while (x != null && k++ < 6) { if (x.isClickable && x.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true; x = x.parent }; return ketuk(r.exactCenterX(), r.exactCenterY()) }
     fun titik(x: Float, y: Float) = ketuk(x * resources.displayMetrics.widthPixels, y * resources.displayMetrics.heightPixels)
@@ -68,12 +73,12 @@ class LayarService : AccessibilityService() {
 
     private fun isiKe(n: AccessibilityNodeInfo, t: String): Boolean { n.performAction(AccessibilityNodeInfo.ACTION_FOCUS); return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, t) }) }
     fun ketik(i: Int, t: String): String { val e = els.getOrNull(i) ?: return "nomor gak ada"; if (e.n.isPassword) return "itu kolom rahasia, user harus ngisi sendiri"; if (isiKe(e.n, t)) return "ok"; klik(e.n, e.r); Thread.sleep(500); return if (kolom()?.let { !it.isPassword && isiKe(it, t) } == true) "ok" else "gagal" }
-    private fun kolom(): AccessibilityNodeInfo? { var f: AccessibilityNodeInfo? = null; var g: AccessibilityNodeInfo? = null; jalan(akar()) { if (it.isEditable && it.isVisibleToUser) { if (it.isFocused) f = it; g = it } }; return f ?: g }
+    private fun kolom(): AccessibilityNodeInfo? { var f: AccessibilityNodeInfo? = null; var g: AccessibilityNodeInfo? = null; jalanSemua { if (it.isEditable && it.isVisibleToUser) { if (it.isFocused) f = it; g = it } }; return f ?: g }
 
     fun aksi(a: String): Boolean {
         val w = resources.displayMetrics.widthPixels.toFloat(); val h = resources.displayMetrics.heightPixels.toFloat()
         fun geser(x1: Float, y1: Float, x2: Float, y2: Float) = gerak(Path().apply { moveTo(w * x1, h * y1); lineTo(w * x2, h * y2) }, 320)
-        fun gulung(maju: Boolean): Boolean { var ok: AccessibilityNodeInfo? = null; var luas = 0; jalan(akar()) { if (it.isScrollable && it.isVisibleToUser) { val r = Rect(); it.getBoundsInScreen(r); if (r.width() * r.height() > luas) { luas = r.width() * r.height(); ok = it } } }; return ok?.performAction(if (maju) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) ?: false }
+        fun gulung(maju: Boolean): Boolean { var ok: AccessibilityNodeInfo? = null; var luas = 0; jalanSemua { if (it.isScrollable && it.isVisibleToUser) { val r = Rect(); it.getBoundsInScreen(r); if (r.width() * r.height() > luas) { luas = r.width() * r.height(); ok = it } } }; return ok?.performAction(if (maju) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) ?: false }
         return when {
             a == "back" -> performGlobalAction(GLOBAL_ACTION_BACK); a == "home" -> performGlobalAction(GLOBAL_ACTION_HOME); a == "recents" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
             a == "notif" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); a == "quick" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); a == "split" -> performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)

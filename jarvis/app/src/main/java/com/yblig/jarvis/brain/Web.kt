@@ -42,7 +42,7 @@ object Web {
                 var sc = w.count { s.contains(it, true) || (it.length > 5 && s.contains(it.take(5), true)) }.toDouble() / maxOf(1, w.size)
                 sc += w.count { ti.contains(it, true) } * 0.35 / maxOf(1, w.size)
                 sc -= pi * 0.12 + si * 0.012
-                if (kapan && kerja.isNotEmpty()) sc += if (kerja.any { x -> Regex(SIN[x] ?: Regex.escape(x), RegexOption.IGNORE_CASE).containsMatchIn(s) }) 0.6 else -0.9
+                if (kapan && kerja.isNotEmpty()) sc += if (kerja.any { x -> Regex(SIN[x] ?: Regex.escape(x), RegexOption.IGNORE_CASE).containsMatchIn(s) }) 0.6 else -1.3
                 if (kapan) sc += if (Regex("\\b\\d{1,2} [A-Z][a-z]+ \\d{4}|[A-Z][a-z]+ \\d{1,2}, \\d{4}").containsMatchIn(s)) 0.7 else if (Regex("\\b\\d{3,4}\\b").containsMatchIn(s)) 0.35 else 0.0
                 if (angka && s.any { it.isDigit() }) sc += 0.4
                 if (!kapan && !angka && si == 0) sc += 0.35

@@ -27,7 +27,7 @@ ntar "kembali"; set_app; sleep 7
 uji "key UJI"; sleep 2
 ntar "tolong bukain halaman baterai di layar ini"; set_app; sleep 12; pot 10-agen
 ntar "tolong reset pengaturan di layar ini"; set_app; sleep 12; pot 11-agen-nanya; sleep 28
-$A input keyevent HOME; sleep 1; ntar "ini harus pencet mana"; set_app; sleep 9; pot 12-nuntun; $A input tap 300 900; sleep 6; pot 13-abis-nuntun
+$A input keyevent HOME; sleep 1; ntar "ini harus pencet mana"; set_app; sleep 7; pot 12-nuntun; $A input tap 460 1070; sleep 6; pot 13-abis-nuntun
 uji "timer 5 detik"; sleep 1; $A input keyevent HOME; sleep 12; pot 14-timer; uji "stop"; sleep 3
 $A input keyevent HOME; $A input keyevent SLEEP; sleep 1; $A input keyevent WAKEUP; $A wm dismiss-keyguard; sleep 1
 uji "bikinin password"; sleep 6; uji "tambah telur sama susu ke daftar belanja"; sleep 5; uji "catat beli susu"; sleep 5; uji "bukain catatanku"; sleep 5; pot 15

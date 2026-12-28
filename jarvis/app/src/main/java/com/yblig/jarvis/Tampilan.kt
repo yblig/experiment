@@ -18,17 +18,18 @@ import kotlin.math.*
 /** Yang nongol di atas app lain: lampu Jarvis + teks, dan lingkaran penunjuk. */
 object Tampilan {
     private val h = Handler(Looper.getMainLooper())
-    private val ctx get() = Setelan.ctx
-    private val wm get() = ctx.getSystemService(WindowManager::class.java)
+    /** Kalau Aksesibilitas nyala, numpang jendela aksesibilitas: gak disembunyiin app lain dan sentuhan tembus. */
+    val ctx: Context get() = LayarService.ini ?: Setelan.ctx
+    val wm: WindowManager get() = ctx.getSystemService(WindowManager::class.java)
     private var pil: LinearLayout? = null; private var lampu: Lampu? = null; private var tx: TextView? = null; private var tombol: LinearLayout? = null
     private var tun: Penunjuk? = null
     private val tutup = Runnable { buang() }
-    fun boleh() = Settings.canDrawOverlays(ctx)
+    fun boleh() = LayarService.ini != null || Settings.canDrawOverlays(Setelan.ctx)
     fun dp(v: Float) = (v * ctx.resources.displayMetrics.density).toInt()
     private val hf = HashMap<Boolean, Typeface>()
     fun huruf(tebal: Boolean = false): Typeface = hf.getOrPut(tebal) { try { Typeface.createFromAsset(ctx.assets, if (tebal) "ui/f700.ttf" else "ui/f500.ttf") } catch (e: Exception) { Typeface.DEFAULT } }
     fun warna(): Int = Color.parseColor(when (Setelan["warna"]) { "biru" -> "#7DB7FF"; "hijau" -> "#8FE388"; "merah" -> "#FF7A66"; "pink" -> "#FF9EC4"; "ungu" -> "#C3A6FF"; "putih" -> "#F3EADB"; else -> "#FFB454" })
-    fun lp(w: Int, hh: Int, f: Int) = WindowManager.LayoutParams(w, hh, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, f, PixelFormat.TRANSLUCENT)
+    fun lp(w: Int, hh: Int, f: Int) = WindowManager.LayoutParams(w, hh, if (LayarService.ini != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, f, PixelFormat.TRANSLUCENT)
 
     @SuppressLint("ClickableViewAccessibility")
     private fun bikin() {
@@ -63,7 +64,7 @@ object Tampilan {
         if (r == null || !boleh()) return@post
         val v = Penunjuk(ctx, r, t); val p = lp(-1, -1, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         if (android.os.Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        p.alpha = 0.79f   // batas Android biar sentuhan tetep tembus ke app di bawah
+        if (LayarService.ini == null) p.alpha = 0.79f   // batas Android biar sentuhan tetep tembus ke app di bawah
         try { wm.addView(v, p); tun = v } catch (e: Exception) { }
     }
 

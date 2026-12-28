@@ -151,6 +151,7 @@ class Kuping(private val cb: Cb) {
         if (!ada) { val x = pipa?.tutup(false, 900); cb.hasil(x?.takeIf { it.isNotBlank() && Teks.stripWake(it).isNotBlank() }, false); return }
         var r = pipa?.tutup(false)
         if (pipa != null) Setelan.setInt("pipaGagal", if (r.isNullOrBlank()) Setelan.intRaw("pipaGagal") + 1 else 0)
+        if (BuildConfig.DEBUG) Log.i("Jarvis", "PIPA google=${pipa != null} hasil=$r")
         if (r.isNullOrBlank()) r = lain(audio)
         cb.hasil(r, true)
     }

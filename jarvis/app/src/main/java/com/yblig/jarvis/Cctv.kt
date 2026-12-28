@@ -63,7 +63,7 @@ object Cctv {
     val kebuka get() = akar != null
     fun tutup(): Boolean { val a = akar != null; h.post { bersih() }; return a }
     private fun lepasPutar() { pl?.release(); pl = null; web?.let { it.loadUrl("about:blank"); it.destroy() }; web = null; isi?.removeAllViews() }
-    private fun bersih() { lepasPutar(); akar?.let { try { Setelan.ctx.getSystemService(WindowManager::class.java).removeView(it) } catch (e: Exception) { } }; akar = null; kotak = null; isi = null; Suara.fokus(false) }
+    private fun bersih() { lepasPutar(); akar?.let { try { Tampilan.wm.removeView(it) } catch (e: Exception) { } }; akar = null; kotak = null; isi = null; Suara.fokus(false) }
 
     private fun tampil(c: Cam, baru: Boolean) {
         val beku = Setelan.on("cctvFreeze")
@@ -74,7 +74,7 @@ object Cctv {
     @SuppressLint("ClickableViewAccessibility")
     private fun bangun(shot: Bitmap?, beku: Boolean) {
         bersih()
-        val c = Setelan.ctx; val dm = c.resources.displayMetrics; val wm = c.getSystemService(WindowManager::class.java); val d = { v: Float -> Tampilan.dp(v) }
+        val c = Tampilan.ctx; val dm = c.resources.displayMetrics; val wm = Tampilan.wm; val d = { v: Float -> Tampilan.dp(v) }
         val root = object : FrameLayout(c) { override fun dispatchKeyEvent(e: KeyEvent): Boolean { if (e.keyCode == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) { tutup(); return true }; return super.dispatchKeyEvent(e) } }
         val W = dm.widthPixels; val H = dm.heightPixels
         if (beku) { shot?.let { root.addView(ImageView(c).apply { setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_XY; colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(.25f) }) }, FrameLayout.LayoutParams(-1, -1)) }
@@ -103,7 +103,7 @@ object Cctv {
     @SuppressLint("SetJavaScriptEnabled")
     private fun putar(c: Cam) {
         val f = isi ?: return; lepasPutar(); bukaYt?.visibility = if (c.yt) View.VISIBLE else View.GONE; judul?.text = pendek(c.nama); sub?.text = c.asal + if (antre.size > 1) "  ·  ${ke + 1} dari ${antre.size}" else ""
-        val x = Setelan.ctx
+        val x = Tampilan.ctx
         val info = TextView(x).apply { text = "Nyambungin kamera"; typeface = Tampilan.huruf(); textSize = 15f; setTextColor(Color.parseColor("#B8AA98")); gravity = Gravity.CENTER }
         if (c.yt) { val w = WebView(x); web = w; w.setBackgroundColor(Color.BLACK); w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true; w.settings.mediaPlaybackRequiresUserGesture = false; w.webChromeClient = WebChromeClient()
             w.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !(r.url.host ?: "").endsWith("youtube.com") }
