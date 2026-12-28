@@ -4,6 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SK from 'three/addons/utils/SkeletonUtils.js';
 import {V,Kit,param,kecilin} from './geo.js';
 import {GAYA} from './gaya.js';
+import {topiBaru} from './modif.js';
 export const gl=new GLTFLoader();gl.register(p=>{p.textureLoader=new THREE.TextureLoader(p.options.manager);return{name:'gambar'}});const cache={};
 export const glb=n=>cache[n]??=gl.loadAsync('m/'+n+'.glb').then(g=>{const S=new Set();g.scene.traverse(o=>{for(const m of[].concat(o.material||[]))for(const k in m)if(m[k]?.isTexture&&!S.has(m[k])){S.add(m[k]);kecilin(m[k])}});return g.scene});
 // Orang asli hasil scan (Microsoft Rocketbox, lisensi MIT), dipotong jadi kepala, atasan, bawahan biar bisa tuker baju
@@ -55,12 +56,13 @@ export async function makePerson(id,{topi,tinggi,baju,celana}={}){
 }
 export function curl(r,S,a){for(const[b,ax,q]of r['curl'+S])b.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(ax,a)).multiply(q)}
 export function setHat(r,t,hijab){
-  r.hat.clear();const k=new Kit(),St=THREE.MeshStandardMaterial;const M={a:new St({color:'#c2a05a',roughness:.85,side:2}),b:new St({color:'#101014',roughness:.95}),c:new St({color:'#d6202a',roughness:.18,metalness:.1}),d:new St({color:'#0b0b0d',roughness:.1,metalness:.4}),h:new St({color:hijab||'#fff',roughness:.92,side:2}),w:new St({color:'#fff',roughness:.4})};
+  r.hat.clear();const k=new Kit(),St=THREE.MeshStandardMaterial;const M={a:new St({color:'#c2a05a',roughness:.85,side:2}),b:new St({color:'#101014',roughness:.95}),c:new St({color:'#d6202a',roughness:.18,metalness:.1}),d:new St({color:'#0b0b0d',roughness:.1,metalness:.4}),h:new St({color:hijab||'#fff',roughness:.92,side:2}),w:new St({color:'#fff',roughness:.4}),e:new St({color:'#ffc64a',metalness:1,roughness:.2}),g:new St({color:'#2f8f4e',roughness:.5,side:2}),h2:new St({color:'#15502a',roughness:.6,side:2}),p:new St({color:'#ff9cc4',roughness:.7})};
   if(hijab){const f=(u,v)=>{const a=-Math.PI*.5+(v-.5)*Math.PI*1.62,th=u*1.95,open=1;const R=.152;let y=.012-R+Math.cos(Math.min(th,1.7))*R,rad=Math.sin(Math.min(th,1.62))*R;if(th>1.62){y-=(th-1.62)*.62;rad+=(th-1.62)*.16}return V(Math.cos(a)*rad*1.02,y,-Math.sin(a)*-rad*1.1-.012)};
     k.add('h',param(f,18,26));k.add('h',param((u,v)=>{const a=(v-.5)*2.6+Math.PI/2;return V(Math.cos(a)*(.115+.1*u),-.235-u*.14,Math.sin(a)*(.1+.07*u)-.01)},8,18))}
   if(t=='caping'){k.lathe('a',[[0,.13],[.1,.075],[.31,-.06],[.315,-.068],[.1,.06],[0,.115]],0,.0,.01);for(let i=1;i<7;i++)k.tor('a',.05*i,.003,0,.116-i*.0285,.01,Math.PI/2,0,0,5,30)}
   if(t=='peci')k.lathe('b',[[0,.045],[.1,.045],[.118,.035],[.134,-.075],[.128,-.075]],0,0,.005,0,0,0,30);
   if(t=='helm'){k.at('c',new THREE.SphereGeometry(.172,28,18,0,6.283,0,1.95),0,-.145,-.0,.0,0,0,[1,1.04,1.12]);k.at('d',new THREE.SphereGeometry(.176,24,10,Math.PI*.18,Math.PI*.64,1.2,.62),0,-.145,0,0,0,0,[1,1.02,1.13]);k.box('w',.035,.012,.3,0,.036,-.01,.02)}
+  topiBaru(k,t);
   if(Object.keys(k.b).length)k.group(M,{parent:r.hat});
 }
 // ---- IK ----

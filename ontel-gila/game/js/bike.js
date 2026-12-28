@@ -1,6 +1,7 @@
 // Semua sepeda dibikin dari kode: rangka, jari-jari, rantai, sadel, roket, sayap. Maju = +Z, atas = +Y, kanan pengendara = -X.
 import * as THREE from 'three';
-import {V,Kit,param,tex} from './geo.js';
+import {V,Kit,param,tex,worldUV} from './geo.js';
+import {aksesoris,velgBaru,motif,warna} from './modif.js';
 const PI=Math.PI,C=(...a)=>a;
 
 // Ontel 20: model BMX karya stealth86 di Sketchfab (CC BY 4.0), dipecah per bagian biar bisa dimodif
@@ -19,23 +20,33 @@ export const BIKES={
   raja:{nama:'Raja Santai',desc:'Sepeda lowrider panjang. Santai, gagah, gampang standing.',harga:15000,R:.33,tire:.03,ra:-.52,fa:.98,bb:[.27,.02],seat:[.7,-.27],ht:[.86,.42],hb:[.7,.5],style:'chop',setang:'gantung',guard:1,chain:'open',rack:0,warna:['#4c1d95','#d4af37','#111111','#2a0f0a'],spd:14,acc:6.8,jump:4.6,turn:.9},
 };
 export const PARTS={
-  setang:{label:'Setang',opsi:{asli:['Bawaan',0],riser:['Lebar',500],bmx:['BMX',600],drop:['Balap',800],gantung:['Tinggi',1200]}},
-  sadel:{label:'Sadel',opsi:{asli:['Bawaan',0],kulit:['Kulit per',400],balap:['Balap',300],pisang:['Pisang',500],kursi:['Kursi plastik',1500]}},
-  roda:{label:'Velg',opsi:{bintang:['Bintang lima',0],jari:['Jari-jari',0],palang:['Palang tiga',900],cakram:['Cakram',1300]}},
-  garis:{label:'Garis ban',opsi:{tidak:['Polos',0],neon:['Garis neon',200]}},
-  roket:{label:'Roket',opsi:{tidak:['Tanpa',0],petasan:['Petasan',800],kembar:['Kembar',4000],antariksa:['Antariksa',11000]}},
-  sayap:{label:'Sayap',opsi:{tidak:['Tanpa',0],spoiler:['Spoiler',700],bambu:['Bambu',3000],jet:['Jet delta',8000]}},
-  depan:{label:'Depan',opsi:{tidak:['Kosong',0],keranjang:['Keranjang',400],tameng:['Tameng',900]}},
-  lampu:{label:'Lampu',opsi:{dinamo:['Senter kecil',0],ganda:['Mata ganda',700],led:['Batang LED',1600]}},
-  klakson:{label:'Klakson',opsi:{bel:['Bel kring',0],telolet:['Telolet',800],ayam:['Ayam jago',600],sirine:['Sirine',900],siul:['Siulan',300],peluit:['Peluit wasit',400],pegas:['Pegas boing',500]}},
-  hiasan:{label:'Hiasan',opsi:{tidak:['Polos',0],gelas:['Gelas di jari-jari',150],papan:['Papan nama',200],rumbai:['Rumbai',250],bendera:['Bendera',300]}},
-  topi:{label:'Topi',opsi:{tidak:['Tanpa',0],helm:['Helm',300],caping:['Caping',0],peci:['Peci',200]}},
+  setang:{label:'Setang',opsi:{asli:['Bawaan',0],riser:['Lebar',500],bmx:['BMX',600],drop:['Balap',800],gantung:['Tinggi',1200],lurus:['Lurus',450],kupu:['Kupu kupu',900],tanduk:['Tanduk kerbau',1100]}},
+  sadel:{label:'Sadel',opsi:{asli:['Bawaan',0],kulit:['Kulit per',400],balap:['Balap',300],pisang:['Pisang',500],kursi:['Kursi plastik',1500],bantal:['Bantal empuk',600],sofa:['Sofa ruang tamu',2500],kayu:['Bangku kayu',700]}},
+  roda:{label:'Velg',opsi:{bintang:['Bintang lima',0],jari:['Jari-jari',0],palang:['Palang tiga',900],cakram:['Cakram',1300],delapan:['Palang delapan',1000],turbin:['Turbin',1600],bunga:['Bunga',1400],gerobak:['Kayu gerobak',1200],pizza:['Pizza',2000]}},
+  tapak:{label:'Jenis ban',opsi:{biasa:['Biasa',0],pacul:['Pacul',900,'Tarikan sama belok lebih gigit'],licin:['Licin',1100,'Lebih ngebut, belok lebih licin'],gendut:['Gendut',1500,'Mendarat lebih empuk']}},
+  pedal:{label:'Pedal',opsi:{asli:['Bawaan',0],duri:['Duri',400],bintang:['Bintang emas',800],sandal:['Sandal jepit',500]}},
+  garis:{label:'Garis ban',opsi:{tidak:['Polos',0],neon:['Garis neon',200],putih:['Lis putih',300]}},
+  roket:{label:'Roket',opsi:{tidak:['Tanpa',0],petasan:['Petasan',800],kembar:['Kembar',4000],antariksa:['Antariksa',11000],botol:['Roket botol',2000],turbo:['Turbo enam',7000]}},
+  sayap:{label:'Sayap',opsi:{tidak:['Tanpa',0],spoiler:['Spoiler',700],bambu:['Bambu',3000],jet:['Jet delta',8000],capung:['Capung',4500,'Ngepak pas di udara'],kelelawar:['Kelelawar',5500,'Ngepak pas di udara'],baling:['Baling baling',9000,'Turun paling pelan']}},
+  depan:{label:'Depan',opsi:{tidak:['Kosong',0],keranjang:['Keranjang',400],tameng:['Tameng',900],nomor:['Plat nomor',250],bebek:['Bebek karet',350],toa:['Toa',800],hiu:['Moncong hiu',1300]}},
+  spion:{label:'Di setang',opsi:{tidak:['Kosong',0],bulat:['Spion bulat',300],panjang:['Spion panjang',500],hp:['HP',600],kincir:['Kincir kertas',350],boneka:['Boneka beruang',700]}},
+  belakang:{label:'Belakang',opsi:{tidak:['Kosong',0],boncengan:['Boncengan',500],boks:['Boks antar',900],tas:['Tas kulit',800],kardus:['Tumpukan kardus',400],galon:['Dua galon',600],kandang:['Kandang ayam',1200],salon:['Speaker gede',2500],payung:['Payung',1500,'Turun lebih pelan'],balon:['Balon',2200,'Turun lebih pelan']}},
+  knalpot:{label:'Knalpot',opsi:{tidak:['Tanpa',0],botol:['Botol di ban',200,'Bunyi tretetet'],racing:['Racing',1500],kembar:['Racing kembar',2600],naga:['Corong emas',3200]}},
+  buntut:{label:'Efek di belakang',opsi:{tidak:['Tanpa',0],asap:['Asap',400],warna:['Asap warna',900],api:['Api',1800],bintang:['Bintang',1200],gelembung:['Gelembung',700],hati:['Hati',700],nada:['Nada',700],pelangi:['Pelangi',2500]}},
+  lampu:{label:'Lampu',opsi:{dinamo:['Senter kecil',0],ganda:['Mata ganda',700],led:['Batang LED',1600],bulat:['Bulat gede',900],sorot:['Sorot empat',2200]}},
+  klakson:{label:'Klakson',opsi:{bel:['Bel kring',0],telolet:['Telolet',800],ayam:['Ayam jago',600],sirine:['Sirine',900],siul:['Siulan',300],peluit:['Peluit wasit',400],pegas:['Pegas boing',500],bebek:['Bebek',350],kucing:['Kucing',400],kambing:['Kambing',400],kodok:['Kodok',350],gajah:['Gajah',800],gong:['Gong',900],kapal:['Kapal laut',1500]}},
+  hiasan:{label:'Hiasan',opsi:{tidak:['Polos',0],gelas:['Gelas di jari-jari',150],papan:['Papan nama',200],rumbai:['Rumbai',250],bendera:['Bendera',300],balap:['Bendera balap',300],bajak:['Bendera bajak laut',500],ekor:['Ekor rubah',600],bunga:['Rangkaian bunga',450],lampion:['Lampu warna warni',900]}},
+  topi:{label:'Topi',opsi:{tidak:['Tanpa',0],helm:['Helm',300],caping:['Caping',0],peci:['Peci',200],fullface:['Helm full',900],blangkon:['Blangkon',500],koboi:['Koboi',600],kupluk:['Kupluk',300],mahkota:['Mahkota',3000],ultah:['Topi ultah',250],kucing:['Kuping kucing',400],semangka:['Kulit semangka',350]}},
+  muka:{label:'Muka',opsi:{tidak:['Polos',0],hitam:['Kacamata hitam',300],bulat:['Kacamata bulat',400],renang:['Kacamata renang',250],masker:['Masker',100],kumis:['Kumis palsu',200]}},
+  punggung:{label:'Punggung',opsi:{tidak:['Kosong',0],ransel:['Ransel',500],jubah:['Jubah',1800],kupu:['Sayap kupu kupu',2000],bidadari:['Sayap putih',3500]}},
 };
-export const FINISH={kilap:'Kilap',doff:'Doff',metalik:'Metalik',krom:'Krom',bunglon:'Bunglon'};
-export function defaultCfg(m='ontel20'){const w=BIKES[m].warna;return{model:m,cat:w[0],aks:{petir:'#ffb400',meteor:'#19c8e8'}[m]||'#f5f5f5',velg:w[1],ban:w[2],jok:w[3],neon:'#00e5ff',neonOn:0,stg:{petir:'#17181b',meteor:'#17181b',ontel20:'#ffc21a',nakal:'#ff5a1f',gahar:'#17181b',badak:'#17181b',rajawali:'#17181b'}[m]||'#dfe3e8',garis:m=='ontel20'?'neon':'tidak',finish:m=='nakal'?'doff':'metalik',stiker:{petir:'PETIR',meteor:'METEOR'}[m]||'',setang:'asli',sadel:m=='ontel20'?'asli':m=='raja'?'pisang':m=='nakal'?'asli':'balap',roda:m=='ontel20'?'bintang':'jari',roket:'tidak',sayap:'tidak',depan:'tidak',lampu:'dinamo',klakson:'bel',hiasan:'tidak',topi:m=='ontel20'?'caping':'tidak'}}
+export const FINISH={kilap:'Kilap',doff:'Doff',metalik:'Metalik',krom:'Krom',bunglon:'Bunglon',emas:'Emas',glitter:'Glitter',karbon:'Karbon',menyala:'Nyala',loreng:'Loreng',macan:'Belang macan',polkadot:'Polkadot',batik:'Batik',karat:'Karatan'};
+export function defaultCfg(m='ontel20'){const w=BIKES[m].warna;return{model:m,cat:w[0],aks:{petir:'#ffb400',meteor:'#19c8e8'}[m]||'#f5f5f5',velg:w[1],ban:w[2],jok:w[3],neon:'#00e5ff',neonOn:0,stg:{petir:'#17181b',meteor:'#17181b',ontel20:'#ffc21a',nakal:'#ff5a1f',gahar:'#17181b',badak:'#17181b',rajawali:'#17181b'}[m]||'#dfe3e8',garis:m=='ontel20'?'neon':'tidak',finish:m=='nakal'?'doff':'metalik',stiker:{petir:'PETIR',meteor:'METEOR'}[m]||'',setang:'asli',sadel:m=='ontel20'?'asli':m=='raja'?'pisang':m=='nakal'?'asli':'balap',roda:m=='ontel20'?'bintang':'jari',roket:'tidak',sayap:'tidak',depan:'tidak',lampu:'dinamo',klakson:'bel',hiasan:'tidak',topi:m=='ontel20'?'caping':'tidak',...AWAL}}
+// kelompok barang yang bawaannya selalu pilihan pertama
+export const AWAL={tapak:'biasa',pedal:'asli',spion:'tidak',belakang:'tidak',knalpot:'tidak',buntut:'tidak',muka:'tidak',punggung:'tidak'};
 export function stats(c,up={}){
-  const b=BIKES[c.model],r={tidak:0,petasan:9,kembar:16,antariksa:26}[c.roket]||0,w={tidak:0,spoiler:.1,bambu:.5,jet:.38}[c.sayap]||0;
-  return{max:b.spd*(1+.07*(up.gir||0)),acc:b.acc*(1+.1*(up.dengkul||0)),jump:b.jump*(1+.07*(up.per||0)),turn:b.turn,rocket:r,rocketMax:r?b.spd+r*.9:0,fuel:r?2.2+(up.tangki||0)*.7:0,glide:w,soft:b.style=='dh'?1.4:1}
+  const b=BIKES[c.model],r={tidak:0,petasan:9,kembar:16,antariksa:26,botol:12,turbo:21}[c.roket]||0,w={tidak:0,spoiler:.1,bambu:.5,jet:.38,capung:.42,kelelawar:.44,baling:.6}[c.sayap]||0,tp=c.tapak,pk=Math.max({payung:.24,balon:.3}[c.belakang]||0,c.punggung=='jubah'?.08:0),kn={racing:1.02,kembar:1.03,naga:1.03}[c.knalpot]||1;
+  return{flip:1+.06*(up.lentur||0),max:b.spd*(1+.07*(up.gir||0))*(tp=='licin'?1.04:tp=='gendut'?.98:1),acc:b.acc*(1+.1*(up.dengkul||0))*(tp=='pacul'?1.05:1)*kn,jump:b.jump*(1+.07*(up.per||0)),turn:b.turn*(1+.03*(up.ban||0))*(tp=='pacul'?1.05:tp=='licin'?.95:1),rocket:r,rocketMax:r?b.spd+r*.9:0,fuel:r?2.2+(up.tangki||0)*.7:0,glide:Math.min(.7,Math.max(w,pk)),soft:(b.style=='dh'?1.4:1)*(1+.06*(up.sok||0))*(tp=='gendut'?1.15:1)}
 }
 
 let shared;
@@ -66,6 +77,9 @@ function mats(){
 }
 export function paintMat(hex,fin,hq){
   const c=new THREE.Color(hex);
+  if(fin=='emas')return new THREE.MeshStandardMaterial({color:new THREE.Color('#ffc247').lerp(c,.12),metalness:1,roughness:.17});
+  if(fin=='menyala')return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,roughness:.5});
+  if(['glitter','karbon','loreng','macan','polkadot','batik','karat'].includes(fin))return new THREE.MeshStandardMaterial({color:fin=='karbon'?c.lerp(new THREE.Color('#fff'),.45):c.lerp(new THREE.Color('#fff'),.12),map:motif(fin),metalness:{glitter:.75,karbon:.45}[fin]||.05,roughness:{glitter:.3,karbon:.28,karat:.95,batik:.75}[fin]||.55});
   if(fin=='krom')return new THREE.MeshStandardMaterial({color:c.lerp(new THREE.Color('#fff'),.35),metalness:1,roughness:.06});
   if(fin=='doff')return new THREE.MeshStandardMaterial({color:c,metalness:.05,roughness:.78});
   if(fin=='metalik')return hq?new THREE.MeshPhysicalMaterial({color:c,metalness:.72,roughness:.34,clearcoat:1,clearcoatRoughness:.06}):new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.26});
@@ -74,10 +88,12 @@ export function paintMat(hex,fin,hq){
 }
 
 function wheel(b,cfg,rear,M){
-  const k=new Kit(),R=b.R,t=b.tire,rim=R-t*1.35,Q=PI/2,dh=b.style=='dh'||b.style=='dj',bmx=b.style=='bmx',alus=b.race;
+  const k=new Kit(),R=b.R,tp=cfg.tapak,t=Math.min(.046,b.tire*(tp=='gendut'?1.65:tp=='pacul'?1.18:1)),rim=R-t*1.35,Q=PI/2,dh=b.style=='dh'||b.style=='dj',bmx=b.style=='bmx',alus=b.race;
   k.tor('ban',R-t,t,0,0,0,0,Q,0,12,56);
   // tapak ban
-  if((dh||bmx)&&!alus){const n=dh?46:60;for(let i=0;i<n;i++){const a=i/n*2*PI;for(const s of[-1,0,1]){const off=s*t*.62,rr=R-(s?t*.24:-.001),aa=a+(s?PI/n:0);
+  if(tp=='pacul'){for(let i=0;i<44;i++){const a=i/44*2*PI;for(const s of[-1,0,1]){const rr=R-(s?t*.22:-.003),aa=a+(s?PI/44:0);k.at('ban',new THREE.BoxGeometry(t*.62,.014,.021),s*t*.68,Math.cos(aa)*rr,Math.sin(aa)*rr,aa,0,0)}}}
+  else if(tp=='licin');
+  else if((dh||bmx)&&!alus){const n=dh?46:60;for(let i=0;i<n;i++){const a=i/n*2*PI;for(const s of[-1,0,1]){const off=s*t*.62,rr=R-(s?t*.24:-.001),aa=a+(s?PI/n:0);
     k.at('ban',new THREE.BoxGeometry(t*.5,dh?.011:.005,.018),off,Math.cos(aa)*rr,Math.sin(aa)*rr,aa,0,0)}}}
   else for(const s of[-.35,0,.35])k.tor('ban',R-t*.03-Math.abs(s)*t*.35,t*.13,s*t,0,0,0,Q,0,5,56);
   const deep=b.style=='fixie'?.045:alus?.024:.014,w=t*.82;
@@ -87,7 +103,9 @@ function wheel(b,cfg,rear,M){
   k.lathe(alus?'aks':'chrome',[C(0,-hw-.014),C(.008,-hw-.014),C(.009,-hw),C(.026,-hw),C(.026,-hw+.005),C(.014,-hw+.014),C(.014,hw-.014),C(.026,hw-.005),C(.026,hw),C(.009,hw),C(.008,hw+.014),C(0,hw+.014)],0,0,0,0,0,Q,20);
   if(rear&&b.glb)k.lathe('steel',[C(.014,0),C(.026,0),C(.027,.004),C(.014,.006)],-.04,0,0,0,0,Q,16);else if(rear)k.lathe('chainm',[C(.014,0),C(.036,0),C(.036,.008),C(.03,.01),C(.03,.016),C(.014,.016)],hw*-1-.004,0,0,0,0,Q,18);
   if(cfg.garis=='neon')for(const s of[-1,1])k.tor('garis',R-t*1.02,t*.13,s*t*.86,0,0,0,Q,0,6,56);
-  if(cfg.roda=='bintang'){const O=rim-.012,hr=.03;k.lathe('velg',[C(O-.02,-.014),C(O-.02,.014),C(O+.004,w),C(O+.004,-w),C(O-.02,-.014)],0,0,0,0,0,Q,56);k.lathe('velg',[C(0,-.026),C(.034,-.024),C(.042,-.012),C(.042,.012),C(.034,.024),C(0,.026)],0,0,0,0,0,Q,30);
+  if(cfg.garis=='putih')for(const s of[-1,1])k.tor('white',R-t*1.15,t*.3,s*t*.74,0,0,0,Q,0,6,56);
+  if(velgBaru(k,cfg,rim,deep,w,M));
+  else if(cfg.roda=='bintang'){const O=rim-.012,hr=.03;k.lathe('velg',[C(O-.02,-.014),C(O-.02,.014),C(O+.004,w),C(O+.004,-w),C(O-.02,-.014)],0,0,0,0,0,Q,56);k.lathe('velg',[C(0,-.026),C(.034,-.024),C(.042,-.012),C(.042,.012),C(.034,.024),C(0,.026)],0,0,0,0,0,Q,30);
     for(let i=0;i<5;i++)for(const e of[-1,1]){const a=i/5*2*PI,b0=a+e*.42,b1=a+e*.1;k.add('velg',param((u,v)=>{const r=hr+u*(O-.012-hr),g=b0+(b1-b0)*Math.pow(u,.8)+0,q=v*2*PI,wd=.0125-.004*u,th=.0125-.003*u,n=Math.sin(q)*th,m=Math.sign(Math.cos(q))*Math.pow(Math.abs(Math.cos(q)),.5)*wd;return V(n,Math.cos(g)*r-Math.sin(g)*m,Math.sin(g)*r+Math.cos(g)*m)},9,12))}
     for(let i=0;i<5;i++){const a=i/5*2*PI;k.at('chrome',new THREE.CylinderGeometry(.005,.005,.056,6),0,Math.cos(a)*.026,Math.sin(a)*.026,0,0,Q)}
     const X=(hw+.0)*1;k.lathe('steel',[C(.048,X),C(.078,X),C(.078,X+.003),C(.048,X+.003),C(.048,X)],0,0,0,0,0,Q,40);for(let i=0;i<6;i++){const a=i/6*2*PI;k.tube('steel',V(X+.0015,Math.cos(a)*.02,Math.sin(a)*.02),V(X+.0015,Math.cos(a+.5)*.05,Math.sin(a+.5)*.05),.0035,.0035,5)}for(let i=0;i<18;i++){const a=i/18*2*PI;k.at('dark',new THREE.CylinderGeometry(.0032,.0032,.0038,6),X+.0015,Math.cos(a)*.064,Math.sin(a)*.064,0,0,Q)}}
@@ -117,6 +135,9 @@ function saddle(k,cfg,x,y,z){
       for(const sz of[-1,1])k.tube('plastik',V(sx*.18,y+.04,z+sz*.17),V(sx*.215,y-.12,z+sz*.2),.018,.013,8)}
     k.cyl('chrome',.013,.14,x,y-.03,z);return .06;
   }
+  if(s=='bantal'){k.add('pink',param((u,v)=>{const a=v*2*PI,q=u*PI,p=.62,c=x=>Math.sign(x)*Math.pow(Math.abs(x),p);return V(c(Math.cos(a))*Math.sin(q)**.6*.15,y+.05+Math.cos(q)*.05,z-.02+c(Math.sin(a))*Math.sin(q)**.6*.14)},14,28));for(const a of[-1,1])for(const q of[-1,1])k.sph('kuning',.016,a*.14,y+.05,z-.02+q*.13,1,8);k.cyl('chrome',.013,.1,0,y-.03,z);return .07}
+  if(s=='kayu'){k.rbox('wood',.27,.03,.25,.008,0,y+.035,z-.02);for(const a of[-1,1])k.rbox('wood',.03,.07,.22,.006,a*.09,y-.01,z-.02);k.cyl('chrome',.013,.12,0,y-.04,z);return .035}
+  if(s=='sofa'){k.rbox('jok',.42,.1,.34,.035,0,y+.04,z-.06);k.rbox('jok',.44,.36,.09,.04,0,y+.2,z-.25,-.15);for(const a of[-1,1]){k.rbox('jok',.075,.17,.33,.035,a*.215,y+.09,z-.06);for(const q of[-1,1])k.cyl('wood',.014,.06,a*.17,y-.035,z-.06+q*.13,0,0,0,8,.02)}for(let i=0;i<6;i++)k.sph('emas',.008,-.12+(i%3)*.12,y+.16+(i/3|0)*.11,z-.192-(i/3|0)*.017,1,8);return .085}
   const L=s=='pisang'?.6:s=='balap'?.27:.29,W=s=='pisang'?.095:s=='balap'?.066:.112,T=s=='pisang'?.055:s=='balap'?.026:.03,zc=s=='pisang'?z-.12:z+.02;
   k.add('jok',param((u,v)=>{const a=v*2*PI,tt=u,w=s=='pisang'?W*(.55+.45*Math.min(1,(1-tt)*2.4))*Math.pow(Math.sin(Math.min(1,Math.min(tt,1-tt)*9)*PI/2),.5):W*(.2+.8*Math.pow(Math.max(0,1-tt*1.12),.85))*Math.pow(Math.sin(Math.min(1,Math.min(tt,1-tt)*8)*PI/2),.5);
     const lift=s=='pisang'?.16*Math.pow(1-tt,3):.018*Math.pow(1-tt,2)+.01*tt*tt,c=Math.cos(a),sn=Math.sin(a);
@@ -132,12 +153,15 @@ const BARS={ // titik setang relatif ke stem (0,0,0); [titik kanan], pegangan
   riser:{p:[[0,.0,.04],[.07,.0,.045],[.14,.06,.035],[.38,.075,-.01]],grip:2.3},
   bmx:{p:[[0,.0,.03],[.07,.0,.03],[.17,.2,.02],[.33,.225,-.05]],grip:2.3,cross:1},
   drop:{p:[[0,.0,.07],[.17,.0,.075],[.215,-.005,.12],[.22,-.05,.165],[.22,-.12,.13],[.22,-.13,.03]],grip:3.6},
+  lurus:{p:[[0,0,.04],[.1,0,.036],[.22,.005,.015],[.35,.012,-.02]],grip:2.3},
+  kupu:{p:[[0,0,.03],[.1,.03,.1],[.24,.07,.1],[.33,.06,-.02],[.27,.03,-.13]],grip:3.4},
+  tanduk:{p:[[0,0,.03],[.12,0,.035],[.22,.0,.05],[.26,.04,.13],[.25,.13,.2]],grip:3.4},
   gantung:{p:[[0,.0,.02],[.08,.02,.02],[.13,.34,-.03],[.2,.45,-.09],[.33,.43,-.2]],grip:3.0},
 };
 
 export function buildBike(cfg,{hq=true}={}){
   const b=BIKES[cfg.model]||BIKES.ontel20,S=mats(),paint=paintMat(cfg.cat,cfg.finish,hq);
-  const M={...S,cat:paint,velg:new THREE.MeshStandardMaterial({color:cfg.velg,metalness:.85,roughness:.2}),
+  const M={...S,...warna(),cat:paint,velg:new THREE.MeshStandardMaterial({color:cfg.velg,metalness:.85,roughness:.2}),
     ban:new THREE.MeshStandardMaterial({color:cfg.ban,roughness:.88}),
     jok:new THREE.MeshStandardMaterial({color:new THREE.Color(cfg.jok).lerp(new THREE.Color('#fff'),.25),map:tex('leather',2),normalMap:tex('leather_n',2,false),roughness:.55}),
     lampuDepan:S.glass.clone(),lampuBelakang:S.red.clone(),hot:S.hot.clone()};
@@ -313,8 +337,13 @@ export function buildBike(cfg,{hq=true}={}){
       k.ext('carbon',[[-.12,0],[.1,0],[-.05,.2],[-.16,.22]],.01,.003,s*.93,topY+.13,rz-.36,0,-PI/2,s*.15);k.sph(s>0?'lampuBelakang':'lampuDepan',.014,s*.95,topY+.145,rz-.28)}}
   if(cfg.hiasan=='bendera'){k.tube('white',V(.05,topY,rz-.2),V(.06,topY+1.05,rz-.26),.005,.003,8)}
 
+  if(cfg.roket=='botol')for(const s of[-1,1]){const l=.3,r=.05,z=rz-.02;k.lathe('air',[C(0,l*.5+.09),C(.014,l*.5+.08),C(.016,l*.5+.05),C(r,l*.5-.02),C(r*.94,.04),C(r,-.02),C(r,-l*.5),C(0,-l*.5-.01)],s*.13,topY+.03,z,PI/2);k.cyl('merah',.018,.026,s*.13,topY+.03,z+l*.5+.08,PI/2);k.lathe('nozzle',[C(.02,-l*.5),C(.036,-l*.5-.06),C(.03,-l*.5-.06)],s*.13,topY+.03,z,PI/2);k.tube('black',V(0,topY-.01,z),V(s*.13,topY+.01,z),.009);flames.push({p:V(s*.13,topY+.03,z-l*.5-.07),r:.045})}
+  if(cfg.roket=='turbo'){for(let i=0;i<6;i++){const a=i/6*2*PI,x=Math.cos(a)*.1,y=topY+.15+Math.sin(a)*.1;k.lathe('white',[C(0,.24),C(.03,.2),C(.044,.12),C(.044,-.16),C(.036,-.2)],x,y,rz-.12,PI/2);k.lathe('merah',[C(.0445,.06),C(.0455,.0),C(.0445,-.0)],x,y,rz-.12,PI/2);k.lathe('nozzle',[C(.03,-.2),C(.042,-.25),C(.036,-.25)],x,y,rz-.12,PI/2);flames.push({p:V(x,y,rz-.4),r:.036})}k.tor('chrome',.148,.009,0,topY+.15,rz-.06);k.tor('chrome',.148,.009,0,topY+.15,rz-.22);k.tube('black',V(0,topY-.02,rz),V(0,topY+.02,rz-.12),.014)}
+  const gerakA=aksesoris(cfg,k,f,M,{topY,rz,RA,HB,BB,ST,sy,frame,fork,b,lampPos});
+  if(cfg.lampu=='bulat'||cfg.lampu=='sorot')lampPos.z+=.03;
+  if(cfg.hiasan=='balap'||cfg.hiasan=='bajak')k.tube('white',V(.05,topY,rz-.2),V(.06,topY+1.05,rz-.26),.005,.003,8);
   k0.group(M,{parent:frame});f0.group(M,{parent:fork});
-  let flag;if(cfg.hiasan=='bendera'){const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#d01020';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.fillRect(0,32,64,32);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const g=new THREE.PlaneGeometry(.34,.22,10,3);g.translate(-.17,0,0);g.rotateY(-PI/2);flag=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,side:2,roughness:.8}));flag.position.set(.06,topY+.92,rz-.26);flag.userData.b=g.attributes.position.array.slice();frame.add(flag)}
+  let flag;if(['bendera','balap','bajak'].includes(cfg.hiasan)){const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#d01020';x.fillRect(0,0,64,32);x.fillStyle='#fff';x.fillRect(0,32,64,32);if(cfg.hiasan=='balap')for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#111':'#fff';x.fillRect(i*8,j*8,8,8)}if(cfg.hiasan=='bajak'){x.fillStyle='#101114';x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.moveTo(12,46);x.lineTo(52,58);x.moveTo(52,46);x.lineTo(12,58);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(32,25,14,0,7);x.fill();x.fillRect(24,34,16,9);x.fillStyle='#101114';x.beginPath();x.arc(26,26,4,0,7);x.arc(38,26,4,0,7);x.fill()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const g=new THREE.PlaneGeometry(.34,.22,10,3);g.translate(-.17,0,0);g.rotateY(-PI/2);flag=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,side:2,roughness:.8}));flag.position.set(.06,topY+.92,rz-.26);flag.userData.b=g.attributes.position.array.slice();frame.add(flag)}
   // roda
   const rw=wheel(b,cfg,true,M),fw=wheel(b,cfg,false,M);rw.position.copy(RA);frame.add(rw);fw.position.copy(fa);fork.add(fw);
   // engkol + pedal
@@ -326,6 +355,9 @@ export function buildBike(cfg,{hq=true}={}){
     if(st=='dh'||st=='dj'||st=='bmx'){n.rbox('velg',.095,.016,.09,.008,s*.06,0,0);for(const a of[-1,1])for(const c of[-1,1])n.cyl('chrome',.002,.024,s*.06+a*.036,0,c*.034,0,0,0,5)}
     else{for(const z of[-1,1]){n.rbox('rubber',.086,.022,.024,.006,s*.058,0,z*.027)}n.box('chrome',.004,.02,.075,s*.014,0,0);n.box('chrome',.004,.02,.075,s*.102,0,0)}
     n.group(M,{parent:p});p.position.set(s*(s<0?.106:.078),s*-cl,0);crank.add(p);return p});
+  if(cfg.pedal!='asli'&&cfg.pedal)pedals.forEach((p,i)=>{const s=i?-1:1,n=new Kit(),X=GL?s*.03:s*.058;if(cfg.pedal=='duri'){n.rbox('black',.1,.02,.1,.008,X,0,0);for(const a of[-1,0,1])for(const q of[-1,1])n.cyl('chrome',.003,.036,X+a*.034,0,q*.038,0,0,0,5)}
+    if(cfg.pedal=='bintang'){const P=[];for(let j=0;j<10;j++){const a=j/10*2*PI,r=j%2?.03:.066;P.push([Math.cos(a)*r,Math.sin(a)*r])}n.ext('emas',P,.018,.003,X,0,0,PI/2)}
+    if(cfg.pedal=='sandal'){n.add('biru',param((u,v)=>{const a=v*2*PI;return V(X+Math.cos(a)*u*(.044+.008*Math.sin(a)),.014,Math.sin(a)*u*.1)},4,24));n.add('white',param((u,v)=>{const a=v*2*PI;return V(X+Math.cos(a)*(.044+.008*Math.sin(a)),.014-u*.02,Math.sin(a)*.1)},1,24));for(const q of[-1,1])n.curve('biru',[V(X,.016,.06),V(X+q*.026,.04,.02),V(X+q*.042,.016,-.02)],.005,10,6)}n.group(M,{parent:p})});
   // neon kolong
   let neon;if(cfg.neonOn){const m=new THREE.MeshBasicMaterial({color:cfg.neon,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,map:glowTex()});neon=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.6),m);neon.rotation.x=-PI/2;neon.position.y=.025;neon.renderOrder=2;root.add(neon);
     const n=new Kit();n.tube('n',lerp(HB,BB,.12).add(V(0,-tr*1.5,.012)),lerp(HB,BB,.88).add(V(0,-tr*1.5,0)),.005);n.group({n:new THREE.MeshBasicMaterial({color:cfg.neon})},{parent:frame,shadow:false})}
@@ -333,9 +365,9 @@ export function buildBike(cfg,{hq=true}={}){
   const cone=new THREE.Mesh(coneGeo(),new THREE.MeshBasicMaterial({color:cfg.lampu=='led'?0xdff1ff:0xffe2a0,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:2,vertexColors:true}));cone.position.copy(lampPos).add(V(0,0,.05));cone.rotation.x=-tilt+.09;fork.add(cone);cone.visible=false;
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:cfg.lampu=='led'?0xe5f4ff:0xffdc90,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));halo.scale.setScalar(.55);halo.position.copy(lampPos).add(V(0,0,.07));halo.visible=false;fork.add(halo);
   const hipSeat=V(0,SP.y+seatUp,SP.z+(cfg.sadel=='kursi'?-.02:-.01));
-  return{root,frame,steer,fork,rw,fw,crank,pedals,grips,cl,BB,RA,FA,hipSeat,flames,M,lampPos,cone,halo,flag,neon,b,cfg,topY,
+  return{root,frame,steer,fork,rw,fw,crank,pedals,grips,cl,BB,RA,FA,hipSeat,flames,M,lampPos,cone,halo,flag,neon,b,cfg,topY,gerakA,
     light(on){M.lampuDepan.emissiveIntensity=on?4:.2;M.lampuBelakang.emissiveIntensity=on?3:.35;cone.visible=halo.visible=on},
-    dispose(){const keep=new Set(Object.values(S));root.traverse(o=>{if(o.isMesh){o.geometry!==_cg&&!o.geometry.userData.tetap&&o.geometry.dispose();if(!keep.has(o.material))o.material.dispose()}})}};
+    dispose(){const keep=new Set([...Object.values(S),...Object.values(warna())]);root.traverse(o=>{if(o.isMesh){o.geometry!==_cg&&!o.geometry.userData.tetap&&o.geometry.dispose();if(!keep.has(o.material))o.material.dispose()}})}};
 }
 let _g,_cg;
 export function glowTex(){if(_g)return _g;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(.6,'rgba(255,255,255,.13)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);_g=new THREE.CanvasTexture(c);return _g}
