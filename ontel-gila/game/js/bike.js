@@ -26,7 +26,6 @@ export const PARTS={
   tapak:{label:'Jenis ban',opsi:{biasa:['Biasa',0],pacul:['Pacul',900,'Tarikan sama belok lebih gigit'],licin:['Licin',1100,'Lebih ngebut, belok lebih licin'],gendut:['Gendut',1500,'Mendarat lebih empuk']}},
   pedal:{label:'Pedal',opsi:{asli:['Bawaan',0],duri:['Duri',400],bintang:['Bintang emas',800],sandal:['Sandal jepit',500]}},
   garis:{label:'Garis ban',opsi:{tidak:['Polos',0],neon:['Garis neon',200],putih:['Lis putih',300]}},
-  roket:{label:'Roket',opsi:{tidak:['Tanpa',0],petasan:['Petasan',800],kembar:['Kembar',4000],antariksa:['Antariksa',11000],botol:['Roket botol',2000],turbo:['Turbo enam',7000]}},
   sayap:{label:'Sayap',opsi:{tidak:['Tanpa',0],spoiler:['Spoiler',700],bambu:['Bambu',3000],jet:['Jet delta',8000],capung:['Capung',4500,'Ngepak pas di udara'],kelelawar:['Kelelawar',5500,'Ngepak pas di udara'],baling:['Baling baling',9000,'Turun paling pelan']}},
   depan:{label:'Depan',opsi:{tidak:['Kosong',0],keranjang:['Keranjang',400],tameng:['Tameng',900],nomor:['Plat nomor',250],bebek:['Bebek karet',350],toa:['Toa',800],hiu:['Moncong hiu',1300]}},
   spion:{label:'Di setang',opsi:{tidak:['Kosong',0],bulat:['Spion bulat',300],panjang:['Spion panjang',500],hp:['HP',600],kincir:['Kincir kertas',350],boneka:['Boneka beruang',700]}},
@@ -41,7 +40,7 @@ export const PARTS={
   punggung:{label:'Punggung',opsi:{tidak:['Kosong',0],ransel:['Ransel',500],jubah:['Jubah',1800],kupu:['Sayap kupu kupu',2000],bidadari:['Sayap putih',3500]}},
 };
 export const FINISH={kilap:'Kilap',doff:'Doff',metalik:'Metalik',krom:'Krom',bunglon:'Bunglon',emas:'Emas',glitter:'Glitter',karbon:'Karbon',menyala:'Nyala',loreng:'Loreng',macan:'Belang macan',polkadot:'Polkadot',batik:'Batik',karat:'Karatan'};
-export function defaultCfg(m='ontel20'){const w=BIKES[m].warna;return{model:m,cat:w[0],aks:{petir:'#ffb400',meteor:'#19c8e8'}[m]||'#f5f5f5',velg:w[1],ban:w[2],jok:w[3],neon:'#00e5ff',neonOn:0,stg:{petir:'#17181b',meteor:'#17181b',ontel20:'#ffc21a',nakal:'#ff5a1f',gahar:'#17181b',badak:'#17181b',rajawali:'#17181b'}[m]||'#dfe3e8',garis:m=='ontel20'?'neon':'tidak',finish:m=='nakal'?'doff':'metalik',stiker:{petir:'PETIR',meteor:'METEOR'}[m]||'',setang:'asli',sadel:m=='ontel20'?'asli':m=='raja'?'pisang':m=='nakal'?'asli':'balap',roda:m=='ontel20'?'bintang':'jari',roket:'tidak',sayap:'tidak',depan:'tidak',lampu:'dinamo',klakson:'bel',hiasan:'tidak',topi:m=='ontel20'?'caping':'tidak',...AWAL}}
+export function defaultCfg(m='ontel20'){const w=BIKES[m].warna;return{model:m,cat:w[0],aks:{petir:'#ffb400',meteor:'#19c8e8'}[m]||'#f5f5f5',velg:w[1],ban:w[2],jok:w[3],neon:'#00e5ff',neonOn:0,stg:{petir:'#17181b',meteor:'#17181b',ontel20:'#ffc21a',nakal:'#ff5a1f',gahar:'#17181b',badak:'#17181b',rajawali:'#17181b'}[m]||'#dfe3e8',garis:m=='ontel20'?'neon':'tidak',finish:m=='nakal'?'doff':'metalik',stiker:{petir:'PETIR',meteor:'METEOR'}[m]||'',setang:'asli',sadel:m=='ontel20'?'asli':m=='raja'?'pisang':m=='nakal'?'asli':'balap',roda:m=='ontel20'?'bintang':'jari',sayap:'tidak',depan:'tidak',lampu:'dinamo',klakson:'bel',hiasan:'tidak',topi:m=='ontel20'?'caping':'tidak',...AWAL}}
 // kelompok barang yang bawaannya selalu pilihan pertama
 export const AWAL={tapak:'biasa',pedal:'asli',spion:'tidak',belakang:'tidak',knalpot:'tidak',buntut:'tidak',muka:'tidak',punggung:'tidak'};
 export function stats(c,up={}){

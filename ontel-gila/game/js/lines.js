@@ -25,7 +25,7 @@ export const L=[
 ['rt','Cek empat titik pos. Kalau dengar suara aneh, itu perut Bapak, bukan hantu.'],
 ['rt','Aman semua? Bagus. Warga bisa tidur nyenyak, Bapak juga bisa ngopi.'],
 ['pantai','Ini dia, bro. Papan raksasa di atas bukit. Semua orang bilang mustahil.'],
-['pantai','Pasang roket, turun dari puncak, terbang empat puluh meter. Kita bikin sejarah!'],
+['pantai','Turun dari puncak, terbang empat puluh meter. Kita bikin sejarah!'],
 ['pantai','Sejarah, bro! Itu bukan loncat, itu penerbangan! Mana pramugarinya?'],
 ['sari','Selamat datang di rumahmu! Aku temani keliling, ya. Jangan malu, kan rumah sendiri.'],
 ['sari','Ini ruang tamu. Sofanya empuk, tapi remotnya selalu hilang.'],
@@ -49,4 +49,4 @@ export const MISI=[
 {id:'mega',o:'pantai',n:'Penerbangan ontel',i:'rocket',d:'Terbang 40 meter dari papan raksasa',b:[24,25],e:26,uang:6000},
 ];
 // lama tiap kalimat (detik)
-export const LAMA=[5.28,4.71,5.02,6.24,4.31,5.41,5.28,4.9,5.71,4.93,5.36,5.28,5.77,3.29,4.6,6.42,4.34,5.25,4.59,4.5,4.87,3.35,4.24,5.85,4.96,6.38,5.59,4.82,3.9,3.97,4.43,2.76,4.78,2.97,3.76,3.46];
+export const LAMA=[5.28,4.71,5.02,6.24,4.31,5.41,5.28,4.9,5.71,4.93,5.36,5.28,5.77,3.29,4.6,6.42,4.34,5.25,4.59,4.5,4.87,3.35,4.24,5.85,4.96,5.02,5.59,4.82,3.9,3.97,4.43,2.76,4.78,2.97,3.76,3.46];
