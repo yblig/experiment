@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import {generate,eggExtra} from './modelgen.js';
+import {generate,eggExtra,simplify} from './modelgen.js';import {NU} from './noise.js';export {NU};
 import {PETS,BIOMES,RAR,MUT} from './data.js';
 export const T={value:0};           // waktu global
 export const rimCol={value:new THREE.Color(0xcfe8ff)};
 const cache=new Map(),wait=new Map();let W=null,res=36,q=[],busy=0;
 export function setRes(r){res=r}
 try{W=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});W.onmessage=e=>{busy--;const{id,g,err}=e.data;done(id,err?null:g);pump()};W.onerror=()=>{W=null;const k=[...wait.keys()];k.forEach(id=>{const w=wait.get(id);if(w)done(id,generate(w.spec,res))})}}catch(e){W=null}
-function toGeo(g){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(g.pos,3));G.setAttribute('normal',new THREE.BufferAttribute(g.nor,3));G.setAttribute('color',new THREE.BufferAttribute(g.col,3));G.setAttribute('aPiv',new THREE.BufferAttribute(g.piv,3));G.setAttribute('aAni',new THREE.BufferAttribute(g.ani,4));G.setAttribute('aMat',new THREE.BufferAttribute(g.mat,4));G.setIndex(new THREE.BufferAttribute(g.pos.length/3<65536?new Uint16Array(g.idx):g.idx,1));G.computeBoundingSphere();G.boundingSphere.radius*=1.25;G.userData={h:g.h,r:g.r};return G}
+function toGeo(g){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(g.pos,3));G.setAttribute('normal',new THREE.BufferAttribute(g.nor,3));G.setAttribute('color',new THREE.BufferAttribute(g.col,3));G.setAttribute('aPiv',new THREE.BufferAttribute(g.piv,3));G.setAttribute('aAni',new THREE.BufferAttribute(g.ani,4));G.setAttribute('aMat',new THREE.BufferAttribute(g.mat,4));G.setIndex(new THREE.BufferAttribute(g.pos.length/3<65536?new Uint16Array(g.idx):g.idx,1));G.computeBoundingSphere();G.boundingSphere.radius*=1.25;G.userData={h:g.h,r:g.r};if(g.l)G.userData.l=g.l.map(toGeo);return G}
+export function lods(G,raw){return G.userData.l||(G.userData.l=[.3,.09].map(k=>toGeo(simplify(raw||G.userData.raw,k))))}
 function done(id,g){const w=wait.get(id);wait.delete(id);if(!w||!g)return;const G=toGeo(g);cache.set(id,G);w.cb.forEach(f=>f(G))}
 function pump(){while(W&&busy<2&&q.length){const j=q.shift();if(!wait.has(j.id))continue;busy++;W.postMessage(j)}}
 export function getGeo(id,spec,cb,prio){if(cache.has(id)){cb&&cb(cache.get(id));return cache.get(id)}let w=wait.get(id);if(w){cb&&w.cb.push(cb);if(prio){const i=q.findIndex(j=>j.id===id);if(i>0)q.unshift(q.splice(i,1)[0])}return null}
@@ -33,20 +34,16 @@ export const NOISE=`
 #define LOW 1
 #endif
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float ns3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-
-#if LOW>0
-float fb3(vec3 p){return ns3(p)*.65+ns3(p*2.3+3.)*.35;}
+uniform sampler3D tN3,tF3,tC3;
+float ns3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture(tN3,(i+f+.5)/32.).r;}
+float fb3(vec3 p){return texture(tF3,p/16.+.0078).r;}
+vec2 celT(vec3 p){return texture(tC3,p/8.+.0104).rg*1.5;}
 vec2 cel(vec3 p){vec3 i=floor(p-.5);float a=9.,b=9.;for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 g=i+vec3(x,y,z),r=g+.2+.6*vec3(h31(g),h31(g+17.),h31(g+31.))-p;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}
-#else
-float fb3(vec3 p){return ns3(p)*.55+ns3(p*2.1+3.)*.3+ns3(p*4.3+7.)*.15;}
-vec2 cel(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h31(i+g),h31(i+g+17.),h31(i+g+31.)),r=g+o-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}
-#endif
 vec3 hue(float h){return .5+.5*cos(6.2831*(h+vec3(0.,.33,.67)));}`;
 // satu shader buat semua hewan dan pemain
 export function petMat(mut=0,skin=0){const m=Std({vertexColors:true,roughness:1,metalness:1,envMapIntensity:.75});
  const u=m.userData.u={uMove:{value:0},uPh:{value:Math.random()*9},uCarry:{value:0},uMut:{value:mut},uFly:{value:0},uSkin:{value:skin},uFlash:{value:0},uSil:{value:0},uGait:{value:9},uNap:{value:0},uTilt:{value:0},uSt:{value:5.4}};
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uT:T,uRim:rimCol,tS:studT});
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,NU,{uT:T,uRim:rimCol,tS:studT});
   s.vertexShader=`varying vec3 vNo;attribute vec3 aPiv;attribute vec4 aAni;attribute vec4 aMat;uniform float uT,uMove,uPh,uCarry,uFly,uGait,uNap,uTilt;varying vec4 vMat;varying vec3 vO;
   mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
   mat3 aniM(out vec3 off){float t=uT+uPh,ty=aAni.x,w=aAni.y,f=aAni.z;off=vec3(0.);mat3 M=mat3(1.);float g=t*uGait;
@@ -82,18 +79,21 @@ export function petMat(mut=0,skin=0){const m=Std({vertexColors:true,roughness:1,
    .replace('#include <emissivemap_fragment>',`float fr=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);totalEmissiveRadiance+=bc*em*(.9+.18*sin(uT*3.))+mEm+uRim*fr*.22*(.3+lum)+vec3(uFlash);`)
    .replace('#include <opaque_fragment>','if(uSil>.5){outgoingLight=vec3(.012,.016,.03)+fr*vec3(.06,.08,.14);}\n#include <opaque_fragment>');};
  m.customProgramCacheKey=ck('pet');return m}
-const depth=[];
+// bayangan pake model ringan yang gak ikut digambar di layar
+export const ACT=new Set();const shM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});export const shD=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:2});
+export function shadowOf(G){const s=new THREE.Mesh(G,shM);s.castShadow=true;s.onBeforeShadow=()=>{G.drawRange.count=Infinity};s.onAfterShadow=()=>{};s.onBeforeRender=()=>{G.drawRange.count=0};s.onAfterRender=()=>{G.drawRange.count=Infinity};return s}
+const _w=new THREE.Vector3();export function lodTick(x,y,z,k){for(const a of ACT){const m=a.body||a.mesh,g=a.gl;if(!m||!g)continue;_w.setFromMatrixPosition(m.matrixWorld);const d=Math.hypot(_w.x-x,_w.y-y,_w.z-z)*k/Math.max(.6,a.scale.x*(a.h>2.6?a.h*.42:1)),i=d<13?0:d<34?1:2;if(a.li!==i){a.li=i;m.geometry=g[Math.min(i,g.length-1)]}}}
 export class Actor extends THREE.Group{constructor(id,spec,mut=0,prio){super();this.mat=petMat(mut);this.u=this.mat.userData.u;this.h=1;this.ready=false;if(['fish','serpent','ray','jelly'].includes(spec.b)||spec.hv)this.u.uFly.value=spec.hv?.75:.2;
-  this.u.uSt.value=5.4/Math.max(1,(spec.s||1)*.62);getGeo(id,spec,G=>{this.mesh=new THREE.Mesh(G,this.mat);this.mesh.castShadow=true;this.mesh.receiveShadow=CF.low<1;this.h=G.userData.h;this.r=G.userData.r;this.add(this.mesh);this.ready=true;this.onready&&this.onready()},prio)}
- dispose(){this.mat.dispose();this.removeFromParent()}}
+  this.u.uSt.value=5.4/Math.max(1,(spec.s||1)*.62);getGeo(id,spec,G=>{this.mesh=new THREE.Mesh(G,this.mat);const l=G.userData.l;this.mesh.receiveShadow=CF.low<1;if(l&&CF.low<2){this.gl=[G,...l];ACT.add(this);this.add(shadowOf(l[1].index.count>1500?l[1]:l[0]))}else this.mesh.castShadow=true;this.h=G.userData.h;this.r=G.userData.r;this.add(this.mesh);this.ready=true;this.onready&&this.onready()},prio)}
+ dispose(){ACT.delete(this);this.mat.dispose();this.removeFromParent()}}
 export {toGeo};
 export const petActor=(p,prio)=>new Actor(p.id,PETS[p.id].spec,p.m&&p.m.length?MUT[p.m[p.m.length-1]].i:0,prio);
 // ---------- telur ----------
-let eggG;export const freshEgg=()=>{eggG=null;cache.clear()};function eggGeo(){if(eggG)return eggG;const g=new THREE.SphereGeometry(.5,CF.low>1?22:CF.low?32:56,CF.low>1?16:CF.low?24:44),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=y*2,k=1-.17*t-.06*t*t;p.setXYZ(i,x*.8*k,y*1.12+.56,z*.8*k)}g.computeVertexNormals();return eggG=g}
+let eggG;const eggL=[];export const freshEgg=()=>{eggG=null;eggL.length=0;cache.clear()};function eggGeo(l=0){if(l?eggL[l]:eggG)return l?eggL[l]:eggG;const g=l?new THREE.SphereGeometry(.5,[0,26,14][l],[0,20,10][l]):new THREE.SphereGeometry(.5,CF.low>1?22:CF.low?32:48,CF.low>1?16:CF.low?24:36),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=y*2,k=1-.17*t-.06*t*t;p.setXYZ(i,x*.8*k,y*1.12+.56,z*.8*k)}g.computeVertexNormals();return l?eggL[l]=g:eggG=g}
 const pal=(b,r)=>{const ps=BIOMES[b].pets.filter(p=>p[2]===r),p=ps[0]||BIOMES[b].pets[0],o=p[3].o||{};const n=x=>new THREE.Color(x);const a=n(o.c1??0x3b6fae),c=n(o.c2??0xffffff),d=n(o.pat?.c??o.mane??o.tuft??o.fc??o.wt??o.hc??o.spk?.c??o.shell??RAR[r].c);const L=q=>q.r*.3+q.g*.6+q.b*.1;if(L(a)>.6&&L(c)>.6)a.lerp(n(RAR[r].c),.6);if(Math.abs(L(d)-L(a))<.07)d.lerp(n(RAR[r].c),.7);return[a,c,d]};
 export function eggMat(b,r,mut=0){const m=Std({roughness:.34,metalness:0,clearcoat:.65,clearcoatRoughness:.18,envMapIntensity:.9},1);const[a,c,d]=pal(b,r);
  const u=m.userData.u={uA:{value:a},uB:{value:c},uC:{value:d},uR:{value:new THREE.Color(RAR[r].c)},uPat:{value:b},uTier:{value:r},uCr:{value:0},uMut:{value:mut},uFlash:{value:0},uSd:{value:b*13.7+r*5.1},uBeat:{value:0}};
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uT:T,tS:studT});s.vertexShader='varying vec3 vO,vNo;uniform float uBeat;\n'+s.vertexShader.replace('#include <begin_vertex>','vO=position;vNo=normal;vec3 transformed=position+normal*uBeat*(.02+.03*sin(position.y*9.));');
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,NU,{uT:T,tS:studT});s.vertexShader='varying vec3 vO,vNo;uniform float uBeat;\n'+s.vertexShader.replace('#include <begin_vertex>','vO=position;vNo=normal;vec3 transformed=position+normal*uBeat*(.02+.03*sin(position.y*9.));');
   s.fragmentShader=defs()+`uniform vec3 uA,uB,uC,uR;uniform float uPat,uTier,uCr,uMut,uFlash,uSd,uT,uBeat;varying vec3 vO,vNo;${NOISE}${STUDF}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 p=vO+uSd;vec3 q=vO;vec3 eEm=vec3(0.);float eR=.34,eM=0.;float an=atan(q.x,q.z);float n=fb3(p*4.);vec3 col=mix(uB,uA,smoothstep(.15,1.0,q.y+(n-.5)*.35));
@@ -130,9 +130,9 @@ col*=mix(.62,1.,smoothstep(0.,.28,q.y));
    .replace('#include <emissivemap_fragment>',`float fr=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),2.6);totalEmissiveRadiance+=eEm+uR*fr*(.12+uTier*.07)+vec3(uFlash);`)};
  m.customProgramCacheKey=ck('egg');return m}
 const exG=new Map();
-export class Egg extends THREE.Group{constructor(b,r,mut=0,z=0){super();this.mat=eggMat(b,r,mut);this.u=this.mat.userData.u;this.body=new THREE.Mesh(eggGeo(),this.mat);this.body.castShadow=true;this.add(this.body);this.tier=r;const k=b*20+r;if(!exG.has(k)){const p=pal(b,r).map(c=>c.getHex());const g=eggExtra(r,new THREE.Color(RAR[r].c).getHex(),p[2]);exG.set(k,g?toGeo(g):null)}const g=exG.get(k);if(g){this.xm=petMat(0);this.xm.userData.u.uFly.value=.1;this.x=new THREE.Mesh(g,this.xm);this.add(this.x)}this.base=1}
+export class Egg extends THREE.Group{constructor(b,r,mut=0,z=0){super();this.mat=eggMat(b,r,mut);this.u=this.mat.userData.u;this.body=new THREE.Mesh(eggGeo(),this.mat);this.add(this.body);if(CF.low>1)this.body.castShadow=true;else{this.gl=[eggGeo(),eggGeo(1),eggGeo(2)];ACT.add(this);this.add(shadowOf(eggGeo(2)))}this.tier=r;const k=b*20+r;if(!exG.has(k)){const p=pal(b,r).map(c=>c.getHex());const g=eggExtra(r,new THREE.Color(RAR[r].c).getHex(),p[2]);exG.set(k,g?toGeo(g):null)}const g=exG.get(k);if(g){this.xm=petMat(0);this.xm.userData.u.uFly.value=.1;this.x=new THREE.Mesh(g,this.xm);this.add(this.x)}this.base=1}
  tick(t){if(this.x){this.x.rotation.y=t*.7;this.x.position.y=Math.sin(t*1.6)*.025}}
- dispose(){this.mat.dispose();this.xm&&this.xm.dispose();this.removeFromParent()}}
+ dispose(){ACT.delete(this);this.mat.dispose();this.xm&&this.xm.dispose();this.removeFromParent()}}
 // ---------- gambar indeks ----------
 let IR,IS,IC,IL;const icons=new Map();
 export function iconInit(renderer,env){IR=renderer;IS=new THREE.Scene();IS.environment=env;IS.environmentIntensity=.5;IC=new THREE.PerspectiveCamera(26,1,.1,60);const k=new THREE.DirectionalLight(0xfff2dd,2.5);k.position.set(3,5,5);const b=new THREE.DirectionalLight(0x9ac8ff,1.6);b.position.set(-4,2,-3);IS.add(k,b,new THREE.HemisphereLight(0xffffff,0x887766,.6))}

@@ -1,0 +1,25 @@
+// Efek layar versi hemat: 1 gambar HDR, bloom bertingkat dari seperempat ukuran, terus semua warna dan penajaman sekali jalan
+import * as THREE from 'three';
+const VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+export class Post{constructor(R,gu,samples){this.R=R;this.sc=new THREE.Scene();this.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));this.q=new THREE.Mesh(g);this.q.frustumCulled=false;this.sc.add(this.q);this.sc.matrixWorldAutoUpdate=false;
+  const small=R.extensions.has('EXT_color_buffer_float');this.o=small?{type:THREE.UnsignedInt101111Type,format:THREE.RGBFormat}:{type:THREE.HalfFloatType};
+  this.rt=new THREE.WebGLRenderTarget(4,4,{...this.o,samples});this.dn=[];this.up=[];for(let i=0;i<5;i++){this.dn.push(new THREE.WebGLRenderTarget(2,2,{...this.o,depthBuffer:false}));if(i<4)this.up.push(new THREE.WebGLRenderTarget(2,2,{...this.o,depthBuffer:false}))}
+  const M=(u,f)=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:u,vertexShader:VS,fragmentShader:f});const t={value:null},px={value:new THREE.Vector2()};this.t=t;this.px=px;this.t2={value:null};
+  this.m0=M({t,px},'varying vec2 v;uniform sampler2D t;uniform vec2 px;vec4 g(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(24.));float l=dot(c,vec3(.2126,.7152,.0722));return vec4(c*smoothstep(1.0,1.12,l),1.)/(1.+l*.25);}void main(){vec4 s=g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.));gl_FragColor=vec4(s.rgb/s.a,1.);}');
+  this.m1=M({t,px},'varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=texture2D(t,v).rgb*4.;s+=texture2D(t,v+px*vec2(-1.,-1.)).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb+texture2D(t,v+px).rgb;gl_FragColor=vec4(s*.125,1.);}');
+  this.m2=M({t,t2:this.t2,px},'varying vec2 v;uniform sampler2D t,t2;uniform vec2 px;void main(){vec3 s=(texture2D(t,v+px*vec2(-1.,1.)).rgb+texture2D(t,v+px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v-px).rgb)*2.;s+=texture2D(t,v+px*vec2(2.,0.)).rgb+texture2D(t,v-px*vec2(2.,0.)).rgb+texture2D(t,v+px*vec2(0.,2.)).rgb+texture2D(t,v-px*vec2(0.,2.)).rgb;gl_FragColor=vec4(texture2D(t2,v).rgb+s*.08333,1.);}');
+  this.str={value:.42};this.sh={value:.2};this.sz={value:new THREE.Vector2()};this.mf=M({...gu,t:{value:this.rt.texture},b:{value:this.up[0].texture},str:this.str,shp:this.sh,px:this.sz,toneMappingExposure:{value:R.toneMappingExposure}},`varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float str,shp,uT,sat,con,wm,vig,ex,sp,hit,ngt,und;uniform vec3 tint;
+#include <tonemapping_pars_fragment>
+float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
+void main(){vec2 u=v,d=v-.5;if(und>.01)u+=vec2(sin(v.y*22.+uT*1.8),cos(v.x*18.+uT*1.4))*.0022*und;
+ vec3 c=texture2D(t,u).rgb;
+ vec3 n=texture2D(t,u+vec2(0.,px.y)).rgb,s=texture2D(t,u-vec2(0.,px.y)).rgb,e=texture2D(t,u+vec2(px.x,0.)).rgb,w=texture2D(t,u-vec2(px.x,0.)).rgb;vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c*4.-n-s-e-w)*shp,lo,hi);
+ float ca=(sp*.006+hit*.012)*dot(d,d)*4.;if(ca>.0004){c.r=texture2D(t,u+d*ca).r;c.b=texture2D(t,u-d*ca).b;}
+ c+=texture2D(b,u).rgb*str*.6;
+ c=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
+ c*=ex*tint;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5;c+=vec3(wm,wm*.25,-wm)*1.1;c+=vec3(.0,.012,.03)*(1.-l)+vec3(.025,.012,-.01)*l;c=mix(c,c*vec3(.72,.8,1.25),ngt*.5);
+ float r=length(d*vec2(1.25,1.));if(sp>.01){float a=atan(d.y,d.x);c+=smoothstep(.965,1.,h(vec2(floor(a*46.),floor(uT*16.))))*smoothstep(.38,.75,r)*sp*.38;}c*=1.-vig*smoothstep(.32,.95,r);c+=(h(v*900.+fract(uT))-.5)*.014;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`)}
+ size(w,h,cw){w=Math.max(16,Math.round(w/8)*8);h=Math.max(16,Math.round(h/8)*8);if(this.w!==w||this.h!==h){this.w=w;this.h=h;this.rt.setSize(w,h);let a=w>>1,b=h>>1;for(let i=0;i<5;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);this.dn[i].setSize(a,b);this.up[i]?.setSize(a,b)}this.sz.value.set(1/w,1/h)}this.sh.value=.07+.16*Math.min(1,Math.max(0,cw/w-1)/.8)}
+ pass(m,to){this.q.material=m;this.R.setRenderTarget(to);this.R.render(this.sc,this.cam)}
+ render(sc,cam,bloom){const R=this.R,{dn,up,t,t2,px}=this;R.setRenderTarget(this.rt);R.render(sc,cam);const k=this.str.value;if(bloom){t.value=this.rt.texture;px.value.set(1/this.w,1/this.h);this.pass(this.m0,dn[0]);for(let i=1;i<5;i++){t.value=dn[i-1].texture;px.value.set(1/dn[i-1].width,1/dn[i-1].height);this.pass(this.m1,dn[i])}for(let i=3;i>=0;i--){const s=i===3?dn[4]:up[i+1];t.value=s.texture;t2.value=dn[i].texture;px.value.set(.5/s.width,.5/s.height);this.pass(this.m2,up[i])}}else this.str.value=0;this.pass(this.mf,null);this.str.value=k}
+ dispose(){this.rt.dispose();for(const r of[...this.dn,...this.up])r.dispose();for(const m of[this.m0,this.m1,this.m2,this.mf])m.dispose();this.q.geometry.dispose()}}
