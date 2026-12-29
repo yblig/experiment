@@ -1,0 +1,38 @@
+import {BIOMES,PETS,RAR,MUT,SIZES,WEI,TREAD,TRAILS,petIncome,sellPrice,rng,CYC,NIGHT,EVENTS} from './data.js';
+export let off=0;export const setOff=v=>off=v;export const now=()=>Date.now()/1000+off;
+const uid=()=>Math.random().toString(36).slice(2,9);
+export const S={v:1,name:'',skin:0,skins:[0,1],money:0,speed:0,tread:0,trail:0,trails:[0],rb:0,pads:3,pen:8,warm:0,pit:0,ban:3,eggs:[],pets:[],idx:{},eidx:{},q:null,tut:0,stat:{steal:0,hatch:0,sell:0,perf:0,trade:0,best:0},last:0,set:{q:-1,sh:1,bl:1,gr:'cerah',rs:1,op:1,fps:0,bot:1,m:.5,s:.9,a:.6,cam:1,fx:1,st:1,cap:0,dyn:1,qv:1}};
+const K='maling-telur-1';let DB=null;
+export function load(raw){try{const t=raw||localStorage.getItem(K);if(!t)return false;const d=typeof t==='string'?JSON.parse(t):t;const set={...S.set,qv:0,...d.set};if(!set.qv){if(set.q>=0)set.q++;set.qv=1}const _x=0,stat={...S.stat,...d.stat};Object.assign(S,d,{set,stat});S.pets=S.pets.filter(p=>PETS[p.id]);return true}catch(e){return false}}
+export function save(){S.last=Date.now();const t=JSON.stringify(S);try{localStorage.setItem(K,t)}catch(e){}if(DB&&Date.now()-DB.t>30000){DB.t=Date.now();DB.d.set({s:t,last:S.last}).catch(()=>{})}}
+export async function cloud(){try{if(!window.claude?.use)return false;const[db,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!u)return false;const id=await u.id();if(!id)return false;const d=db.doc('data/users/'+id+'/save');const s=await d.get();if(s.metadata?.fromCache&&!s.exists)return false;DB={d,t:0};const v=s.exists&&s.data();if(v&&v.last>(S.last||0)+1000)return load(v.s);return false}catch(e){return false}}
+// waktu malam dan event sama buat semua pemain
+export const cyc=()=>Math.floor(now()/CYC),phase=()=>now()%CYC,isNight=()=>phase()>=CYC-NIGHT;
+const EW=[.3,.13,.13,.1,.05,.15,.14];
+export function eventNow(){const p=phase(),s=Math.floor(p/75),t=p-s*75-15;if(t<0||t>38||s>3)return null;const r=rng(cyc()*31+s*7+3)();let a=0;for(let i=0;i<7;i++){a+=EW[i];if(r<a)return{...EVENTS[i],left:38-t,key:cyc()+'_'+s}}return null}
+export const nightK=()=>isNight()?30:1;
+export function rollNest(b,n,c,g){const R=rng(b*7919+n*131+c*17+g*9973+11);let w=WEI.map((v,i)=>v*Math.pow(1+n*.07,i*.55)),T=w.reduce((a,b)=>a+b),x=R()*T,i=0;while(i<6&&(x-=w[i])>0)i++;const r=BIOMES[b].pets[i][2];const y=R(),m=y<.012?'rainbow':y<.05?'gold':y<.11?'silver':null,z=R();return{b,r,m:m?[m]:[],z:z<.05?2:z<.24?1:0}}
+export const upChance=()=>Math.min(.45,.12+S.pit*.01);
+export function rollPet(e){const P=BIOMES[e.b].pets,rs=[...new Set(P.map(p=>p[2]))].sort((a,b)=>a-b);let r=e.r,up=false;if(Math.random()<upChance()){const k=rs.indexOf(r);if(k<rs.length-1){r=rs[k+1];up=true}}S.pit=up?0:S.pit+1;const c=P.filter(p=>p[2]===r);const p=c[Math.random()*c.length|0];return{pet:{u:uid(),id:p[0],m:e.m||[],z:e.z||0,lk:RAR[p[2]].n&&p[2]>=7?1:0,eq:0},up}}
+export const hatchNeed=e=>RAR[e.r].hatch*[1,1.25,1.6][e.z||0]/(1+S.warm*.25);
+export function addEgg(e){const g={u:uid(),b:e.b,r:e.r,m:e.m||[],z:e.z||0,p:0,s:-1};const s=freePad();if(s>=0)g.s=s;S.eggs.push(g);S.eidx[e.b+'_'+e.r]=1;return g}
+export function freePad(){for(let i=0;i<S.pads;i++)if(!S.eggs.some(e=>e.s===i))return i;return-1}
+export const eqPets=()=>S.pets.filter(p=>p.eq);
+export function addPet(p){S.pets.push(p);const first=!S.idx[p.id];S.idx[p.id]=(S.idx[p.id]||0)+1;if(eqPets().length<S.pen)p.eq=1;return first}
+export function bestPets(){const s=[...S.pets].sort((a,b)=>petIncome(b)-petIncome(a));s.forEach((p,i)=>p.eq=i<S.pen?1:0)}
+export const biomeDone=b=>BIOMES[b].pets.every(p=>S.idx[p[0]]);
+export const incMul=()=>(1+.5*S.rb)*(1+.1*BIOMES.filter((_,i)=>biomeDone(i)).length);
+let incC=0,incT=0;export const income=()=>{const t=performance.now();if(t-incT>250){incT=t;incC=eqPets().reduce((a,p)=>a+petIncome(p),0)*incMul()}return incC};
+export const speedRate=()=>TREAD[S.tread].rate*TRAILS[S.trail].x*(1+.5*S.rb);
+export const RBN=[5e4,1e6,4e7,1e9,1e10,1e11,1e12,1e13,1e14,1e15];
+export function sell(ids){let g=0;S.pets=S.pets.filter(p=>{if(ids.includes(p.u)&&!p.lk){g+=sellPrice(p)*incMul();S.stat.sell++;return false}return true});S.money+=g;return g}
+export function fuse(id){const c=S.pets.filter(p=>p.id===id&&!p.lk).sort((a,b)=>petIncome(a)-petIncome(b));if(c.length<3)return null;const t=c.slice(0,3),P=PETS[id];S.pets=S.pets.filter(p=>!t.includes(p));const m=[...new Set(t.flatMap(p=>p.m))],z=Math.max(...t.map(p=>p.z));const up=BIOMES[P.b].pets.filter(p=>p[2]>P.r).sort((a,b)=>a[2]-b[2])[0];let o={u:uid(),id,m,z,lk:0,eq:0},w;const r=Math.random();
+ if(up&&r<.35){o.id=up[0];w='naik rarity'}else if(z<2&&r<.75){o.z=z+1;w='jadi lebih gede'}else{const L=['silver','gold','rainbow'].filter(k=>!m.includes(k));if(L.length)o.m=[...m,L[0]];else o.z=Math.min(2,z+1);w='dapet mutasi'}
+ return{pet:o,w}}
+export const upCost={pad:()=>[0,0,0,400,9e3,3e5,2e7,3e9][S.pads]||Infinity,pen:()=>S.pen>=24?Infinity:700*Math.pow(9,(S.pen-8)/2),warm:()=>S.warm>=8?Infinity:1500*Math.pow(12,S.warm),ban:()=>Math.max(40,Math.floor(income()*20))};
+const QD=[['steal','Curi NN telur',[3,5,8]],['hatch','Tetasin NN telur',[3,5,8]],['perf','NN kali Perfect di treadmill',[10,20,30]],['sell','Jual NN pet',[2,4,6]]];
+export function quests(){if(!S.q)S.q=[0,1,2].map(i=>newQ(i));return S.q}
+function newQ(i){const d=QD[i===0?0:i===1?1:2+(Math.random()*2|0)],n=d[2][Math.random()*3|0];return{k:d[0],t:d[1].replace('NN',n),n,s:S.stat[d[0]]}}
+export const qProg=q=>Math.min(q.n,S.stat[q.k]-q.s);
+export function claim(i){const q=S.q[i];if(qProg(q)<q.n)return 0;const g=Math.max(150,income()*90);S.money+=g;S.q[i]=newQ(i);return g}
+export function offline(){if(!S.last)return null;const s=Math.min(6*3600,(Date.now()-S.last)/1000);if(s<45)return null;const g=income()*s*.5,sp=speedRate()*Math.min(s,3600)*.05;S.money+=g;S.speed+=sp;S.eggs.forEach(e=>{if(e.s>=0)e.p+=s});return{s,g,sp}}

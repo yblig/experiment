@@ -1,0 +1,19 @@
+{
+  "appId": "com.yblig.malingtelur",
+  "appName": "Maling Telur",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#8fd0ff"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "hidden": true
+    }
+  }
+}

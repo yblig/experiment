@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Maling Telur</string>
+    <string name="title_activity_main">Maling Telur</string>
+    <string name="package_name">com.yblig.malingtelur</string>
+    <string name="custom_url_scheme">com.yblig.malingtelur</string>
+</resources>
