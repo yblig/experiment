@@ -76,7 +76,9 @@ public class MainActivity extends Activity {
     void sambung(String t) {
         Matcher m = cocok(t);
         if (m == null) { awal(t == null || t.isEmpty() ? "" : "Itu bukan link Suarain. Salin link yang muncul di Colab."); return; }
-        simpan.edit().putString("link", m.group()).apply(); web.loadUrl(m.group());
+        simpan.edit().putString("link", m.group()).apply(); 
+        // ?t= biar dimuat ulang beneran, kalo cuma beda #k WebView gak buka ulang halamannya
+        web.loadUrl(m.group().replaceFirst("/?#", "/?t=" + System.currentTimeMillis() + "#"));
     }
     boolean terima(Intent i) {
         if (i == null) return false;
