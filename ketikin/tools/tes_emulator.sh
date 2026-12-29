@@ -10,7 +10,7 @@ for m in re.finditer(r'<node [^>]*>',open('hasil/u.xml').read()):
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]+)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
 }
-tap(){ local p=$(cari "$1"); echo "tap '$1' -> $p"; [ -n "$p" ] && $A input tap $p; sleep 1; }
+tap(){ local p=""; for n in 1 2 3 4 5 6; do p=$(cari "$1"); [ -n "$p" ] && break; sleep 3; done; echo "tap '$1' -> $p"; [ -n "$p" ] && $A input tap $p; sleep 1; }
 isi(){ $A uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml hasil/u.xml >/dev/null 2>&1; python3 -c "
 import re,html;print('$1:',[html.unescape(re.search(r'text=\"([^\"]*)\"',m).group(1)) for m in re.findall(r'<node [^>]*EditText[^>]*>',open('hasil/u.xml').read())])"; }
 bunyi(){ echo "$1: $(adb logcat -d -s KetikinBunyi | grep -c 'main [hseb]')"; adb logcat -c; }
