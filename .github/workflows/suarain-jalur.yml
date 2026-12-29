@@ -1,0 +1,22 @@
+name: Cek jalur
+on:
+  push:
+    branches: ['claude/suarain']
+    paths: ['.github/workflows/suarain-jalur.yml']
+permissions:
+  contents: read
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          wget -qO cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64; chmod +x cf; ./cf --version
+          mkdir w; echo "Suarain halo" > w/index.html; (cd w; python3 -m http.server 8001 >/dev/null 2>&1 &)
+          for P in http2 quic; do
+            echo "=== $P"; ./cf tunnel --no-autoupdate --protocol $P --url http://127.0.0.1:8001 > $P.log 2>&1 & C=$!
+            for i in $(seq 25); do sleep 3; H=$(grep -oE '[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com' $P.log | head -1); [ -n "$H" ] || continue
+              D=$(curl -s -m 8 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$H&type=A" | head -c 160); K=$(curl -s -m 8 -o o -w '%{http_code}' https://$H/)
+              [ $((i%4)) = 1 ] && echo "$((i*3))s http=$K dns=$D"; [ "$K" = 200 ] && { echo "$P JADI $((i*3))s"; break; }; done
+            tail -25 $P.log; kill $C; sleep 5
+          done
