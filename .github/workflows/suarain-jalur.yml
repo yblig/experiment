@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - run: |
+          set +e
           wget -qO cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64; chmod +x cf; ./cf --version
           mkdir w; echo "Suarain halo" > w/index.html; (cd w; python3 -m http.server 8001 >/dev/null 2>&1 &)
           for P in http2 quic; do
