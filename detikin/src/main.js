@@ -8,7 +8,6 @@ import { storage } from './lib/storage.js';
 import { audio } from './lib/audio.js';
 import { haptics } from './lib/haptics.js';
 import { native } from './lib/native.js';
-import { Baterai } from './baterai.js';
 
 const $ = s => document.querySelector(s);
 const isNative = Capacitor.isNativePlatform();
@@ -43,18 +42,17 @@ setInterval(() => {
 }, 1000);
 
 // ---------- baterai ----------
-const bat = new Baterai(storage.get('baterai', {}));
 let B = null, raw = null, webBat = null;
 async function bacaBaterai() {
   try {
-    if (demo) raw = demo.raw;
-    else if (isNative) raw = await Akurat.battery();
+    if (demo) raw = { ...demo.raw, ...demo.B };
+    else if (isNative) raw = await Akurat.battery();      // hitungannya di Baterai.java
     else {
       webBat ||= await navigator.getBattery();
-      raw = { level: Math.round(webBat.level * 100), charging: webBat.charging, counter: 0, current: 0, temp: 0, mv: 0 };
+      const lv = Math.round(webBat.level * 100);
+      raw = { level: lv, pct: lv, charging: webBat.charging };
     }
-    B = demo?.B || bat.update(raw);
-    if (bat.changed) storage.set('baterai', bat.save());
+    B = raw;
     warna(); if (terbuka) panel();
   } catch { /* coba lagi detik berikutnya */ }
 }
@@ -196,7 +194,7 @@ function lapis(q, t, color) {
     const z = tulis('b', q.pct, L, y, size, t, true); tulis('p', '%', z, y, size, t, false);
     ket(q.batTeks, L, y + K(size));
   }
-  ket('Ketuk buat detail', R, bot, 'right', 500);
+  ket('Ketuk buat setelan', R, bot, 'right', 500);
 }
 
 function gambar(t) {
@@ -250,7 +248,7 @@ function panel() {
   daftar($('#dbat'), [
     ['Kata HP', B.level + '%'], B.exact && ['Hitungan Detikin', nf(Math.floor(B.pct * 100 + 1e-6) / 100, 2) + '%'],
     B.uah && ['Isi sekarang', nf(B.uah / 1000) + ' mAh'],
-    B.cap && ['Muat penuh', (bat.cap || demo ? '' : 'sekitar ') + nf(B.cap / 1000) + ' mAh'],
+    B.cap && ['Muat penuh', (B.belajar || demo ? '' : 'sekitar ') + nf(B.cap / 1000) + ' mAh'],
     B.ma && [raw.charging ? 'Arus masuk' : 'Arus kepake', nf(B.ma) + ' mA'],
     B.ma && raw.mv && ['Daya', nf(B.ma * raw.mv / 1e6, 2) + ' W'],
     raw.temp && ['Suhu', nf(raw.temp, 1) + '°C'], raw.mv && ['Tegangan', nf(raw.mv / 1000, 2) + ' V'],
@@ -258,7 +256,7 @@ function panel() {
   ]);
   $('#ket').textContent = !B.uah ? 'HP ini gak ngasih data isi baterai, jadi persennya cuma bisa bulat.'
     : B.exact ? 'Desimalnya dihitung dari isi baterai (mAh) sejak persen HP terakhir berubah.'
-    : 'Desimal baru muncul pas persen HP berubah 1 angka. Biarin aplikasinya kebuka dulu.';
+    : 'Desimal baru muncul pas persen HP berubah 1 angka. Tunggu bentar.';
 }
 const bunyi = k => { if (S.suara) audio.play(k); if (S.getar) haptics.tap(); };
 function buka(v) {
@@ -273,18 +271,44 @@ for (const [k, label] of [['ms', 'Milidetik'], ['jam24', 'Format 24 jam'], ['gel
   const b = document.createElement('button');
   b.className = 'baris'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', S[k]);
   b.append(label, document.createElement('i'));
-  b.onclick = () => { S[k] = !S[k]; b.setAttribute('aria-checked', S[k]); storage.set('setelan', S); bunyi('toggle'); warna(); if (k === 'nyala') melek(); };
+  b.onclick = () => { S[k] = !S[k]; b.setAttribute('aria-checked', S[k]); storage.set('setelan', S); bunyi('toggle'); warna(); if (k === 'nyala') melek(); if (k === 'jam24') simpanO(); };
   $('#setelan').append(b);
 }
+// ---------- overlay status bar ----------
+const O = { jam: true, baterai: true, jamKanan: false, putih: false, penuh: true, geserJam: 10, geserBaterai: 10, ukuran: 100, lebar: 100, ...storage.get('overlay', {}) };
+let oAktif = !!demo?.aktif;
+const simpanO = () => { storage.set('overlay', O); if (isNative) Akurat.overlaySet({ ...O, jam24: S.jam24 }).catch(() => {}); };
+for (const [k, label] of [['jam', 'Jam'], ['baterai', 'Baterai'], ['jamKanan', 'Jam di sebelah baterai'], ['putih', 'Kotak putih'], ['penuh', 'Sembunyi pas layar penuh']]) {
+  const b = document.createElement('button');
+  b.className = 'baris'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', O[k]);
+  b.append(label, document.createElement('i'));
+  b.onclick = () => { O[k] = !O[k]; b.setAttribute('aria-checked', O[k]); bunyi('toggle'); simpanO(); };
+  $('#osetel').append(b);
+}
+for (const [k, label, a, z] of [['geserJam', 'Geser jam', 0, 300], ['geserBaterai', 'Geser baterai', 0, 300], ['ukuran', 'Ukuran tulisan', 70, 150], ['lebar', 'Lebar kotak', 50, 400]]) {
+  const l = document.createElement('label'), i = document.createElement('input');
+  l.className = 'geser'; i.type = 'range'; i.min = a; i.max = z; i.value = O[k];
+  i.oninput = () => { O[k] = +i.value; simpanO(); };
+  l.append(label, i); $('#osetel').append(l);
+}
+async function cekOverlay() {
+  if (isNative) oAktif = (await Akurat.overlayStatus()).aktif;
+  $('#omati').hidden = oAktif; $('#onyala').hidden = !oAktif;
+}
+$('#izin').onclick = () => { bunyi('tap'); if (isNative) Akurat.bukaIzin(); };
+$('#info').onclick = () => { bunyi('tap'); if (isNative) Akurat.bukaInfo(); };
+setInterval(() => { if (terbuka && !document.hidden) cekOverlay().catch(() => {}); }, 1000);
+
 const melek = () => { if (isNative) Akurat.keepAwake({ on: S.nyala }).catch(() => {}); };
 
 // ---------- mulai ----------
 await native.init();
 native.confirmExit = async () => true;
 native.onBack(() => { if (!terbuka) return false; buka(false); return true; });
-native.onResume(() => { bacaBaterai(); sinkron(); ukur(); });
+native.onResume(() => { bacaBaterai(); sinkron(); ukur(); cekOverlay().catch(() => {}); });
 await Promise.all(["800 40px 'Big Shoulders Display'", '700 20px Figtree', '500 20px Figtree'].map(f => document.fonts.load(f, '0:,%a')));
 warna(); ukur(); addEventListener('resize', ukur); setTimeout(ukur, 600);
 audio.load({ detik: 'audio/detik.ogg', tap: 'audio/tap.ogg', toggle: 'audio/toggle.ogg' }).catch(() => {});
 melek(); await bacaBaterai(); sinkron(); requestAnimationFrame(gambar); native.hideSplash();
-window.__siap = true; window.__set = b => { B = b; };
+simpanO(); await cekOverlay().catch(() => {});
+if (!oAktif) buka(true);

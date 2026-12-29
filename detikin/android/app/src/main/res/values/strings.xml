@@ -4,4 +4,5 @@
     <string name="title_activity_main">Detikin</string>
     <string name="package_name">com.yblig.detikin</string>
     <string name="custom_url_scheme">com.yblig.detikin</string>
+    <string name="overlay_info">Nampilin jam sampai detik dan persen baterai desimal di status bar. Gak baca isi layar lo.</string>
 </resources>

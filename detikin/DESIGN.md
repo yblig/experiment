@@ -9,4 +9,5 @@ Seluruh layar adalah baterainya: tinggi cairan = persen baterai. Angka digambar 
 - Font: Big Shoulders Display (angka), Figtree (teks).
 - Suara: tap, toggle, detik (mati dari awal). Dari sfx-library (CC0).
 - Disimpan: setelan, patokan baterai, kapasitas hasil belajar.
-- Tes: `node tools/tes-baterai.mjs`
+- Overlay: `OverlayService` (layanan aksesibilitas, gak baca layar) ngegambar kotak jam + baterai persis di atas status bar. Setelan di prefs "overlay".
+- Tes: `bash tools/tes-baterai.sh` dan workflow `detikin-tes.yml` (emulator).
