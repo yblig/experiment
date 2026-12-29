@@ -29,7 +29,12 @@ js("document.querySelector('#pd').click()"); time.sleep(5); f=adb("shell","ls","
 js("Hp.teks('1\\n00:00:00,000 --> 00:00:01,000\\nhalo')"); time.sleep(2); assert ".srt" in adb("shell","ls","/sdcard/Download/Suarain"); ok("srt")
 js("buka('clone')"); nunggu("(document.querySelector('#fr')||{textContent:''}).textContent.length>20"); js("document.querySelector('#rk').click()"); nunggu("document.querySelector('#rk').classList.contains('on')"); time.sleep(6); foto("04-rekam"); js("document.querySelector('#rk').click()"); nunggu("!document.querySelector('#ls').hidden")
 js("document.querySelector('#nm').value='Suaraku';document.querySelector('#go').click()"); nunggu("S.tab=='tts'&&document.querySelector('#pv').innerText.includes('Suaraku')"); ok("mic dan clone")
-adb("shell","input","keyevent","4"); time.sleep(1); assert P not in "".join(l for l in adb("shell","dumpsys","activity","activities").splitlines() if "topResumedActivity" in l); adb("shell","am","start","-n",P+"/.MainActivity"); time.sleep(2)
+adb("shell","input","keyevent","4"); 
+for _ in range(15):
+    time.sleep(1)
+    if P not in "".join(l for l in adb("shell","dumpsys","activity","activities").splitlines() if "topResumedActivity" in l): break
+else: raise SystemExit("GAGAL: back dari halaman awal gak keluar")
+adb("shell","am","start","-n",P+"/.MainActivity"); time.sleep(2)
 js("buka('clone')"); time.sleep(1); adb("shell","input","keyevent","4"); nunggu("S.tab=='suara'"); foto("05-suara"); ok("tombol back")
 adb("shell","am","start","-a","android.intent.action.VIEW","-d","'suarain://buka?h=coba-aja.trycloudflare.com&k=abcdefghijklmnop'"); time.sleep(2); foto("06-tanya"); adb("shell","uiautomator","dump","/sdcard/u.xml"); x=adb("shell","cat","/sdcard/u.xml"); assert "coba-aja.trycloudflare.com" in x; ok("link luar ditanya dulu"); adb("shell","input","keyevent","4")
 L=re.search(r"https://\S+?/#k=[\w-]+",open("hasil/link.txt").read())[0]
