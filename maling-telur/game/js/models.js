@@ -108,6 +108,10 @@ export function eggMat(b,r,mut=0){const m=Std({roughness:.34,metalness:0,clearco
    else if(uPat<8.5){float l=abs(fb3(p*3.2+vec3(0,uT*.35,0))-.5);float k=smoothstep(.03,.0,l);col=mix(uA*.6,uB*.7,n);eEm=vec3(.4,.85,1.)*k*2.6*(.5+.5*step(.4,h31(floor(vec3(uT*7.)))));eR=.2;}
    else if(uPat<9.5){float g=fb3(p*3.+uT*.1);float st=pow(ns3(vO*44.+uSd),20.)*12.;col=mix(vec3(.03,.01,.12),mix(uA,uC,g),g*g*1.4);eEm=mix(uA,uC,g)*pow(g,2.5)*1.3+vec3(st);eR=.12;}
    else if(uPat<10.5){vec2 c=cel(vec3(an*2.4,q.y*7.,uSd));float pt=cos(5.*atan(fract(an*2.4)-.5,fract(q.y*7.)-.5))*.12;col=mix(col,uC,smoothstep(.34,.28,c.x+pt));col=mix(col,vec3(1.,.95,.6),smoothstep(.1,.07,c.x));}
+   else if(uPat>14.5){vec2 g=vec2(an*1.9099*2.,q.y*7.);g.x+=step(1.,mod(g.y,2.))*.5;vec2 f=abs(fract(g)-.5);float id=h31(vec3(floor(g),uSd));col=id<.25?vec3(.9,.12,.14):id<.5?vec3(1.,.78,.05):id<.75?vec3(.05,.4,.9):vec3(.1,.68,.25);col*=1.-.55*smoothstep(.44,.5,max(f.x,f.y));eR=.2;}
+   else if(uPat>13.5){vec2 g=vec2(an*2.5465,q.y*8.);vec2 f=fract(g)-.5;float id=h31(vec3(floor(g),uSd));float l=id<.5?abs(f.x):abs(f.y);float k=smoothstep(.07,.03,l)+smoothstep(.16,.1,length(f))*step(.6,id);col=mix(vec3(.05,.06,.12),uA*.4,n);eEm=mix(vec3(.05,1.,.9),vec3(1.,.1,.55),step(.5,h31(vec3(floor(g),3.))))*k*(1.+.8*sin(uT*4.+g.y*1.5+id*6.));eM=.6;eR=.25;}
+   else if(uPat>12.5){float g=fb3(p*3.+vec3(0.,-uT*.35,0.));col=mix(vec3(.05,.03,.09),uA*.45,g);eEm=vec3(.15,1.,.6)*pow(g,3.)*1.7;vec2 e1=vec2(abs(fract(an*.9549+.5)-.5)*2.2-.32,q.y-.68);float ey=smoothstep(.13,.1,length(e1*vec2(1.,1.25)));eEm+=vec3(.4,1.,.7)*ey*1.8;eR=.4;}
+   else if(uPat>11.5){float w=sin(an*3.+q.y*15.);col=mix(vec3(1.,.95,.97),mix(uA,vec3(1.,.25,.45),.45),smoothstep(-.12,.12,w));vec2 c=cel(p*9.);col=mix(col,hue(h31(floor(p*9.)))*.9,smoothstep(.2,.14,c.x)*.9);eR=.12;}
    else{float w=sin(an*8.)*.5+sin(q.y*22.+sin(an*4.)*2.);col=mix(vec3(1.,.97,.9),uA,.35);float k=smoothstep(.75,1.,w);col=mix(col,vec3(1.,.72,.2),k);eM=k*.9;eR=.18;eEm=vec3(1.,.7,.25)*k*.35+uC*.05;}
    
 #if STUD>0
