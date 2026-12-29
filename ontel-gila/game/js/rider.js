@@ -26,15 +26,17 @@ function tambal(r,s,kepala,atasan,bawahan){const B=r.B;
   if(atasan&&bawahan){const p=atasan.geometry.attributes.position,J=atasan.skeleton.bones,sk=atasan.geometry.attributes.skinIndex,sw=atasan.geometry.attributes.skinWeight,inti=i=>{let b=0,v=-1;for(let q=0;q<4;q++)if(sw.getComponent(i,q)>v){v=sw.getComponent(i,q);b=sk.getComponent(i,q)}return/Hips|Abdomen|Torso|UpperLeg/.test(J[b]?.name)};const C=[];let y=9;for(let i=0;i<p.count;i++)if(inti(i)){C.push(i);y=Math.min(y,p.getY(i))}const L=C.filter(i=>p.getY(i)<y+.05);const o=lingkar(atasan,L),bp=bawahan.geometry.attributes.position;let by=-9;for(let i=0;i<bp.count;i++)by=Math.max(by,bp.getY(i));const T=[];for(let i=0;i<bp.count;i++)if(bp.getY(i)>by-.09)T.push(i);
     const g=(yy,k,w)=>({x:o.x,z:o.z,y:yy,rx:o.rx*k,rz:o.rz*k,w}),pt=by-.13;sambungan(r,s,[g(Math.max(y,pt)+.1,.84,[0,.4,.6]),g(Math.max(y,pt)+.035,.93,[.4,.5,.1]),g(Math.min(y,pt)+.0,.94,[.85,.15,0]),g(Math.min(y,pt)-.03,.86,[1,0,0]),g(Math.min(y,pt)-.045,.05,[1,0,0])],[B.Hips,B.Abdomen,B.Torso],new THREE.Color(0x1b1c20),.9)}}
 const dirs=(o,c)=>c.getWorldPosition(new THREE.Vector3()).sub(o.getWorldPosition(new THREE.Vector3())).normalize();
+// lengan doang, buat kamera mata: segitiga baju yang ikut tulang lengan
+const LG=new WeakMap();export function lengan(r){if(r.lengan)return r.lengan;r.lengan=[];for(const[,m]of r.baduk){const g=m.geometry;let h=LG.get(g);if(h===undefined){const J=m.skeleton.bones,k=g.attributes.skinIndex,w=g.attributes.skinWeight,n=g.attributes.position.count,L=new Uint8Array(n);let ada=0;for(let i=0;i<n;i++){let a=0;for(let q=0;q<4;q++)if(/Arm|Hand|Wrist|Index|Middle|Ring|Pinky|Thumb/.test(J[k.getComponent(i,q)]?.name||''))a+=w.getComponent(i,q);if(a>.62){L[i]=1;ada++}}h=null;if(ada>20&&g.index){const x=g.index.array,y=[];for(let i=0;i<x.length;i+=3)if(L[x[i]]&&L[x[i+1]]&&L[x[i+2]])y.push(x[i],x[i+1],x[i+2]);h=new THREE.BufferGeometry();for(const a in g.attributes)h.setAttribute(a,g.attributes[a]);h.setIndex(y)}LG.set(g,h)}if(!h)continue;const n=new THREE.SkinnedMesh(h,m.material);n.bind(m.skeleton,m.bindMatrix);n.frustumCulled=false;n.receiveShadow=true;n.visible=false;r.o.add(n);r.lengan.push([m,n])}return r.lengan}
 export async function makePerson(id,{topi,tinggi,baju,celana}={}){
   const P=ORANG[id]||ORANG.dito,ba=BAJU[P.g][baju]?baju:P.a,ce=CELANA[P.g][celana]?celana:P.b;tinggi??=P.g=='p'?1.62:1.72;
   const [src,...pt]=await Promise.all(['k_'+P.k,'a_'+ba,ce&&P.b?'b_'+ce:''].filter(Boolean).map(n=>glb('o/'+n))),o=SK.clone(src),root=new THREE.Group();root.add(o);const B={},mats=[];
-  o.traverse(x=>{if(x.isBone)B[x.name]=x});const bag=[];for(const s of pt)s.traverse(m=>{if(!m.isSkinnedMesh)return;bag.push(m);const n=new THREE.SkinnedMesh(m.geometry,m.material);n.name=m.name;n.bind(new THREE.Skeleton(m.skeleton.bones.map(b=>B[b.name]),m.skeleton.boneInverses),new THREE.Matrix4());o.add(n)});
+  const kepala=[],baduk=[];o.traverse(x=>{if(x.isBone)B[x.name]=x;if(x.isMesh)kepala.push(x)});const bag=[];for(const s of pt)s.traverse(m=>{if(!m.isSkinnedMesh)return;bag.push(m);const n=new THREE.SkinnedMesh(m.geometry,m.material);n.name=m.name;n.bind(new THREE.Skeleton(m.skeleton.bones.map(b=>B[b.name]),m.skeleton.boneInverses),new THREE.Matrix4());o.add(n);baduk.push([bag.length,n])});
   o.traverse(x=>{if(x.isMesh){x.castShadow=x.receiveShadow=true;x.frustumCulled=false;x.material.metalness=0;x.material.roughness=.82;x.material.envMapIntensity=.7;mats.push(x.material)}});
   o.updateMatrixWorld(true);
   const bb=new THREE.Vector3(),hd=B.Head_end||B.Head;let top=0,low=9;for(const n in B){B[n].getWorldPosition(bb);top=Math.max(top,bb.y);low=Math.min(low,bb.y)}
   const box=new THREE.Box3().setFromObject(o);const s=tinggi/(box.max.y-box.min.y);o.scale.multiplyScalar(s);root.updateMatrixWorld(true);
-  const r={id,P,root,o,B,bind:{},mats,baju:ba,celana:ce,B};
+  const r={id,P,root,o,B,kepala,baduk,bind:{},mats,baju:ba,celana:ce,B};
   {let kp=null;src.traverse(x=>{if(x.isSkinnedMesh&&!x.material.transparent&&!(x.material.alphaTest>0)&&(!kp||x.geometry.attributes.position.count>kp.geometry.attributes.position.count))kp=x});tambal(r,s,kp,bag[0],bag[1])}
   // data pose awal
   for(const n in B)r.bind[n]={q:B[n].quaternion.clone(),p:B[n].position.clone()};
@@ -107,7 +109,7 @@ export class BikeRider{
   set(bk){this.bk=bk;bk.frame.add(this.r.root);this.r.root.position.set(0,0,0);this.r.root.rotation.set(0,0,0);
     // cari condong badan biar tangan pas sampai setang
     bk.root.updateMatrixWorld(true);const g=this.grip(0,new THREE.Vector3()),r=this.r,L=(r.len.aL[0]+r.len.aL[1])*.9;let best=9;this.lean=.2;for(let a=-.2;a<1.15;a+=.02){const y=bk.hipSeat.y+.07+Math.cos(a)*r.shoulderUp,z=bk.hipSeat.z+Math.sin(a)*r.shoulderUp,d=Math.abs(Math.hypot(g.y+.04-y,g.z-z,.09)-L);if(d<best){best=d;this.lean=a}}}
-  grip(i,out){const b=this.bk;out.copy(b.grips[i]);b.steer.updateMatrixWorld(true);out.applyMatrix4(b.fork.matrixWorld);return this.r.root.worldToLocal(out)}
+  grip(i,out){const b=this.bk;out.copy(b.grips[i]);b.steer.updateWorldMatrix(true,true);out.applyMatrix4(b.fork.matrixWorld);return this.r.root.worldToLocal(out)}
   putar(dt,g){ // gaya yang muter: jalan terus selama ditahan, pas dilepas dituntasin satu putaran
     const T=Math.PI*2,q=GAYA[g]?.put;let sel=0;if(q&&this.want==g){const a=Math.floor(this.A/T);this.A+=q*dt;sel=Math.floor(this.A/T)-a}else if(this.A>.001){const n=Math.ceil(this.A/T-.02)*T,a=Math.floor(this.A/T+1e-6);this.A=Math.min(n,this.A+13*dt);if(this.A>=n-.001){sel=Math.floor(n/T+.01)-a;this.A=0}}this.selesai=(this.selesai||0)+Math.max(0,sel)}
   update(dt,s){ // s:{sup,whl,lep,diri,sprint,air,crank,steer,cheer,g}
@@ -137,6 +139,8 @@ export class BikeRider{
     // sepeda ikut gaya: setang muter, badan sepeda muter, sepeda dimiringin
     this.by=o.by;this.br=o.br;const wh=o.wh,F=b.frame,P=b.steer.position,Q=this.r.root;if(wh||this.wh0){F.rotation.y=wh;const cw=Math.cos(wh),sw=Math.sin(wh);F.position.set(P.x-(P.x*cw+P.z*sw),0,P.z-(-P.x*sw+P.z*cw));Q.rotation.y=-wh;Q.position.set(P.x*cw-P.z*sw,0,P.x*sw+P.z*cw).multiplyScalar(-1).add(w2.set(P.x,0,P.z));this.wh0=wh}
     const hd=i=>{const f=Math.max(o.free,i?o.fr1:o.fr0);return f>.5?[1,.1,.2]:[.05,-.42,1]};
+    // kamera mata: bahu ditaro persis di bawah mata, gaya apa pun badannya gak nongol di depan kamera
+    if(this.r.fpP>0&&this.r.fpC){const[c,a]=this.r.fpC,L=a+.08,u=this.r.shoulderUp;o.lean=L;o.roll=o.yaw=o.twist=0;o.hip=new THREE.Vector3(c.x,c.y-Math.cos(L)*u,c.z-Math.sin(L)*u)}
     pose(this.r,{...o,ikut:[Math.max(o.free,o.fr0),Math.max(o.free,o.fr1)],footPitch:o.fp,footYaw:o.fy,handDir:hd(0),handDir1:hd(1)});
   }
 }

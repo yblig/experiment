@@ -415,7 +415,7 @@ function frame(now){requestAnimationFrame(frame);const jeda=KT||mode!='main'&&LO
   if(ganti){dpr=ganti;ganti=0;size()}tick(dt);
   if(mode!='main'||!siap||cine){fT=0;return}if(asli<400)fps=mix(fps,1000/Math.max(asli,1),.04);fT+=dt;if(fT<3)return;const mn=KT?.5:LOW?.6:.75;fT=0;
   if(fps<(KT?22:27)){if(dpr>mn+.01)ganti=Math.max(mn,dpr*.85);else if(fx?.on)fx.on=false;else if(hemat<2){hemat++;fps=40;if(hemat==2&&!KT&&!sv.set.qm&&LOW){sv.set.q='kentang';save();toast('HP lu ngos-ngosan, pas dibuka lagi pakai mode Super Ringan','gauge')}}}else if(fps>57&&dpr<DPR-.01&&naikN<2){naikN++;ganti=Math.min(DPR,dpr*1.12)}}
-function tick(dt){tm+=dt;promptOn=false;quipT-=dt;if(tek.t>0){tek.t-=dt;if(tek.t<=0)$('#teks').hidden=true}if(trT>0){trT-=dt;if(trT<=0)$('#trik').classList.remove('pop')}
+function tick(dt){tm+=dt;PL.mata(false);promptOn=false;quipT-=dt;if(tek.t>0){tek.t-=dt;if(tek.t<=0)$('#teks').hidden=true}if(trT>0){trT-=dt;if(trT<=0)$('#trik').classList.remove('pop')}
   if(mode=='main')mainUp(dt);else if(mode=='foto')fotoUp(dt);else if(mode=='peta'){temanUp(dt);netUp(dt);if((petaT-=dt)<0){petaT=.7;petaGede();isiTempat()}if(hit.menu||hit.peta)show('main')}else if(mode=='bikin')BK.up(dt);else if(HM)homeUp(dt);for(const k in hit)hit[k]=0;draw()}
 function mainUp(rdt){kontrolUp();gayaUp();cineCek();if(PL_X.jeda){temanUp(rdt);netUp(rdt);return}PL.emoUp();
   if(slowT>0){slowT-=rdt;slow=damp(slow,.4,12,rdt)}else{const lb=K.lambat&&P.fokus>.02&&!P.foot&&!cine;P.fokus=clamp(P.fokus+(lb?-.3:.012)*rdt,0,1);slow=damp(slow,lb?.38:1,lb?10:6,rdt)}const dt=rdt*slow;
