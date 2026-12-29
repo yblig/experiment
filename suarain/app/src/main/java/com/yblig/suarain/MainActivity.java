@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
     static final String AWAL = "file:///android_asset/mulai.html";
     static final Pattern LINK = Pattern.compile("https://([a-z0-9-]+\\.trycloudflare\\.com)/?#k=([\\w-]{10,64})");
     static final Pattern TES = Pattern.compile("http://(localhost:8000)/?#k=([\\w-]{3,64})");
-    WebView web; SharedPreferences simpan; String pesan = ""; PermissionRequest mic; ValueCallback<Uri[]> pilih;
+    WebView web; SharedPreferences simpan; String pesan = ""; int coba; boolean nyoba; final Handler jam = new Handler(Looper.getMainLooper()); PermissionRequest mic; ValueCallback<Uri[]> pilih;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -40,8 +40,9 @@ public class MainActivity extends Activity {
                 if (sama(r.getUrl())) return false;
                 luar(r.getUrl().toString()); return true;
             }
-            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) putus(); }
-            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) { if (r.isForMainFrame()) putus(); }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame() && sama(r.getUrl())) putus(e.getErrorCode() == ERROR_HOST_LOOKUP ? "alamatnya gak ketemu" : String.valueOf(e.getDescription())); }
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) { if (r.isForMainFrame() && sama(r.getUrl())) putus("kode " + e.getStatusCode()); }
+            @Override public void onPageFinished(WebView v, String u) { if (sama(Uri.parse(u)) && !nyoba) coba = 0; }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -71,14 +72,22 @@ public class MainActivity extends Activity {
     /** Cuma mesin yang lagi disambungin yang boleh jalan di dalam aplikasi. */
     boolean sama(Uri u) { String h = host(simpan.getString("link", "")); return h != null && h.equals(u.getEncodedAuthority()); }
 
-    void awal(String p) { pesan = p; web.loadUrl(AWAL); }
-    void putus() { web.post(() -> awal("Mesinnya mati atau linknya udah ganti. Nyalain lagi di Colab, terus sambungin link yang baru.")); }
+    void awal(String p) { jam.removeCallbacksAndMessages(null); nyoba = false; tampil(p); }
+    void tampil(String p) { pesan = p; web.loadUrl(AWAL); }
+    /** Link baru kadang butuh semenit sampe kebaca tablet, jadi dicoba beberapa kali dulu. */
+    void putus(String sebab) { nyoba = true; jam.post(() -> {
+        if (++coba > 9) { coba = 0; awal("Gak bisa nyambung (" + sebab + "). Cek sel kedua di Colab masih muter, terus tempel link yang paling baru. Kalo lagi pake VPN, coba matiin dulu."); return; }
+        tampil("Lagi nyambungin, percobaan " + coba + " dari 9 (" + sebab + ")");
+        jam.postDelayed(this::muat, 8000);
+    }); }
+    void muat() { nyoba = false; web.loadUrl(simpan.getString("link", "").replaceFirst("/?#", "/?t=" + System.currentTimeMillis() + "#")); }
     void sambung(String t) {
         Matcher m = cocok(t);
         if (m == null) { awal(t == null || t.isEmpty() ? "" : "Itu bukan link Suarain. Salin link yang muncul di Colab."); return; }
         simpan.edit().putString("link", m.group()).apply(); 
+        jam.removeCallbacksAndMessages(null); coba = 0;
         // ?t= biar dimuat ulang beneran, kalo cuma beda #k WebView gak buka ulang halamannya
-        web.loadUrl(m.group().replaceFirst("/?#", "/?t=" + System.currentTimeMillis() + "#"));
+        muat();
     }
     boolean terima(Intent i) {
         if (i == null) return false;
@@ -123,10 +132,11 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.kembali?kembali():false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
     }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { jam.removeCallbacksAndMessages(null); web.destroy(); super.onDestroy(); }
 
     class Hp {
         @JavascriptInterface public String pesan() { return pesan; }
+        @JavascriptInterface public boolean nyoba() { return nyoba; }
         @JavascriptInterface public String lama() { return simpan.getString("link", "").isEmpty() ? "" : "1"; }
         @JavascriptInterface public void colab() { runOnUiThread(() -> luar(COLAB)); }
         @JavascriptInterface public void sambung(String t) { runOnUiThread(() -> MainActivity.this.sambung(t == null || t.trim().isEmpty() ? "kosong" : t)); }

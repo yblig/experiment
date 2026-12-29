@@ -31,7 +31,7 @@ from huggingface_hub import snapshot_download
 MODEL = snapshot_download("openbmb/VoxCPM2")
 print("beres")'''.replace("SHA_",SHA)
 c2='''#@title 2. Buka Suarain (biarin sel ini jalan terus)
-import os, re, secrets, subprocess, sys, time, urllib.request
+import json, os, re, secrets, subprocess, sys, time, urllib.request
 from IPython.display import HTML, display
 KUNCI = secrets.token_urlsafe(18)
 subprocess.run("pkill -f 'uvicorn server:app'; pkill cloudflared", shell=True); time.sleep(2)
@@ -44,17 +44,36 @@ for _ in range(90):
     if nyala() or srv.poll() is not None: break
     time.sleep(2)
 if not nyala(): raise SystemExit(open("/content/suarain.log").read()[-2500:])
+KEPALA = {"User-Agent": "Mozilla/5.0"}
+def alamat(h):
+    # nanya langsung ke DNS Cloudflare, biar gak kecatet "gak ada" di sini
+    try:
+        r = urllib.request.Request(f"https://cloudflare-dns.com/dns-query?name={h}&type=A", headers={**KEPALA, "accept": "application/dns-json"})
+        return bool(json.load(urllib.request.urlopen(r, timeout=8)).get("Answer"))
+    except Exception: return False
+def nyampe(u):
+    try: return b"Suarain" in urllib.request.urlopen(urllib.request.Request(u + "/", headers=KEPALA), timeout=10).read()
+    except Exception: return False
 def terowongan():
-    t = subprocess.Popen(["/content/cloudflared", "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8000"], stdout=open("/content/cf.log", "w"), stderr=subprocess.STDOUT)
-    for _ in range(40):
-        time.sleep(1); m = re.search(r"https://[a-z0-9-]+\\.trycloudflare\\.com", open("/content/cf.log").read())
-        if m:
-            time.sleep(4); display(HTML(f'<a href="{m[0]}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Di tablet: pencet tombolnya terus <b>Buka di aplikasi</b>, atau salin link ini terus <b>Tempel link</b> di aplikasi.</p><input readonly onclick="this.select()" value="{m[0]}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>')); return t
-    raise SystemExit("linknya gagal dibuat, jalanin sel ini lagi")
-cf = terowongan()
+    for coba in range(1, 7):
+        t = subprocess.Popen(["/content/cloudflared", "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:8000"], stdout=open("/content/cf.log", "w"), stderr=subprocess.STDOUT)
+        u = None
+        for _ in range(45):
+            time.sleep(2); log = open("/content/cf.log").read()
+            m = re.search(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\\.trycloudflare\\.com", log)
+            if t.poll() is not None: break
+            # linknya baru dikasih kalo udah beneran bisa dibuka dari luar
+            if m and "Registered tunnel connection" in log and alamat(m[0][8:]) and nyampe(m[0]): u = m[0]; break
+        if u:
+            display(HTML(f'<a href="{u}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Di tablet: pencet tombolnya terus <b>Buka di aplikasi</b>, atau salin link ini terus <b>Tempel link</b> di aplikasi.</p><input readonly onclick="this.select()" value="{u}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>'))
+            print("linknya udah dites, bisa dibuka"); return t, u
+        print(f"jalur ke-{coba} gagal, coba bikin yang lain..."); t.terminate(); t.wait(); time.sleep(5 * coba)
+    print(open("/content/cf.log").read()[-1500:]); raise SystemExit("linknya gagal dibuat, screenshot ini ke Claude")
+cf, U = terowongan(); gagal = 0
 while srv.poll() is None:
-    if cf.poll() is not None: print("link lama putus, ini yang baru"); cf = terowongan()
-    time.sleep(10)
+    time.sleep(15); gagal = 0 if nyampe(U) else gagal + 1
+    if cf.poll() is not None or gagal >= 6:
+        print("link lama putus, bikin yang baru. tempel lagi di aplikasi"); cf.terminate(); cf, U = terowongan(); gagal = 0
 print("servernya mati, ini lognya:"); print(open("/content/suarain.log").read()[-2500:])'''
 def cell(s): return {"cell_type":"code","metadata":{"cellView":"form"},"execution_count":None,"outputs":[],"source":s.splitlines(True)}
 nb={"nbformat":4,"nbformat_minor":0,"metadata":{"accelerator":"GPU","colab":{"provenance":[],"gpuType":"T4"},"kernelspec":{"name":"python3","display_name":"Python 3"}},
