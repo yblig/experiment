@@ -11,11 +11,13 @@ export const cyc=()=>Math.floor(now()/CYC),phase=()=>now()%CYC,isNight=()=>phase
 const EW=[.3,.13,.13,.1,.05,.15,.14];
 export function eventNow(){const p=phase(),s=Math.floor(p/75),t=p-s*75-15;if(t<0||t>38||s>3)return null;const r=rng(cyc()*31+s*7+3)();let a=0;for(let i=0;i<7;i++){a+=EW[i];if(r<a)return{...EVENTS[i],left:38-t,key:cyc()+'_'+s}}return null}
 export const nightK=()=>isNight()?30:1;
-export function rollNest(b,n,c,g){const R=rng(b*7919+n*131+c*17+g*9973+11);let w=WEI.map((v,i)=>v*Math.pow(1+n*.07,i*.55)),T=w.reduce((a,b)=>a+b),x=R()*T,i=0;while(i<6&&(x-=w[i])>0)i++;const r=BIOMES[b].pets[i][2];const y=R(),m=y<.012?'rainbow':y<.05?'gold':y<.11?'silver':null,z=R();return{b,r,m:m?[m]:[],z:z<.05?2:z<.24?1:0}}
+// tiap habis malam ada telur langka pasti: 1 di biome awal, 2 yang Secret ke atas
+const spC={};export function specials(c){if(spC[c])return spC[c];const R=rng(c*4441+97),o=[],pick=(b,min)=>{const r=[...new Set(BIOMES[b].pets.map(p=>p[2]))].filter(x=>x>=min);const m=R();o.push({b,n:R()*8|0,r:r[Math.min(r.length-1,Math.floor(R()**1.7*r.length))],m:m<.12?['rainbow']:m<.4?['gold']:[],z:R()<.25?1:0})};const lo=R()*5|0;pick(lo,Math.max(...BIOMES[lo].pets.map(p=>p[2])));const h1=5+(R()*4|0);pick(h1,7);pick(9+(R()*3|0),7);return spC[c]=o}
+export function rollNest(b,n,c,g){if(g===0){const x=specials(c).find(x=>x.b===b&&x.n===n);if(x)return{b,r:x.r,m:[...x.m],z:x.z,sp:1}}const R=rng(b*7919+n*131+c*17+g*9973+11);let w=WEI.map((v,i)=>v*Math.pow(1+n*.07,i*.55)),T=w.reduce((a,b)=>a+b),x=R()*T,i=0;while(i<6&&(x-=w[i])>0)i++;let r=BIOMES[b].pets[i][2];if(g>0)while(r>=7&&i>0)r=BIOMES[b].pets[--i][2];const y=R(),m=y<.012?'rainbow':y<.05?'gold':y<.11?'silver':null,z=R();return{b,r,m:m?[m]:[],z:z<.05?2:z<.24?1:0}}
 export const upChance=()=>Math.min(.45,.12+S.pit*.01);
 export function rollPet(e){const P=BIOMES[e.b].pets,rs=[...new Set(P.map(p=>p[2]))].sort((a,b)=>a-b);let r=e.r,up=false;if(Math.random()<upChance()){const k=rs.indexOf(r);if(k<rs.length-1){r=rs[k+1];up=true}}S.pit=up?0:S.pit+1;const c=P.filter(p=>p[2]===r);const p=c[Math.random()*c.length|0];return{pet:{u:uid(),id:p[0],m:e.m||[],z:e.z||0,lk:RAR[p[2]].n&&p[2]>=7?1:0,eq:0},up}}
 export const hatchNeed=e=>RAR[e.r].hatch*[1,1.25,1.6][e.z||0]/(1+S.warm*.25);
-export function addEgg(e){const g={u:uid(),b:e.b,r:e.r,m:e.m||[],z:e.z||0,p:0,s:-1};const s=freePad();if(s>=0)g.s=s;S.eggs.push(g);S.eidx[e.b+'_'+e.r]=1;return g}
+export function addEgg(e){const g={u:uid(),b:e.b,r:e.r,m:e.m||[],z:e.z||0,p:0,s:-1};S.eggs.push(g);S.eidx[e.b+'_'+e.r]=1;return g}
 export function freePad(){for(let i=0;i<S.pads;i++)if(!S.eggs.some(e=>e.s===i))return i;return-1}
 export const eqPets=()=>S.pets.filter(p=>p.eq);
 export function addPet(p){S.pets.push(p);const first=!S.idx[p.id];S.idx[p.id]=(S.idx[p.id]||0)+1;if(eqPets().length<S.pen)p.eq=1;return first}
