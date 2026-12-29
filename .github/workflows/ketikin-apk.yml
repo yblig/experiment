@@ -1,0 +1,78 @@
+name: Build Ketikin APK
+
+# Builds an installable, signed release APK on every push to main (or by hand
+# from the Actions tab) and publishes it as a GitHub Release so it can be
+# downloaded straight onto a phone from the repo's Releases page.
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'ketikin/**'
+      - '!ketikin/tools/tes_emulator.sh'
+      - '.github/workflows/ketikin-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ketikin-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ketikin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: ketikin/**/*.gradle*
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Tes papan, kamus, tampilan
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        id: apk
+        run: |
+          VERSION=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          OUT="Ketikin-v${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          echo "name=Ketikin" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -la "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}-apk
+          path: ketikin/${{ steps.apk.outputs.file }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ketikin-build-${{ github.run_number }}
+          name: ${{ steps.apk.outputs.name }} v${{ steps.apk.outputs.version }} (build ${{ github.run_number }})
+          body: |
+            Tap the .apk below to download it on your Android phone, then open it to install.
+            (First time: allow "Install unknown apps" for your browser/file manager.)
+            Built from ${{ github.sha }}.
+          files: ketikin/${{ steps.apk.outputs.file }}
+          make_latest: true
