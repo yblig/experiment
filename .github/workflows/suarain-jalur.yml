@@ -12,12 +12,21 @@ jobs:
     steps:
       - run: |
           set +e
-          wget -qO cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64; chmod +x cf; ./cf --version
-          mkdir w; echo "Suarain halo" > w/index.html; (cd w; python3 -m http.server 8001 >/dev/null 2>&1 &)
-          for P in http2 quic; do
-            echo "=== $P"; ./cf tunnel --no-autoupdate --protocol $P --url http://127.0.0.1:8001 > $P.log 2>&1 & C=$!
-            for i in $(seq 25); do sleep 3; H=$(grep -oE '[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com' $P.log | head -1); [ -n "$H" ] || continue
-              D=$(curl -s -m 8 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$H&type=A" | head -c 160); K=$(curl -s -m 8 -o o -w '%{http_code}' https://$H/)
-              [ $((i%4)) = 1 ] && echo "$((i*3))s http=$K dns=$D"; [ "$K" = 200 ] && { echo "$P JADI $((i*3))s"; break; }; done
-            tail -25 $P.log; kill $C; sleep 5
-          done
+          echo "cloudflared version skip"
+          mkdir w; echo "<title>Suarain halo</title>" > w/index.html; (cd w; python3 -m http.server 8001 >/dev/null 2>&1 &)
+          tes(){ for i in $(seq 12); do sleep 4; U=$(grep -oE "$2" $1.log | grep -v admin | head -1); [ -n "$U" ] || continue; echo "$1 $((i*4))s $U $(curl -s -m 10 -A 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140' -o o -w '%{http_code}' $U/) $(head -c 120 o | tr '\n' ' ')"; grep -q "Suarain halo" o && { echo "$1 JADI"; break; }; done; tail -12 $1.log | cut -c1-200; }
+          S="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes"
+          ssh $S -T -R 80:127.0.0.1:8001 nokey@localhost.run > lhr.log 2>&1 & 
+          tes lhr 'https://[a-z0-9.-]+\.(lhr\.life|localhost\.run|lhr\.rocks)'
+          ssh $S -T -R 80:127.0.0.1:8001 serveo.net > serveo.log 2>&1 &
+          tes serveo 'https://[a-z0-9.-]+\.(serveo\.net|serveousercontent\.com)'
+          pip install -q gradio 2>&1 | tail -1
+          cat > g.py <<'P'
+          import inspect, time
+          from gradio import networking
+          print(inspect.signature(networking.setup_tunnel), flush=True)
+          print(networking.setup_tunnel(local_host="127.0.0.1", local_port=8001, share_token="tesjalurtesjalurtesjalurtesjalur", share_server_address=None, share_server_tls_certificate=None), flush=True)
+          time.sleep(60)
+          P
+          python3 g.py > gradio.log 2>&1 &
+          tes gradio 'https://[a-z0-9]+\.gradio\.live'
