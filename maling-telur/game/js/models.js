@@ -16,13 +16,13 @@ export function getGeo(id,spec,cb,prio){if(cache.has(id)){cb&&cb(cache.get(id));
 export const CF={low:0,stud:1};export const ck=n=>()=>n+CF.low+CF.stud+(CF.gr||'');export const fresh=()=>{};export const defs=()=>`#define LOW ${CF.low}\n#define STUD ${CF.stud}\n`;
 export const studT={value:null};export function loadStud(ani){const t=new THREE.TextureLoader().load(new URL('../tex/stud.png',import.meta.url).href);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ani;studT.value=t}
 export const Std=(o,phys)=>{if(CF.low>1){const{roughness,metalness,envMapIntensity,clearcoat,clearcoatRoughness,...r}=o;return new THREE.MeshLambertMaterial(r)}return phys&&!CF.low?new THREE.MeshPhysicalMaterial(o):(({clearcoat,clearcoatRoughness,...r})=>new THREE.MeshStandardMaterial(r))(o)};
-export const STUDF=`uniform sampler2D tS;float stud(vec3 p,vec3 n,float s){
+export const STUDF=`uniform sampler2D tS;float stc(float t){return clamp(1.+(t*2.-1.)*1.75,.35,1.75);}float stud(vec3 p,vec3 n,float s){
 #if STUD>0
 vec3 a=abs(n);
 #if LOW>0
-vec2 q=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;return texture2D(tS,q*s*.25).r*2.;
+vec2 q=a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;return stc(texture2D(tS,q*s*.25).r);
 #else
-a=pow(a,vec3(7.));a/=a.x+a.y+a.z;return (texture2D(tS,p.zy*s*.25).r*a.x+texture2D(tS,p.xz*s*.25).r*a.y+texture2D(tS,p.xy*s*.25).r*a.z)*2.;
+a=pow(a,vec3(7.));a/=a.x+a.y+a.z;return stc(texture2D(tS,p.zy*s*.25).r*a.x+texture2D(tS,p.xz*s*.25).r*a.y+texture2D(tS,p.xy*s*.25).r*a.z);
 #endif
 #else
 return 1.;
@@ -45,7 +45,7 @@ vec2 cel(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++
 vec3 hue(float h){return .5+.5*cos(6.2831*(h+vec3(0.,.33,.67)));}`;
 // satu shader buat semua hewan dan pemain
 export function petMat(mut=0,skin=0){const m=Std({vertexColors:true,roughness:1,metalness:1,envMapIntensity:.75});
- const u=m.userData.u={uMove:{value:0},uPh:{value:Math.random()*9},uCarry:{value:0},uMut:{value:mut},uFly:{value:0},uSkin:{value:skin},uFlash:{value:0},uSil:{value:0},uGait:{value:9},uNap:{value:0},uTilt:{value:0},uSt:{value:7}};
+ const u=m.userData.u={uMove:{value:0},uPh:{value:Math.random()*9},uCarry:{value:0},uMut:{value:mut},uFly:{value:0},uSkin:{value:skin},uFlash:{value:0},uSil:{value:0},uGait:{value:9},uNap:{value:0},uTilt:{value:0},uSt:{value:5.4}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{uT:T,uRim:rimCol,tS:studT});
   s.vertexShader=`varying vec3 vNo;attribute vec3 aPiv;attribute vec4 aAni;attribute vec4 aMat;uniform float uT,uMove,uPh,uCarry,uFly,uGait,uNap,uTilt;varying vec4 vMat;varying vec3 vO;
   mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
@@ -84,7 +84,7 @@ export function petMat(mut=0,skin=0){const m=Std({vertexColors:true,roughness:1,
  m.customProgramCacheKey=ck('pet');return m}
 const depth=[];
 export class Actor extends THREE.Group{constructor(id,spec,mut=0,prio){super();this.mat=petMat(mut);this.u=this.mat.userData.u;this.h=1;this.ready=false;if(['fish','serpent','ray','jelly'].includes(spec.b)||spec.hv)this.u.uFly.value=spec.hv?.75:.2;
-  this.u.uSt.value=6.5/Math.max(1,(spec.s||1)*.62);getGeo(id,spec,G=>{this.mesh=new THREE.Mesh(G,this.mat);this.mesh.castShadow=true;this.mesh.receiveShadow=CF.low<1;this.h=G.userData.h;this.r=G.userData.r;this.add(this.mesh);this.ready=true;this.onready&&this.onready()},prio)}
+  this.u.uSt.value=5.4/Math.max(1,(spec.s||1)*.62);getGeo(id,spec,G=>{this.mesh=new THREE.Mesh(G,this.mat);this.mesh.castShadow=true;this.mesh.receiveShadow=CF.low<1;this.h=G.userData.h;this.r=G.userData.r;this.add(this.mesh);this.ready=true;this.onready&&this.onready()},prio)}
  dispose(){this.mat.dispose();this.removeFromParent()}}
 export {toGeo};
 export const petActor=(p,prio)=>new Actor(p.id,PETS[p.id].spec,p.m&&p.m.length?MUT[p.m[p.m.length-1]].i:0,prio);
@@ -111,7 +111,7 @@ export function eggMat(b,r,mut=0){const m=Std({roughness:.34,metalness:0,clearco
    else{float w=sin(an*8.)*.5+sin(q.y*22.+sin(an*4.)*2.);col=mix(vec3(1.,.97,.9),uA,.35);float k=smoothstep(.75,1.,w);col=mix(col,vec3(1.,.72,.2),k);eM=k*.9;eR=.18;eEm=vec3(1.,.7,.25)*k*.35+uC*.05;}
    
 #if STUD>0
-col*=mix(1.,stud(vO,vNo,7.),.8);
+col*=stud(vO,vNo,5.2);
 #elif LOW<1
 col*=.9+.2*ns3(p*40.);
 #endif

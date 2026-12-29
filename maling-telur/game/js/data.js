@@ -65,7 +65,7 @@ export const BIOMES=[
  ['nagaapi','Naga Api',8,q({c1:0xc4201c,c2:0xffc46a,ear:'none',horn:'dragon',hc:0xffd9a0,hc2:0x6a1a10,tail:'croc',L:1.0,w:.29,h:.38,hr:.31,sn:.2,snr:.17,nk:[.46,.32],fang:.06,iris:0xffc81f,wing:{t:'bat',c:0xa01814,c2:0xff8a2a,tip:0xffd04a,s:1.0,e:.3},spk:{t:'cone',c:0xffb03a,n:10,s:.17,e:.5},cheek:0,bib:0xffc46a,blush:1},2.2)]]},
 {id:'samudra',n:'Samudra Dalam',req:2.5e6,snd:'quake',under:1,g:{n:'Kraken',spec:jl({c1:0x7a1f4a,c2:0xffa0b8,octo:1,n:8,r:.46,glow:1,iris:0xffe04a,er:.2,brow:0x4a1030,spk:0xffb0c0,pat:{t:'spot',c:0xb8386a,f:6}},4.2)},
  sky:[0x04263f,0x1a86a8],fog:0x0f5a78,tint:[.88,1.0,1.12],amb:'a_ocean',step:'step4',pets:[
- ['uburubur','Ubur Ubur Neon',3,jl({c1:0x66d8ff,c2:0xff9af0,jel:1,len:.9,dot:0xfff27a,mt:[.12,0,.35]},1.2,{hv:.25})],
+ ['uburubur','Ubur Ubur Neon',3,jl({c1:0x66d8ff,c2:0xff9af0,jel:1,len:.9,dot:0xfff27a,mt:[.24,0,.35]},1.2,{hv:.25})],
  ['pari','Pari Bintang',3,{b:'ray',s:1.15,hv:.35,o:{}}],
  ['gurita','Gurita Tinta',4,jl({c1:0xe0563a,c2:0xffd9c0,octo:1,n:8,r:.42,pat:{t:'spot',c:0xa83220,f:7}},1.35)],
  ['hiu','Hiu Baja',5,f({c1:0x5a7690,c2:0xf0f6fa,fc:0x4a637a,shark:1,teeth:.07,dn:0,snout:.18,L:.8,w:.25,hg:.28,fork:1,er:.055,iris:0x0a0a0a,white:0,pf:.5,mt:[.25,.35,0]},1.9,{hv:.3})],
@@ -94,7 +94,7 @@ export const BIOMES=[
  sky:[0x05030f,0x3a1f6a],fog:0x241448,tint:[1.0,.92,1.14],amb:'a_cosmic',step:'step3',pets:[
  ['kucingnebula','Kucing Nebula',4,q({c1:0x2a1f5a,c2:0x6a4aba,ear:'point',inner:0xff8af0,tail:'long',tuft:0xff8af0,te:1,pat:{t:'spot',c:0x8af0ff,f:10,e:1.6},iris:0x7afff0,er:.3,hr:.33,h:.32,L:.75,wh:1,sn:.05,snr:.12,nose:0xff8af0},1.2)],
  ['beruangair','Beruang Air',5,{b:'tardi',s:1.25,o:{c1:0xc9a8ff,c2:0xe9d8ff,c3:0x6ae8ff}}],
- ['uburbintang','Ubur Bintang',6,jl({c1:0x5a2ac0,c2:0xffb0f8,jel:1,n:10,len:1.0,dot:0xffe96a,crown:0xffe96a,mt:[.1,0,.4],pat:{t:'spot',c:0xffffff,f:8,e:1.6}},1.6,{hv:.35})],
+ ['uburbintang','Ubur Bintang',6,jl({c1:0x5a2ac0,c2:0xffb0f8,jel:1,n:10,len:1.0,dot:0xffe96a,crown:0xffe96a,mt:[.24,0,.4],pat:{t:'spot',c:0xffffff,f:8,e:1.6}},1.6,{hv:.35})],
  ['pausgalaksi','Paus Galaksi',6,f({c1:0x22307a,c2:0xb8c8ff,fc:0x3a4aa8,ft:0x8af0ff,fe:.5,L:.85,w:.42,hg:.4,dn:3,fork:1,bdots:0xfff0a0,er:.06,iris:0x1a1030,pat:{t:'spot',c:0xffffff,f:9,e:1.5},pf:.55},2.2,{hv:.6})],
  ['rubahmeteor','Rubah Meteor',7,q({c1:0x3a2230,c2:0xffb07a,ear:'big',inner:0xff7a3a,tail:'bushy',ts:1.4,tt:0xffd23a,te:1.8,flame:0xff7a2a,flame2:0xfff0a0,iris:0xffd23a,glow:1,er:.2,sn:.17,snr:.12,pat:{t:'patch',c:0xff6a2a,f:9,e:1.4}},1.7)],
  ['unicorn','Unicorn Nova',9,q({c1:0xf6f0ff,c2:0xffffff,ear:'side',horn:'uni',hc:0xffe066,hc2:0xff8af0,he:1.4,hs:1.2,mane:0xff8af0,mane2:0x8ac8ff,manet:0xfff0a0,me:.7,tail:'horse',tuft:0xff8af0,tuft2:0x8ac8ff,te:.7,h:.62,leg:.085,w:.27,L:.95,hr:.27,sn:.17,snr:.13,nk:[.55,.28],hoof:0xffe066,hoofe:.7,iris:0x8a3aff,blush:1,wing:{c:0xffffff,c2:0xf0e0ff,tip:0xff9af0,s:.95,e:.35}},2.5)],
