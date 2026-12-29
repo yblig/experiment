@@ -1,0 +1,10 @@
+{
+  "appId": "com.yblig.ketakketik",
+  "appName": "Ketak Ketik",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#ff8b72" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "launchAutoHide": true, "showSpinner": false },
+    "SystemBars": { "insetsHandling": "css", "hidden": false }
+  }
+}

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ketak Ketik</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./src/apk.css">
+<style>
+/* warna kotak bento: salmon alasnya, nori wadahnya, nasi, telur dadar, ume */
+:root{color-scheme:light dark;
+--meja:light-dark(#ff8b72,#0c2831);--diatas:light-dark(#0d313b,#ffe9e0);
+--wadah:light-dark(#123f4b,#061920);--nasi:light-dark(#fffaf7,#16414e);--tinta:light-dark(#0d313b,#ffece4);
+--sakura:light-dark(#ffcabc,#4d3140);--nori:light-dark(#1c5361,#0f333e);--telur:#ffc93f;--ume:light-dark(#c3204e,#ab1b45);--salmon:light-dark(#ff8b72,#8f3f38);
+--tutup:light-dark(#fffaf7,#235c6b);--tutupR:light-dark(#ddd0c9,#133d49);--huruf:light-dark(#0d313b,#ffc0ad);
+--ubah:light-dark(#ff9d87,#7d2f3f);--ubahR:light-dark(#d96a52,#54202c);--kursor:light-dark(#c3204e,#ffc93f);
+--sat:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sab:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--pudar:color-mix(in srgb,currentColor 68%,transparent);--font:"M PLUS Rounded 1c","Nunito","Arial Rounded MT Bold",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-lampu=nyala]{color-scheme:light}:root[data-lampu=mati]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--meja);color:var(--diatas);font:500 16px/1.5 var(--font);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h2{font-size:19px;line-height:1.2;font-weight:800}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-underline-offset:3px}:focus-visible{outline:3px solid var(--telur);outline-offset:3px}
+.isi-lebar{width:min(1240px,100% - 32px);margin-inline:auto}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="apk">
+
+<style>
+.kepala{display:flex;align-items:center;gap:8px 24px;padding-block:14px;flex-wrap:wrap}
+.kepala h1{font-size:30px;line-height:1.05;font-weight:800;margin-right:auto;letter-spacing:-.02em}
+.kepala nav{display:flex;gap:4px}.kepala nav a{display:grid;place-items:center;min-height:44px;padding:0 12px;font-weight:800;text-decoration:none;border-radius:14px}
+.kepala nav a:hover{background:color-mix(in srgb,var(--diatas) 12%,transparent)}
+.bisu{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:14px;font-weight:800;background:var(--diatas);color:var(--meja)}
+.bisu svg{width:24px;height:24px;overflow:visible}.bisu .g{transition:opacity .2s,transform .4s var(--pegas,ease)}.bisu[aria-pressed=true] .g{opacity:0;transform:translateX(-6px)}
+.bisu .s{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s}.bisu[aria-pressed=true] .s{stroke-dashoffset:0}
+@media(max-width:640px){.kepala nav{order:3;width:100%;margin:-6px 0 0 -12px}}
+</style>
+<header class="isi-lebar kepala">
+  <h1>Ketak Ketik</h1>
+  <nav aria-label="Bagian halaman"><a href="#keyboard">Keyboard</a><a href="#suara">15 suara</a><a href="#kotak">Widget</a><a href="#puasin">30 mainan</a></nav>
+  <button class="bisu" id="bisu" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="g" d="M15.500 9a4 4 0 0 1 0 6"/><path class="g" d="M18 6.500a8 8 0 0 1 0 11"/><path class="s" d="M4 4l16 16"/></svg><span>Suara nyala</span></button>
+</header>
+
+<style>
+/* kotak ketik: input asli dibuat bening, hurufnya digambar ulang di .mir biar bisa dianimasi */
+.lad{position:relative;display:block;width:100%}
+.lad>input,.lad>textarea{display:block;width:100%;margin:0;border:0;outline:0;background:none;-webkit-text-fill-color:transparent;caret-color:transparent;resize:none;border-radius:0;appearance:none;letter-spacing:0;font-kerning:none;font-variant-ligatures:none;scrollbar-width:none}
+.lad>textarea::-webkit-scrollbar{display:none}
+.lad>*::selection{background:transparent;-webkit-text-fill-color:transparent}.lad>*::placeholder{color:currentColor;-webkit-text-fill-color:color-mix(in srgb,currentColor 72%,transparent);opacity:1}
+.mir{position:absolute;inset:0;overflow:hidden;pointer-events:none;letter-spacing:0;font-kerning:none;font-variant-ligatures:none;text-align:left}
+.gul{position:relative;will-change:transform}.hrf{position:relative;white-space:pre;overflow-wrap:break-word;z-index:1}.multi .hrf{white-space:pre-wrap}
+.hrf span{transition:background-color .16s;border-radius:4px}.hrf .h{color:transparent}.hrf .s{background:var(--telur);color:#0d313b;border-radius:0}
+.lapis{position:absolute;inset:0;z-index:2}.lapis i{position:absolute;font-style:normal;white-space:pre;will-change:transform,opacity;transform-origin:50% 70%}
+.kur{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:0;transition:opacity .25s}
+.kur path{fill:var(--kursor);stroke:var(--kursor);stroke-width:3;stroke-linejoin:round}
+.aktif .kur{opacity:var(--o,1)}.kur.diam path{animation:napas 1.15s ease-in-out infinite alternate}@keyframes napas{from{opacity:1}to{opacity:.12}}
+@supports(-webkit-touch-callout:none){.multi .mir{padding-inline:3px}}
+
+.tulis{background:var(--nasi);color:var(--tinta);border-radius:30px 30px 12px 12px;padding:18px 26px 14px}
+.tulis .lad{font-weight:800;font-size:clamp(28px,4.5vw,56px);line-height:1.25}.tulis textarea{height:calc(2.5em + 6px);font:inherit;padding:0}
+.alat{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.alat>span{font-weight:800;font-size:15px}
+.pilih{position:relative;display:flex;background:color-mix(in srgb,var(--tinta) 10%,transparent);border-radius:14px;padding:4px}
+.pilih button{position:relative;z-index:1;min-height:40px;padding:0 14px;font-weight:800;font-size:15px;border-radius:10px;transition:color .2s}
+.pilih button[aria-checked=true]{color:var(--nasi)}.pilih i{position:absolute;z-index:0;top:4px;bottom:4px;left:0;border-radius:10px;background:var(--tinta)}
+.tbl{min-height:44px;padding:0 16px;border-radius:14px;font-weight:800;font-size:15px;background:color-mix(in srgb,currentColor 11%,transparent);transition:transform .45s var(--pegas,ease),background-color .2s}
+.tbl:active{transform:scale(.93);transition-duration:.06s}.tbl[aria-pressed=true]{background:var(--ume);color:#fff}
+.kanan{margin-left:auto;display:flex;gap:8px}
+
+.papan{background:var(--wadah);border-radius:12px 12px 30px 30px;padding:14px;margin-top:8px;user-select:none;-webkit-user-select:none;touch-action:manipulation;display:grid;gap:0}
+.baris{display:flex}.k{flex:var(--u,1) 0 0;height:clamp(46px,7.6vh,64px);padding:3px;position:relative;outline-offset:-3px}
+.k::before{content:"";position:absolute;inset:4px 4px 3px;border-radius:12px;background:color-mix(in srgb,#000 45%,var(--wadah));transition:background-color .5s}
+.k.d::before{background:var(--telur);transition-duration:.03s}
+.tup{position:relative;display:block;height:100%;border-radius:11px;background:var(--tutupR);color:var(--huruf);transition:transform .5s var(--pegas,ease);will-change:transform}
+.tup::before{content:"";position:absolute;inset:2px 5px 9px;border-radius:9px;background:var(--tutup)}
+.k.d .tup{transform:translateY(var(--dlm,6px)) scale(.955);transition:transform .045s ease-out}
+.k[data-k=Space].d .tup{transform:translateY(var(--dlm,6px)) scale(.992,.955)}.k.b .tup{background:var(--ubahR)}.k.b .tup::before{background:var(--ubah)}.k.t .tup{background:#d99c12;color:#0d313b}.k.t .tup::before{background:var(--telur)}
+.tup b{position:absolute;left:13px;top:6px;font-weight:800;font-size:18px;line-height:1.2}.tup small{position:absolute;right:12px;bottom:12px;font-size:13px;line-height:1;font-weight:800;opacity:.72}
+.k.b b,.k.t b{font-size:15px;top:9px}.k.kunci .tup::after{content:"";position:absolute;right:13px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--telur);box-shadow:0 0 0 2px var(--ubahR)}
+.k svg{width:20px;height:20px;display:block}.m{display:none}
+@media(max-width:900px){.tup b{left:10px;font-size:16px}.k.b b,.k.t b{font-size:13px}.tup small{display:none}}
+@media(max-width:640px){.tulis{padding:16px 18px 12px}.tulis textarea{height:calc(3.75em + 6px)}.x{display:none}.m{display:block}.k{height:54px;padding:2px}.papan{padding:10px 6px}.tup::before{inset:2px 3px 7px}.tup b,.k.b b,.k.t b{inset:0 0 6px;display:grid;place-items:center;font-size:18px}.k.b b,.k.t b{font-size:14px}.baris.dua{padding-inline:5%}.kanan{margin-left:0}}
+</style>
+<main>
+<section class="isi-lebar" id="keyboard" aria-label="Kotak ketik dan keyboard">
+  <div class="tulis" data-w="ketik">
+    <textarea id="utama" maxlength="180" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Ketik apa aja"></textarea>
+    <div class="alat">
+      <span id="lblGaya">Gaya kursor</span>
+      <div class="pilih" id="gaya" role="radiogroup" aria-labelledby="lblGaya"><i></i><button role="radio" data-g="halus">Halus</button><button role="radio" data-g="karet">Karet</button><button role="radio" data-g="ekor">Ekor</button><button role="radio" data-g="balok">Balok</button></div>
+      <div class="kanan"><button class="tbl" id="auto" aria-pressed="false">Ketik sendiri</button><button class="tbl" id="hapus">Rontokin</button></div>
+    </div>
+  </div>
+  <div class="papan" id="papan" data-w="papan" role="group" aria-label="Keyboard di layar"></div>
+</section>
+
+<style>
+.rak{padding-block:44px 48px}.rak h2{font-size:clamp(26px,3.4vw,38px);line-height:1.05}.rak>p{max-width:62ch;margin-top:8px}
+.rak ul{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 14px}
+.sw{display:flex;align-items:center;gap:12px;width:100%;min-height:92px;padding:8px 12px 8px 8px;border-radius:20px;text-align:left;position:relative;isolation:isolate}
+.sw::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:20px;background:var(--nasi);transform:scale(.8);opacity:0;transition:transform .5s var(--pegas,ease),opacity .15s}
+.sw:hover::before{opacity:.28;transform:none}.sw[aria-checked=true]{color:var(--tinta)}.sw[aria-checked=true]::before{opacity:1;transform:none}
+.sw svg{flex:none;width:62px;height:70px;overflow:visible}.sw .stm{transition:transform .5s var(--pegas,ease)}.sw .per{transition:transform .5s var(--pegas,ease);transform-origin:50% 62px}
+.sw.d .stm{transform:translateY(11px);transition-duration:.05s}.sw.d .per{transform:scaleY(.55);transition-duration:.05s}
+.sw b{display:block;font-weight:800;line-height:1.15}.sw em{font-style:normal;font-size:14px;line-height:1.3;display:block;margin-top:3px}
+.sw u{display:block;height:6px;width:100%;max-width:92px;border-radius:3px;background:color-mix(in srgb,currentColor 20%,transparent);margin-top:7px;overflow:hidden}.sw u i{display:block;height:100%;border-radius:3px;background:currentColor}
+.sw>span{flex:1}
+@media(max-width:1080px){.rak ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.rak ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sw{gap:6px;padding-left:4px}.sw svg{width:46px;height:54px}.sw b{font-size:15px}}
+</style>
+<section class="isi-lebar rak" id="suara" data-w="rak">
+  <h2>Pilih suara switch</h2>
+  <p>Semuanya rekaman keyboard asli, diurutin dari yang paling tebel ke yang paling cempreng. Pencet buat denger, terus ngetik lagi.</p>
+  <ul id="rak" role="radiogroup" aria-label="Suara switch"></ul>
+</section>
+
+<style>
+.bento{background:var(--wadah);border-radius:40px;padding:14px;display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.w{border-radius:26px;padding:20px 22px;display:flex;flex-direction:column;position:relative;grid-column:span var(--k);color:var(--wc,var(--tinta));background:var(--wb,var(--nasi));min-height:290px}
+.spd{min-height:0}.w h2+p{margin-top:4px;font-size:15px;line-height:1.4}
+.w-telur{--wb:var(--telur);--wc:#0d313b;--kursor:#c3204e;--nasi:#0d313b;--tinta:#0d313b}.w-ume{--wb:var(--ume);--wc:#fff;--kursor:#ffc93f}.w-nori{--wb:var(--nori);--wc:#ffece4;--kursor:#ffc93f}.w-sakura{--wb:var(--sakura)}.w-salmon{--wb:var(--salmon);--wc:light-dark(#0d313b,#ffece4)}
+.isian{border-radius:16px;background:color-mix(in srgb,currentColor 11%,transparent);transition:box-shadow .2s}.isian:focus-within{box-shadow:0 0 0 3px currentColor}
+.isian input,.isian .mir{height:52px;line-height:52px;padding:0 16px;font-weight:800;font-size:17px}
+@media(max-width:1000px){.bento{grid-template-columns:repeat(6,minmax(0,1fr))}.w{--k:var(--t)!important;grid-column:span var(--t)}}
+@media(max-width:640px){.isi-lebar.bento{width:calc(100% - 16px)}.bento{border-radius:32px;padding:10px;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.w{grid-column:span var(--h);padding:18px;border-radius:24px}}
+
+.hasil{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.hasil button{min-height:44px;padding:0 14px;border-radius:14px;font-weight:800;font-size:15px;background:#0d313b;color:#ffc93f;transition:background-color .2s,color .2s}.hasil li.satu button{background:#c3204e;color:#fff}
+.hasil li{will-change:transform}.w p.kosong{margin-top:14px;font-size:15px}
+
+.tes{--k:8;--t:6;--h:2}.tesTeks{position:relative;pointer-events:none;margin:auto 0;padding-block:12px;font-weight:800;font-size:clamp(23px,3.3vw,42px);line-height:1.42;font-kerning:none}
+.tesTeks .hr{position:relative;z-index:1}.tesTeks span span{color:var(--pudar);transition:color .15s}.tesTeks .kt{white-space:nowrap}.tesTeks .ok{color:inherit!important}.tesTeks .no{color:#fff!important;background:var(--ume);border-radius:5px}
+.tesTeks .ok{color:var(--wc,var(--tinta))!important}
+.tes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;border-radius:26px;cursor:text;font-size:16px}.tes:has(input:focus-visible){box-shadow:inset 0 0 0 4px var(--telur)}
+.angka{display:flex;align-items:flex-end;gap:10px 28px;flex-wrap:wrap}.angka div{font-size:15px;line-height:1.3}.angka b{display:block;font-size:34px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}.angka .tbl{margin-left:auto;position:relative;z-index:2}
+
+.tengah{flex:1;display:grid;place-items:center}
+.spd svg{width:100%;max-width:280px;display:block;margin-inline:auto;overflow:visible}.spd text{font:800 13px var(--font);fill:currentColor}.spd .bsr{font-size:15px;text-align:center}.spd .bsr b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums;margin-right:6px}
+.knob{position:relative;width:min(210px,100%);aspect-ratio:1;touch-action:none;cursor:grab;border-radius:50%}.knob:active{cursor:grabbing}.knob svg{width:100%;height:100%;display:block;overflow:visible}
+.knob circle.o{fill:color-mix(in srgb,#fff 28%,transparent);transition:fill .15s,r .3s var(--pegas,ease)}.knob circle.o.n{fill:var(--telur)}
+.toples{padding:0;overflow:hidden}.toples .atas{padding:20px 22px 0;pointer-events:none;position:relative;z-index:1}.toples .atas p{max-width:calc(100% - 96px)}.toples canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:26px}.toples .bawah{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:2}
+.toples .tbl{background:var(--wadah);color:#ffece4}
+</style>
+<section class="isi-lebar bento" id="kotak" aria-label="Kotak widget">
+  <article class="w w-telur" style="--k:4;--t:6;--h:2" data-w="cari">
+    <h2>Cari widget</h2><p>Ada 45. Ketik namanya, enter buat lompat.</p>
+    <div class="isian" style="margin-top:14px"><input id="cari" type="text" placeholder="misal: gembok" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Cari widget"></div>
+    <ul class="hasil" id="hasil"></ul><p class="kosong" id="kosong" hidden>Gak ada yang namanya itu. Coba "suara" atau "jam".</p>
+  </article>
+
+  <article class="w tes" data-w="tes">
+    <h2>Tes ngetik</h2><p id="tesInfo">Klik kalimatnya terus ketik. Waktunya jalan pas huruf pertama.</p>
+    <div class="tesTeks" id="tesTeks" aria-hidden="true"></div>
+    <input id="tesIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ketik kalimat tes">
+    <div class="angka"><div><b id="tWpm">0</b>kata per menit</div><div><b id="tAk">100%</b>akurasi</div><div><b id="tTop">0</b>rekor kamu</div><button class="tbl" id="tesLagi">Ganti kalimat</button></div>
+  </article>
+
+  <article class="w w-sakura spd" style="--k:3;--t:3;--h:2" data-w="spido">
+    <h2>Speedometer jari</h2>
+    <div class="tengah"><svg viewBox="-14 -14 248 146" aria-hidden="true"><g id="spTik"></g><g id="spJarum"><path d="M106 112L109 30Q110 26 111 30L114 112Z" fill="var(--ume)"/></g><circle cx="110" cy="112" r="13" fill="currentColor"/></svg></div>
+    <p class="bsr"><b id="spAngka">0</b>kata per menit</p>
+  </article>
+
+  <article class="w w-ume" style="--k:3;--t:3;--h:2" data-w="knob">
+    <h2>Volume</h2>
+    <div class="tengah"><div class="knob" id="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 200 200" aria-hidden="true"><g id="knTitik"></g><circle cx="100" cy="106" r="66" fill="#000" opacity=".25"/><circle cx="100" cy="100" r="66" fill="#fffaf7"/><g id="knPutar"><g id="knGerigi"></g><circle cx="100" cy="100" r="54" fill="#ffe0d6"/><rect x="95" y="50" width="10" height="28" rx="5" fill="#c3204e"/></g><text id="knAngka" x="100" y="112" text-anchor="middle" style="font:800 34px var(--font);fill:#0d313b">80</text></svg></div></div>
+  </article>
+
+  <article class="w w-salmon toples" style="--k:6;--t:6;--h:2;min-height:340px" data-w="toples">
+    <canvas id="toples" aria-hidden="true"></canvas>
+    <div class="atas"><h2>Toples tombol</h2><p>Tiap huruf yang kamu ketik jatuh ke sini. Lempar aja.</p></div>
+    <div class="bawah"><button class="tbl" id="kocok">Kocok</button></div>
+  </article>
+
+<style>
+.lampu{padding:0;overflow:hidden}.lampu svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}.lampu .atas{position:absolute;left:22px;right:22px;bottom:18px}
+.lampu .sinar{fill:light-dark(rgb(255 201 63/.17),transparent)}.lampu .bohlam{fill:light-dark(#fff1c4,#3a5b63)}.lampu #pegangan{cursor:grab;pointer-events:all}
+.lampu .tbl{margin-top:10px}
+
+.obrol{flex:1;height:270px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px -6px;padding:4px 6px;scrollbar-width:thin;overscroll-behavior:contain}
+.obrol::before{content:"";margin-top:auto}.obrol p{max-width:82%;width:fit-content;padding:9px 15px;border-radius:20px 20px 20px 6px;background:var(--nasi);color:var(--tinta);font-weight:500;line-height:1.4;overflow-wrap:anywhere;transform-origin:0 100%}
+.obrol p.aku{align-self:flex-end;border-radius:20px 20px 6px 20px;background:var(--ume);color:#fff;transform-origin:100% 100%}
+.obrol .titik{display:flex;gap:6px;padding:15px 16px}.titik i{width:9px;height:9px;border-radius:50%;background:currentColor;animation:loncat 1s infinite var(--pegas,ease)}.titik i:nth-child(2){animation-delay:.13s}.titik i:nth-child(3){animation-delay:.26s}@keyframes loncat{0%,60%,100%{transform:none}25%{transform:translateY(-7px)}}
+.kirim{display:flex;gap:8px}.kirim .isian{flex:1}.kirim button{flex:none;width:52px;height:52px;border-radius:16px;background:var(--wadah);color:#ffece4;display:grid;place-items:center;transition:transform .45s var(--pegas,ease)}.kirim button:active{transform:scale(.86);transition-duration:.06s}.kirim svg{width:24px;height:24px}
+
+.cat{list-style:none;margin:10px 0 12px;padding:0;flex:1}.cat li{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s ease,opacity .25s}.cat li.pergi{grid-template-rows:0fr;opacity:0}.cat li>div{overflow:hidden;display:flex;align-items:center;gap:4px}
+.cat .cek{flex:1;display:flex;align-items:center;gap:12px;min-height:46px;text-align:left;font-weight:800;line-height:1.3}.cat .cek svg{flex:none;width:28px;height:28px}.cat .cek rect{fill:none;stroke:currentColor;stroke-width:2.6;transition:fill .2s}
+.cat .cek path{fill:none;stroke:var(--nasi);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .28s .05s}
+.cat .cek span{background:linear-gradient(currentColor,currentColor) 0 58%/0 2.5px no-repeat;transition:background-size .4s,opacity .3s;overflow-wrap:anywhere}
+.cat [aria-checked=true] rect{fill:var(--ume);stroke:var(--ume)}.cat [aria-checked=true] path{stroke:#fff;stroke-dashoffset:0}.cat [aria-checked=true] span{background-size:100% 2.5px;opacity:.6}
+.cat .buang{flex:none;width:44px;height:44px;display:grid;place-items:center;opacity:.55;border-radius:12px}.cat .buang:hover{opacity:1}.cat .buang svg{width:18px;height:18px}
+</style>
+  <article class="w w-nori lampu" style="--k:3;--t:2;--h:2;min-height:400px" data-w="lampu">
+    <svg id="lampu" aria-hidden="true"><path class="sinar"/><path id="kabel" fill="none" stroke="currentColor" stroke-width="3"/><g id="kap"><path d="M-17 0h34l6 16h-46z" fill="var(--ume)"/><path d="M-23 16h46l44 56a8 8 0 0 1-7 12h-120a8 8 0 0 1-7-12z" fill="var(--telur)"/><path class="bohlam" d="M-19 84a19 19 0 0 0 38 0z"/></g><path id="tali" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g id="pegangan"><circle r="30" fill="transparent"/><circle r="12" fill="var(--ume)"/><circle r="4.500" cx="-3" cy="-4" fill="#fff" opacity=".6"/></g></svg>
+    <div class="atas"><h2>Lampu tali</h2><p>Tarik talinya, satu halaman ikut gelap.</p><button class="tbl" id="saklar">Matiin lampu</button></div>
+  </article>
+
+  <article class="w w-sakura" style="--k:5;--t:4;--h:2" data-w="chat">
+    <h2>Chat sama Ketik</h2><p>Balesannya udah disiapin, bukan AI.</p>
+    <div class="obrol" id="obrol" tabindex="0" aria-live="polite" aria-label="Isi chat"></div>
+    <form class="kirim" id="kirim"><div class="isian"><input id="pesan" type="text" maxlength="120" placeholder="ketik pesan" autocomplete="off" enterkeyhint="send" aria-label="Pesan"></div><button aria-label="Kirim"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.400 4.300a1.200 1.200 0 0 1 1.700-1.300l16 8a1.100 1.100 0 0 1 0 2l-16 8a1.200 1.200 0 0 1-1.700-1.300L5.500 13.500 13 12 5.500 10.500z"/></svg></button></form>
+  </article>
+
+  <article class="w" style="--k:4;--t:6;--h:2" data-w="catatan">
+    <h2>Catatan</h2><p>Tiga yang pertama kecentang sendiri kalo beneran kamu lakuin.</p>
+    <ul class="cat" id="cat"></ul>
+    <form id="tambah"><div class="isian"><input id="baru" type="text" maxlength="60" placeholder="tambah catatan, terus enter" autocomplete="off" enterkeyhint="done" aria-label="Catatan baru"></div></form>
+  </article>
+
+<style>
+.gmb .badan{position:relative;width:min(230px,100%);margin:auto}.gmb svg.gg{display:block;width:62%;margin:0 auto -16px;overflow:visible}.gmb .rumah{position:relative;background:#0d313b;border-radius:26px;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rol{height:112px;border-radius:14px;background:#fffaf7;color:#0d313b;position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}.rol span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:38px;line-height:1;will-change:transform}
+.rol::after{content:"";position:absolute;inset:0;background:linear-gradient(#0d313b88,transparent 30% 70%,#0d313b88);pointer-events:none}
+.gmb .pesan{min-height:44px;display:flex;align-items:center;font-size:15px;line-height:1.4;margin-top:12px}
+
+.gelem{user-select:none;-webkit-user-select:none;flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin-top:14px;touch-action:pan-y;align-content:center;cursor:pointer;border-radius:16px;padding-right:calc((100% - 49px)/16)}
+.gelem i{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,light-dark(#fff,#cfe9ee) 0 9%,transparent 24%),radial-gradient(circle at 50% 50%,light-dark(#ffb9a7,#3b7a8a) 52%,light-dark(#e98a74,#245765) 100%);transition:transform .45s var(--pegas,ease)}
+.gelem i.g{transform:translateX(50%)}.gelem i.p{background:radial-gradient(circle at 50% 50%,light-dark(#f7dcd3,#1b4c5a) 40%,light-dark(#eebfb1,#123b47) 58%,light-dark(#fbe9e3,#1a4957) 74%);transform:scale(.88) rotate(var(--r));border-radius:46% 54% 50% 50%/54% 47% 53% 46%}.gelem i.g.p{transform:translateX(50%) scale(.88) rotate(var(--r))}
+.bwh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;min-height:44px;font-size:15px}
+
+.flip{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;perspective:600px}.dg{position:relative;flex:1;max-width:62px;aspect-ratio:.66;font-weight:800;font-size:clamp(34px,4vw,50px);line-height:1;color:#ffece4}.flip>b{font-size:26px;flex:none;width:10px;text-align:center}
+.dg div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#0d313b;backface-visibility:hidden}.dg div span{position:absolute;left:0;right:0;height:200%;display:grid;place-items:center}
+.dg .a,.dg .fa{top:0;border-radius:12px 12px 0 0;transform-origin:50% 100%}.dg .a span,.dg .fa span{top:0}.dg .b,.dg .fb{bottom:0;border-radius:0 0 12px 12px;transform-origin:50% 0;background:#123f4b}.dg .b span,.dg .fb span{bottom:0}.dg .fa,.dg .fb{display:none}
+.dg::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:var(--ume);z-index:3}
+.jam .tgl{text-align:center;font-weight:800;margin-top:14px}.jam .bwh{justify-content:center;flex-wrap:wrap}.jam .tbl{padding-inline:14px}
+
+.sen{--k:12;--t:6;--h:2;min-height:300px;padding:0;overflow:hidden}.sen .atas{padding:20px 22px 0;position:relative;pointer-events:none}.sen .kuda{fill:var(--telur)}.sen svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer;border-radius:26px;outline-offset:-4px}.sen path{fill:none;stroke-linecap:round}
+</style>
+  <article class="w w-telur gmb" style="--k:3;--t:3;--h:2" data-w="gembok">
+    <h2>Gembok angka</h2>
+    <div class="badan" id="gembok"><svg class="gg" viewBox="0 0 140 92" aria-hidden="true"><path id="besi" d="M28 96V58a42 42 0 0 1 84 0v38" fill="none" stroke="#c3204e" stroke-width="18" stroke-linecap="round"/></svg><div class="rumah" id="rol"></div></div>
+    <p class="pesan" id="gPesan">Kodenya jumlah widget di halaman ini dikali sepuluh.</p>
+  </article>
+
+  <article class="w" style="--k:5;--t:3;--h:2" data-w="gelembung">
+    <h2>Bubble wrap</h2>
+    <div class="gelem" id="gelem" tabindex="0" role="button" aria-label="Bubble wrap, pencet spasi buat mecahin satu"></div>
+    <div class="bwh"><span id="sisa"></span><button class="tbl" id="gelemBaru">Pasang baru</button></div>
+  </article>
+
+  <article class="w w-ume jam" style="--k:4;--t:6;--h:2" data-w="jam">
+    <h2>Jam flip</h2>
+    <div class="tengah"><div style="width:100%"><div class="flip" id="flip" role="timer" aria-label="Jam"></div><p class="tgl" id="tgl"></p></div></div>
+    <div class="bwh"><button class="tbl" data-t="0">Jam</button><button class="tbl" data-t="60">1 menit</button><button class="tbl" data-t="300">5 menit</button></div>
+  </article>
+
+  <article class="w w-nori sen" data-w="senar">
+    <svg id="senar" tabindex="0" role="group" aria-label="Senar gitar, pencet angka 1 sampai 7"></svg>
+    <div class="atas"><h2>Senar</h2><p>Geser jari atau mouse lewat senarnya.</p></div>
+  </article>
+</section>
+
+<style>
+.pembuka{padding-block:52px 20px;display:flex;align-items:flex-end;gap:14px 24px;flex-wrap:wrap}.pembuka div:first-child{flex:1 1 320px}.pembuka h2{font-size:clamp(26px,3.4vw,38px);line-height:1.05}.pembuka p{max-width:56ch;margin-top:8px}
+.pembuka .aksi{display:flex;gap:8px}.pembuka .tbl:first-child{background:var(--diatas);color:var(--meja)}
+.mn{min-height:310px;overflow:hidden;user-select:none;-webkit-user-select:none}.mn canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:pointer}
+.mn .atas{position:relative;z-index:1;pointer-events:none;width:fit-content;max-width:calc(100% - 40px);margin:-8px 0 0 -12px;padding:8px 12px;border-radius:16px;background:color-mix(in srgb,var(--wb,var(--nasi)) 84%,transparent)}.pnh{position:absolute;z-index:2;right:10px;top:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px}.pnh svg{width:22px;height:22px}.pnh:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.rst{position:absolute;z-index:2;right:14px;bottom:14px;background:var(--wadah);color:#ffece4}
+.besar{position:fixed!important;inset:0;z-index:60;border-radius:0;min-height:0;padding-top:calc(18px + var(--sat))}.besar canvas{touch-action:none;height:calc(100% - 84px - var(--sab))}.besar .pnh{display:none}.besar .rst{bottom:calc(98px + var(--sab))}.besar h2{font-size:26px}
+.kunci-gulir{overflow:hidden}.bar{position:fixed;z-index:61;left:50%;bottom:calc(12px + var(--sab));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:22px;background:#0d313b;color:#ffece4;width:min(440px,100% - 24px)}.bar[hidden]{display:none}.bar button{width:52px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;transition:transform .45s var(--pegas,ease)}.bar button:active{transform:scale(.84);transition-duration:.06s}.bar svg{width:24px;height:24px}.bar .lanjut{background:var(--telur);color:#0d313b}.bar .mundur{background:#1c5361}.bar span{flex:1;text-align:center;line-height:1.2}.bar b{display:block;font-weight:800}.bar small{font-size:13px}
+@media(max-width:640px){.mn{min-height:200px;padding:12px 14px}.mn h2{font-size:16px}.mn h2+p,.mn .rst{display:none}.mn .atas{margin:-6px 0 0 -8px;padding:6px 8px;max-width:calc(100% - 26px)}.besar .atas{margin:0}.pnh{right:2px;top:2px}.besar h2+p{display:block}.besar .rst{display:block}.besar{padding-inline:20px}.besar h2{font-size:22px}}
+</style>
+<div class="isi-lebar pembuka" id="puasin"><div><h2>30 mainan puas</h2><p>Mainin langsung di kotaknya, atau buka layar penuh terus lanjut ke berikutnya.</p></div><div class="aksi"><button class="tbl" id="mulaiPuas">Main layar penuh</button><button class="tbl" id="acakPuas">Acak</button></div></div>
+<section class="isi-lebar bento" id="puas" aria-label="30 mainan puas"></section>
+</main>
+
+<style>
+.kaki{padding-block:40px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px 40px;font-size:15px}.kaki b{font-weight:800;font-size:24px;line-height:1.1}.kaki p{max-width:66ch}.kaki p+p{margin-top:8px}.kaki .tbl{margin-top:14px}
+.goyang{animation:goyang .7s}@keyframes goyang{15%{transform:rotate(-1.6deg) scale(1.02)}35%{transform:rotate(1.300deg) scale(1.02)}55%{transform:rotate(-.8deg)}75%{transform:rotate(.4deg)}}
+@media(max-width:760px){.kaki{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="isi-lebar kaki">
+  <div><b>Udah pegel jarinya?</b><br><button class="tbl" id="keAtas">Balik ke keyboard</button></div>
+  <div><p>Rekaman MX Black, MX Blue, MX Brown, MX Red, Topre Purple, EG Oreo dan EG Crystal Purple: Keyboard sounds from <a href="https://mechvibes.com">Mechvibes</a> oleh Hai Nguyen, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, dipotong per tombol dan volumenya disamain. Delapan switch lainnya dari <a href="https://github.com/tplai/kbsim">kbsim</a> oleh Thomas Lai, lisensi MIT.</p><p>Suara widget dibikin pakai <a href="https://github.com/Leonxlnx/earshot">Earshot</a>. Nama switch punya pembuatnya masing-masing.</p></div>
+</footer>
+
+<script src="matter.min.js"></script>
+<script src="mesin.js"></script>
+<script src="widget.js"></script>
+<script src="puas.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:500;font-display:block;src:url(/font/500.woff2) format("woff2")}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;font-display:block;src:url(/font/800.woff2) format("woff2")}
+html{overscroll-behavior:none}
+body.apk{padding:var(--sat) 0 calc(84px + var(--sab));user-select:none;-webkit-user-select:none}
+.apk input,.apk textarea{user-select:text;-webkit-user-select:text}
+.apk .kepala nav,.apk .kaki>div:first-child{display:none}
+.apk .kaki{grid-template-columns:minmax(0,1fr);padding-block:28px}
+.apk .tutup-tab{display:none!important}
+.apk .pembuka{padding-block:8px 18px}.apk .rak{padding-block:32px 24px}
+.apk .kepala{padding-block:10px}
+.tab{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + var(--sab));background:var(--wadah);color:#ffece4}
+.tab button{flex:1;max-width:210px;min-height:60px;border-radius:20px;display:grid;justify-items:center;align-content:center;gap:2px;font-weight:800;font-size:14px;line-height:1.1;position:relative;isolation:isolate;transition:color .2s}
+.tab button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:20px;background:var(--telur);transform:scale(.6);opacity:0;transition:transform .5s var(--pegas,ease),opacity .14s}
+.tab button[aria-current=page]{color:#0d313b}.tab button[aria-current=page]::before{transform:none;opacity:1}
+.tab svg{width:26px;height:26px;transition:transform .5s var(--pegas,ease)}.tab button:active svg{transform:translateY(4px) scale(.88);transition-duration:.05s}
+.papan-hp .tab{display:none}
+.roti{position:fixed;z-index:80;left:50%;bottom:calc(100px + var(--sab));transform:translate(-50%,30px);opacity:0;background:#0d313b;color:#ffece4;padding:14px 20px;border-radius:18px;font-weight:800;transition:transform .4s var(--pegas,ease),opacity .2s;pointer-events:none;white-space:nowrap}.roti.ada{opacity:1;transform:translate(-50%,0)}
+@media (min-width:900px) and (max-height:760px){.apk .tulis{padding-block:12px 10px}.apk .tulis .lad{font-size:44px}.apk .k{height:clamp(44px,7vh,56px)}}
