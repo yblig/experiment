@@ -50,6 +50,8 @@ object Setelan {
     var titikGanda by Isi(true)
     var gaya by Isi(0)              // font unicode yang lagi kepake
 
+    var simpanSalinan by Isi(true)
+
     var fisik by Isi("bar")         // bar | penuh | sembunyi
     var fisikBunyi by Isi(true)
 

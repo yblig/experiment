@@ -72,7 +72,7 @@ class Akar(val s: KetikinService, val t: Tema) : ViewGroup(s) {
         val tinggiPenuh = { papan.measure(MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, MeasureSpec.EXACTLY), 0); papan.measuredHeight }
         val t = if (s.papanTampil()) tinggiPenuh() else dp(236)
         (papan.parent as? ViewGroup)?.removeView(papan)
-        when (p) { Panel.EMOJI -> badan.addView(panelEmoji(), -1, t); Panel.BACA -> badan.addView(panelBaca(), -1, t); Panel.DIKTE -> badan.addView(panelDikte(), -1, t); else -> if (s.papanTampil()) badan.addView(papan, -1, -2) }
+        when (p) { Panel.EMOJI -> badan.addView(panelEmoji(), -1, t); Panel.BACA -> badan.addView(panelBaca(), -1, t); Panel.SALINAN -> badan.addView(panelSalinan(), -1, t); Panel.DIKTE -> badan.addView(panelDikte(), -1, t); else -> if (s.papanTampil()) badan.addView(papan, -1, -2) }
         segarBar(); segarPanel(); requestLayout()
     }
 
@@ -81,7 +81,7 @@ class Akar(val s: KetikinService, val t: Tema) : ViewGroup(s) {
     fun segarBar() {
         bar.removeAllViews()
         val p = s.panel
-        if (saranKata.isNotEmpty() && !alatDulu && p != Panel.EMOJI && p != Panel.BACA && p != Panel.DIKTE) {
+        if (saranKata.isNotEmpty() && !alatDulu && p != Panel.EMOJI && p != Panel.SALINAN && p != Panel.BACA && p != Panel.DIKTE) {
             bar.addView(ikon("kanan", "Menu alat") { alatDulu = true; segarBar() }, dp(44), -1)
             saranKata.forEachIndexed { i, k -> if (i > 0) bar.addView(View(s).apply { setBackgroundColor(ColorUtils.setAlphaComponent(diLatar, 50)) }, dp(1), dp(20))
                 bar.addView(teks(k, 16f, diLatar).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; background = tekan(Color.TRANSPARENT); setOnClickListener { papan.rasa(); s.pilihSaran(k) } }, LinearLayout.LayoutParams(0, -1, 1f)) }
@@ -90,11 +90,12 @@ class Akar(val s: KetikinService, val t: Tema) : ViewGroup(s) {
         val alat = ArrayList<TombolIkon>()
         if (saranKata.isNotEmpty()) alat += ikon("kiri", "Balik ke saran kata") { alatDulu = false; segarBar() }
         fun a(n: String, ket: String, q: Panel, nyala: Boolean = p == q) { alat += ikon(n, ket) { s.buka(q) }.also { it.nyala = nyala } }
-        a("terjemah", "Translate", Panel.TERJEMAH); a("emoji", "Emoji", Panel.EMOJI, p == Panel.EMOJI || p == Panel.CARI); a("font", "Font", Panel.FONT, p == Panel.FONT || Setelan.gaya != 0); a("bacain", "Teks jadi suara", Panel.BACA); a("suara", "Suara ketikan", Panel.SUARA); a("tema", "Tema", Panel.TEMA)
+        a("terjemah", "Translate", Panel.TERJEMAH); a("emoji", "Emoji", Panel.EMOJI, p == Panel.EMOJI || p == Panel.CARI); a("tempel", "Salinan", Panel.SALINAN); a("font", "Font", Panel.FONT, p == Panel.FONT || Setelan.gaya != 0); a("bacain", "Teks jadi suara", Panel.BACA); a("suara", "Suara ketikan", Panel.SUARA); a("tema", "Tema", Panel.TEMA)
         alat += mik(); alat += ikon("setelan", "Setelan Ketikin") { s.bukaSetelan("") }; alat += ikon("globe", "Ganti keyboard") { s.gantiKeyboard() }
         if (s.adaFisik() && Setelan.fisik != "penuh") alat += ikon("keyboard", "Munculin papan ketik") { s.tukarPapan() }.also { it.nyala = s.papanTampil() }
-        val l = minOf(resources.displayMetrics.widthPixels / alat.size, dp(62)); bar.gravity = Gravity.CENTER
-        alat.forEach { bar.addView(it, l, -1) }
+        val lebar = resources.displayMetrics.widthPixels; val l = minOf(lebar / alat.size, dp(62)); bar.gravity = Gravity.CENTER
+        if (l >= dp(39)) alat.forEach { bar.addView(it, l, -1) }
+        else bar.addView(gulung(LinearLayout(s).apply { alat.forEach { addView(it, dp(44), -1) } }, "alat").apply { setPadding(0, 0, 0, 0) }, -1, -1)
     }
     private fun mik() = ikon("mik", "Ngomong jadi teks") { if (s.panel == Panel.TERJEMAH) s.tukarDikte() else s.buka(Panel.DIKTE) }.also { it.nyala = s.lagiDikte }
 
@@ -189,6 +190,19 @@ class Akar(val s: KetikinService, val t: Tema) : ViewGroup(s) {
             val ulang = object : Runnable { override fun run() { s.hapus(); postDelayed(this, 55) } }
             setOnTouchListener { _, e -> when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { isPressed = true; Suara.tekan(Suara.Jenis.HAPUS, 0); papan.rasa(); s.hapus(); postDelayed(ulang, 380) }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { isPressed = false; Suara.lepas(Suara.Jenis.HAPUS, 0); removeCallbacks(ulang) } }; true } }
         override fun onDraw(c: Canvas) = Ikon.gambar(c, "hapus", width / 2f, height / 2f, 23 * d, t.teksKhusus) }
+
+    // ---- riwayat salinan
+    private fun panelSalinan(): View = LinearLayout(s).apply { orientation = LinearLayout.VERTICAL; val l = Salinan.daftar()
+        if (l.isEmpty()) addView(teks(if (Setelan.simpanSalinan) "Belum ada salinan. Tahan pesan di WhatsApp, pencet Salin, nanti munculnya di sini." else "Riwayat salinan lagi mati. Nyalain di setelan, tab Ketikan.", 15f, diLatar).apply { gravity = Gravity.CENTER; setPadding(dp(34), 0, dp(34), 0) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        else addView(ScrollView(s).apply { isVerticalScrollBarEnabled = false; val n = maxOf(1, (resources.displayMetrics.widthPixels / d / 300).toInt())
+            addView(LinearLayout(s).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), 0, dp(5), 0)
+                l.chunked(n).forEach { b -> addView(LinearLayout(s).apply { b.forEach { addView(kartuSalinan(it), LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(3), 0, dp(3), dp(6)) }) }; repeat(n - b.size) { addView(View(s), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(dp(3), 0, dp(3), 0) }) } }) } }) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        addView(LinearLayout(s).apply { setPadding(dp(6), dp(4), dp(6), dp(6)); addView(keping("ABC", false) { s.buka(Panel.TUTUP) }, dp(62), -1)
+            addView(teks("Hapus yang gak disemat", 14f, t.teks).apply { gravity = Gravity.CENTER; background = tekan(t.tombol, 9); alpha = if (l.any { !it.sematan }) 1f else .5f; setOnClickListener { papan.rasa(); Salinan.bersihin(); atur() } }, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(6), 0, dp(6), 0) }); addView(tombolHapus(), dp(62), -1) }, -1, dp(50)) }
+    private fun kartuSalinan(i: Salinan.Isi) = LinearLayout(s).apply { orientation = LinearLayout.VERTICAL; background = tekan(t.tombol, 10); contentDescription = "Tempel " + i.t.take(80); setOnClickListener { papan.rasa(); s.tempel(i.t) }
+        addView(teks(i.t.trim(), 15f, t.teks).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(13), dp(11), dp(13), 0); setLineSpacing(0f, 1.12f) }, LinearLayout.LayoutParams(-1, 0, 1f).apply { height = -2 })
+        addView(LinearLayout(s).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(13), 0, dp(4), 0); addView(teks(if (i.sematan) "Disemat" else Salinan.kapan(i.w), 12f, ColorUtils.setAlphaComponent(t.teks, 175)), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ikon("pin", if (i.sematan) "Lepas sematan" else "Semat", t.teks, 19f) { Salinan.semat(i.t); atur() }.also { it.nyala = i.sematan }, dp(42), dp(40)); addView(ikon("tutup", "Hapus salinan", t.teks, 19f) { Salinan.buang(i.t); atur() }, dp(42), dp(40)) }, -1, dp(40)) }
 
     // ---- teks jadi suara
     private fun panelBaca(): View = ScrollView(s).apply { isVerticalScrollBarEnabled = false

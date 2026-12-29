@@ -13,7 +13,7 @@ import android.view.inputmethod.InputMethodManager
 
 /** Keyboard-nya. Teks masuk lewat ketik(), baik dari layar maupun dari keyboard fisik. */
 class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPreferences.OnSharedPreferenceChangeListener {
-    enum class Panel { TUTUP, TERJEMAH, FONT, SUARA, TEMA, CARI, EMOJI, BACA, DIKTE }
+    enum class Panel { TUTUP, TERJEMAH, FONT, SUARA, TEMA, CARI, EMOJI, SALINAN, BACA, DIKTE }
 
     var panel = Panel.TUTUP; private set
     val sumber = StringBuilder(); val kunci = StringBuilder()
@@ -30,9 +30,11 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     override fun onCreate() {
         super.onCreate(); Setelan.mulai(this); Setelan.p.registerOnSharedPreferenceChangeListener(this)
         Suara.siapkan(this); Kamus.muat(this)
+        getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(adaSalinan)
         bacain = Bacain(this) { akar?.status(it) }
     }
-    override fun onDestroy() { Setelan.p.unregisterOnSharedPreferenceChangeListener(this); dikte?.berhenti(); bacain.tutup(); super.onDestroy() }
+    private val adaSalinan = ClipboardManager.OnPrimaryClipChangedListener { Salinan.ambil(this); if (panel == Panel.SALINAN) akar?.atur() }
+    override fun onDestroy() { getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(adaSalinan); Setelan.p.unregisterOnSharedPreferenceChangeListener(this); dikte?.berhenti(); bacain.tutup(); super.onDestroy() }
 
     override fun onSharedPreferenceChanged(p: SharedPreferences?, k: String?) { when (k) {
         "suara" -> Suara.siapkan(this)
@@ -53,7 +55,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     override fun onKeyDown(kode: Int, e: KeyEvent): Boolean {
         val j = Suara.jenis(kode)
         if (j != null && Setelan.fisikBunyi && !FisikService.hidup && e.repeatCount == 0) Suara.tekan(j, kode)
-        if (e.isAltPressed && !e.isCtrlPressed && e.repeatCount == 0) { val p = when (kode) { KeyEvent.KEYCODE_T -> Panel.TERJEMAH; KeyEvent.KEYCODE_E -> Panel.EMOJI; KeyEvent.KEYCODE_F -> Panel.FONT; KeyEvent.KEYCODE_M -> Panel.DIKTE; KeyEvent.KEYCODE_B -> Panel.BACA; else -> null }
+        if (e.isAltPressed && !e.isCtrlPressed && e.repeatCount == 0) { val p = when (kode) { KeyEvent.KEYCODE_T -> Panel.TERJEMAH; KeyEvent.KEYCODE_E -> Panel.EMOJI; KeyEvent.KEYCODE_F -> Panel.FONT; KeyEvent.KEYCODE_M -> Panel.DIKTE; KeyEvent.KEYCODE_B -> Panel.BACA; KeyEvent.KEYCODE_V -> Panel.SALINAN; else -> null }
             if (p != null && currentInputConnection != null) { munculin(); buka(p); return true } }
         val diTangkap = isInputViewShown && (panel == Panel.TERJEMAH || panel == Panel.CARI) || Setelan.gaya != 0
         if (diTangkap && currentInputConnection != null && !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed) {
@@ -92,7 +94,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     }
 
     override fun onStartInputView(e: EditorInfo, ulang: Boolean) {
-        super.onStartInputView(e, ulang)
+        super.onStartInputView(e, ulang); Salinan.ambil(this)
         if (!ulang && !jagaPanel) { if (panel == Panel.TERJEMAH) { sumber.clear(); terakhirIsi = "" } else if (panel != Panel.TUTUP) buka(Panel.TUTUP) }
         atur(e)
         if (rahasia) buka(Panel.TUTUP)
@@ -183,6 +185,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     }
     override fun emoji() = buka(Panel.EMOJI)
     override fun geser(n: Int) { sendDownUpKeyEvents(if (n > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); akar?.papan?.rasa(minOf(Setelan.getar, 6)) }
+    fun tempel(t: String) { currentInputConnection?.commitText(t, 1); segar() }
     fun taruhEmoji(e: String) { currentInputConnection?.commitText(e, 1); DaftarEmoji.pakai(e) }
 
     // ---- translate

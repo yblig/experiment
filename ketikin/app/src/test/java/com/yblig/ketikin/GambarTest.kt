@@ -40,7 +40,8 @@ class GambarTest {
     @Test fun papanTema() {
         val s = Robolectric.buildService(KetikinService::class.java).create().get(); val d = s.resources.displayMetrics.density; Thread.sleep(1500)
         for (t in Tema.SIAP) { val a = Akar(s, t); a.atur(); if (t.id == "ios_terang") a.saran(Kamus.saran("maka")); a.papan.kapital(t.id == "ios_gelap"); ukur(a, (400 * d).toInt()); ukur(a, (400 * d).toInt()); simpan(a, "tema-${t.id}") }
-        for (p in listOf("TERJEMAH", "FONT", "SUARA", "TEMA", "CARI", "EMOJI", "BACA", "DIKTE")) { Setelan.gaya = if (p == "FONT") 6 else 0; val t = Tema.SIAP[if (p.length % 2 == 0) 0 else 5]; Setelan.tema = t.id
+        val k = System.currentTimeMillis(); listOf("Jl. Raya Batubulan No. 12, deket warung" to 300, "besok jam 7 ya jangan telat, bawa helm dua soalnya si Dito ikut juga katanya, terus jangan lupa isi bensin dulu biar gak mogok" to 90, "https://github.com/yblig/experiment" to 4, "wkwk" to 0).forEach { (x, m) -> Salinan.catat(x, k - m * 60_000L) }; Salinan.semat("Jl. Raya Batubulan No. 12, deket warung")
+        for (p in listOf("TERJEMAH", "FONT", "SUARA", "TEMA", "CARI", "EMOJI", "SALINAN", "BACA", "DIKTE")) { Setelan.gaya = if (p == "FONT") 6 else 0; val t = Tema.SIAP[if (p.length % 2 == 0) 0 else 5]; Setelan.tema = t.id
             s.javaClass.getDeclaredField("panel").apply { isAccessible = true }.set(s, KetikinService.Panel.valueOf(p)); s.sumber.clear(); s.sumber.append("besok gua dateng jam 3"); s.kunci.clear(); s.kunci.append("kucing")
             val a = Akar(s, t); a.atur(); jalan(); ukur(a, (400 * d).toInt()); ukur(a, (400 * d).toInt()); a.viewTreeObserver.dispatchOnPreDraw(); simpan(a, "panel-$p") }
     }
@@ -52,6 +53,8 @@ class GambarTest {
         for (b in listOf("tema", "suara", "ketikan", "fisik", "bahasa")) { if (n == "gelap" && b != "suara") continue
             val a = Robolectric.buildActivity(MainActivity::class.java, android.content.Intent().putExtra("bagian", b)).setup().get(); repeat(4) { jalan() }; val v = a.window.decorView; simpan(v, "app-$n-$b"); a.finish() } }
 
+    @Test fun salinan() { Setelan.mulai(RuntimeEnvironment.getApplication()); Setelan.p.edit().remove("salinan").commit(); val k = System.currentTimeMillis(); Salinan.catat("a", k - 26 * 3600_000L); Salinan.catat("b"); Salinan.catat("c"); Salinan.catat("b"); assertEquals(listOf("b", "c"), Salinan.daftar().map { it.t })
+        Salinan.semat("c"); assertEquals("c", Salinan.daftar()[0].t); repeat(40) { Salinan.catat("x$it") }; assertEquals(31, Salinan.daftar().size); Salinan.bersihin(); assertEquals(listOf("c"), Salinan.daftar().map { it.t }); Setelan.simpanSalinan = false; Salinan.catat("z"); assertEquals(1, Salinan.daftar().size); Setelan.simpanSalinan = true }
     @Test fun kamus() { val c = RuntimeEnvironment.getApplication(); Kamus.muat(c); val t = System.currentTimeMillis(); while (!Kamus.siap && System.currentTimeMillis() - t < 8000) Thread.sleep(50)
         println("maka=" + Kamus.saran("maka") + " Bes=" + Kamus.saran("Bes") + " trima=" + Kamus.saran("trima") + " betul: " + listOf("terimaa", "makasig", "becuase", "Selmat", "anjay", "kuy").map { Kamus.betulin(it) })
         assertTrue(Kamus.saran("maka").contains("makan")); assertEquals("because", Kamus.betulin("becuase")); assertNull(Kamus.betulin("anjay")) }

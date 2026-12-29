@@ -30,6 +30,7 @@ for i in $(seq 24); do sleep 5; isi "translate" > hasil/t.txt; grep -qi tomorrow
 $A input keyevent 66; sleep 2; isi "habis enter"; $A input keycombination 57 48; sleep 1
 $A input keycombination 57 34; sleep 1; foto 06-font; $A input keycombination 57 34
 $A input keycombination 57 33; sleep 2; foto 07-emoji; $A input keycombination 57 33
+$A input keycombination 113 29; $A input keycombination 113 31; sleep 1; $A input keyevent 123; $A input keycombination 57 50; sleep 2; foto 07b-salinan; $A input tap 300 1165; sleep 1; isi "tempel salinan (harus dobel)"; $A input keycombination 57 50; sleep 1
 $A input keycombination 57 30; sleep 5; foto 08-baca; $A input tap 278 1272; sleep 3; foto 08b-inggris; $A input tap 1270 1174; sleep 3; foto 08c-putar; $A input tap 2497 1174; sleep 8; foto 09-bagikan; $A run-as $P ls -la cache/suara; $A input keyevent 4
 $A am force-stop $P; $A "run-as $P sh -c 'sed -i \"s#</map>#<string name=\\\"fisik\\\">penuh</string></map>#\" shared_prefs/ketikin.xml'"; $A ime set $P/.KetikinService
 $A am start -W -n $P/.MainActivity --es bagian fisik; sleep 4; tap "Coba ketik di sini"; sleep 2; foto 10-penuh
