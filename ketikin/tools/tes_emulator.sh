@@ -13,7 +13,7 @@ PY
 tap(){ local p=$(cari "$1"); echo "tap '$1' -> $p"; [ -n "$p" ] && $A input tap $p; sleep 1; }
 isi(){ $A uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml hasil/u.xml >/dev/null 2>&1; python3 -c "
 import re,html;print('$1:',[html.unescape(re.search(r'text=\"([^\"]*)\"',m).group(1)) for m in re.findall(r'<node [^>]*EditText[^>]*>',open('hasil/u.xml').read())])"; }
-bunyi(){ echo "$1: $(adb logcat -d -s KetikinBunyi | grep -c 'main')"; adb logcat -c; }
+bunyi(){ echo "$1: $(adb logcat -d -s KetikinBunyi | grep -c 'main [hseb]')"; adb logcat -c; }
 adb install -r -g ketikin/app/build/outputs/apk/debug/app-debug.apk
 $A settings put secure immersive_mode_confirmations confirmed
 adb logcat -d | grep -iE "InputMethod(Manager|Info)|ketikin" | grep -v KetikinBunyi | tail -40 > hasil/ime.txt; $A cmd package query-services -a android.view.InputMethod >> hasil/ime.txt; $A ime list -a -s; $A dumpsys package $P | grep -iE "stopped|InputMethod" ; tail -40 hasil/ime.txt
@@ -30,11 +30,14 @@ for i in $(seq 24); do sleep 5; isi "translate" > hasil/t.txt; grep -qi tomorrow
 $A input keyevent 66; sleep 2; isi "habis enter"; $A input keycombination 57 48; sleep 1
 $A input keycombination 57 34; sleep 1; foto 06-font; $A input keycombination 57 34
 $A input keycombination 57 33; sleep 2; foto 07-emoji; $A input keycombination 57 33
-$A input keycombination 57 30; sleep 5; foto 08-baca; tap "Putar"; tap "Bagikan suara"; sleep 6; foto 09-bagikan; $A run-as $P ls -la cache/suara; $A input keyevent 4
+$A input keycombination 57 30; sleep 5; foto 08-baca; $A input tap 278 1272; sleep 3; foto 08b-inggris; $A input tap 1270 1174; sleep 3; foto 08c-putar; $A input tap 2497 1174; sleep 8; foto 09-bagikan; $A run-as $P ls -la cache/suara; $A input keyevent 4
 $A am force-stop $P; $A "run-as $P sh -c 'sed -i \"s#</map>#<string name=\\\"fisik\\\">penuh</string></map>#\" shared_prefs/ketikin.xml'"; $A ime set $P/.KetikinService
 $A am start -W -n $P/.MainActivity --es bagian fisik; sleep 4; tap "Coba ketik di sini"; sleep 2; foto 10-penuh
 R=$($A wm size | grep -o '[0-9]*x[0-9]*' | tail -1); echo "layar $R"
 adb logcat -c; $A input tap 1280 1230; $A input tap 1500 1230; $A input tap 1280 1450; sleep 1; isi "papan layar"; bunyi "bunyi papan layar (harus 6)"; foto 11-ketik
 $A am start -n $P/.MainActivity --es bagian tema; sleep 3; foto 12-tema
+$A am force-stop $P; $A "run-as $P sh -c 'sed -i s#penuh#sembunyi# shared_prefs/ketikin.xml'"; $A ime set $P/.KetikinService
+$A am start -W -n $P/.MainActivity --es bagian fisik; sleep 4; tap "Coba ketik di sini"; adb logcat -c; $A input text halo; sleep 1; isi "mode sembunyi"; bunyi "bunyi mode sembunyi (harus 8)"; foto 13-sembunyi
+$A input keycombination 57 34; sleep 2; $A input tap 280 1385; sleep 1; $A input text bro; sleep 1; isi "font fisik"; foto 14-fontfisik
 adb logcat -d -b crash > hasil/crash.txt; echo "crash: $(grep -c 'FATAL' hasil/crash.txt)"; head -40 hasil/crash.txt
 exit 0

@@ -75,7 +75,10 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     private fun munculin() { if (!isInputViewShown) { paksaTampil = true; updateInputViewShown(); if (Build.VERSION.SDK_INT >= 28) requestShowSelf(0) } }
 
     // ---- tampilan
-    override fun onCreateInputView(): View = Akar(this, Setelan.temaAktif()).also { akar = it; atur(currentInputEditorInfo) }
+    override fun onCreateInputView(): View = Akar(this, Setelan.temaAktif()).also { akar = it; warnaiNav(it.t); atur(currentInputEditorInfo) }
+    @Suppress("DEPRECATION")
+    private fun warnaiNav(t: Tema) { val w = window?.window ?: return; val w2 = if (t.foto.isEmpty()) t.latar2 else 0xFF000000.toInt(); w.navigationBarColor = w2; if (Build.VERSION.SDK_INT >= 29) w.isNavigationBarContrastEnforced = false
+        androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).isAppearanceLightNavigationBars = Tema.lum(w2) > .5 }
 
     private fun atur(e: EditorInfo?) {
         val a = akar ?: return; val t = e?.inputType ?: InputType.TYPE_CLASS_TEXT; val kelas = t and InputType.TYPE_MASK_CLASS; val v = t and InputType.TYPE_MASK_VARIATION
@@ -183,7 +186,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
     // ---- translate
     private val gas = Runnable { terjemahin {} }
     fun jadwal() { akar?.segarPanel(); h.removeCallbacks(gas); h.postDelayed(gas, 260) }
-    private fun terjemahin(habis: () -> Unit) { val s = sumber.toString(); Terjemah.jalan(s, status = { akar?.status(it) }) { r -> if (panel == Panel.TERJEMAH && sumber.toString() == s) { terakhirIsi = r; currentInputConnection?.setComposingText(r, 1); habis() } } }
+    private fun terjemahin(habis: () -> Unit) { val s = sumber.toString(); Terjemah.jalan(s, status = { akar?.status(it) }) { q -> if (panel == Panel.TERJEMAH && sumber.toString() == s) { val r = if (q.isEmpty()) "" else s.takeWhile { it.isWhitespace() } + q.trimStart(); terakhirIsi = r; currentInputConnection?.setComposingText(r, 1); habis() } } }
     private fun selesaiTerjemah() { h.removeCallbacks(gas); currentInputConnection?.finishComposingText(); sumber.clear(); terakhirIsi = "" }
     fun isiKolom(): String { val ic = currentInputConnection ?: return ""; ic.getSelectedText(0)?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
         return ic.getExtractedText(ExtractedTextRequest().apply { hintMaxChars = 8000 }, 0)?.text?.toString() ?: ((ic.getTextBeforeCursor(4000, 0) ?: "").toString() + (ic.getTextAfterCursor(4000, 0) ?: "")) }
