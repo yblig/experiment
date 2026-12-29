@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.yblig.suarain'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.yblig.suarain'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        // Kunci sideload, sengaja ada di repo biar update bisa nimpa versi lama.
+        release { storeFile file('sideload.keystore'); storePassword 'sideload'; keyAlias 'sideload'; keyPassword 'sideload' }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release; minifyEnabled false }
+        debug { signingConfig signingConfigs.release }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

@@ -1,0 +1,78 @@
+name: Build Suarain APK
+
+# Dites dulu di emulator tablet, kalo lolos baru dirilis (cuma dari main).
+on:
+  push:
+    branches: [main, 'claude/suarain']
+    paths: ['suarain/app/**', 'suarain/tools/tes*', 'suarain/mesin/index.html', 'suarain/mesin/server.py', 'suarain/*.gradle', '.github/workflows/suarain-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suarain-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install fastapi uvicorn python-multipart soundfile numpy websocket-client && sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Build
+        working-directory: suarain
+        run: chmod +x gradlew; ./gradlew assembleDebug --no-daemon
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash suarain/tools/tes_emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: hasil-suarain, path: hasil }
+
+  rilis:
+    needs: tes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: suarain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: chmod +x gradlew; ./gradlew assembleRelease --no-daemon --stacktrace
+      - id: apk
+        run: |
+          VERSION=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          OUT="Suarain-v${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"; echo "version=$VERSION" >> "$GITHUB_OUTPUT"; ls -la "$OUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: suarain-build-${{ github.run_number }}
+          name: Suarain v${{ steps.apk.outputs.version }} (build ${{ github.run_number }})
+          body: |
+            Tap the .apk below to download it on your Android phone, then open it to install.
+            Built from ${{ github.sha }}.
+          files: suarain/${{ steps.apk.outputs.file }}
+          make_latest: true

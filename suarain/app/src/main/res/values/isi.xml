@@ -1,0 +1,6 @@
+<resources>
+    <color name="tinta">#14181F</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tinta</item><item name="android:statusBarColor">@color/tinta</item><item name="android:navigationBarColor">@color/tinta</item><item name="android:colorAccent">#FF5A1F</item>
+    </style>
+</resources>
