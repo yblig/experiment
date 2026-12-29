@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Detikin</string>
+    <string name="title_activity_main">Detikin</string>
+    <string name="package_name">com.yblig.detikin</string>
+    <string name="custom_url_scheme">com.yblig.detikin</string>
+</resources>

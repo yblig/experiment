@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Detikin</title>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <button id="buka" aria-label="Buka detail dan setelan"></button>
+  <div id="tirai"></div>
+  <aside id="panel" role="dialog" aria-label="Detail dan setelan" inert>
+    <header><h1>Detail</h1><button id="tutup" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <h2>Jam</h2><dl id="djam"></dl>
+    <button id="sinkron" class="aksi">Sinkron ulang</button>
+    <h2>Baterai</h2><dl id="dbat"></dl>
+    <p id="ket"></p>
+    <h2>Setelan</h2><div id="setelan"></div>
+  </aside>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
