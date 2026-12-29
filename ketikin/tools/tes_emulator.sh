@@ -38,6 +38,6 @@ adb logcat -c; $A input tap 1280 1230; $A input tap 1500 1230; $A input tap 1280
 $A am start -n $P/.MainActivity --es bagian tema; sleep 3; foto 12-tema
 $A am force-stop $P; $A "run-as $P sh -c 'sed -i s#penuh#sembunyi# shared_prefs/ketikin.xml'"; $A ime set $P/.KetikinService
 $A am start -W -n $P/.MainActivity --es bagian fisik; sleep 4; tap "Coba ketik di sini"; adb logcat -c; $A input text halo; sleep 1; isi "mode sembunyi"; bunyi "bunyi mode sembunyi (harus 8)"; foto 13-sembunyi
-$A input keycombination 57 34; sleep 2; $A input tap 280 1385; sleep 1; $A input text bro; sleep 1; isi "font fisik"; foto 14-fontfisik
+$A input keycombination 57 34; sleep 2; foto 13b-panel; $A input tap 200 1300; sleep 1; $A input text bro; sleep 1; isi "font fisik"; foto 14-fontfisik
 adb logcat -d -b crash > hasil/crash.txt; echo "crash: $(grep -c 'FATAL' hasil/crash.txt)"; head -40 hasil/crash.txt
 exit 0

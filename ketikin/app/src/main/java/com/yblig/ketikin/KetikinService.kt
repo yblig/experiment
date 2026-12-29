@@ -55,8 +55,8 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
         if (j != null && Setelan.fisikBunyi && !FisikService.hidup && e.repeatCount == 0) Suara.tekan(j, kode)
         if (e.isAltPressed && !e.isCtrlPressed && e.repeatCount == 0) { val p = when (kode) { KeyEvent.KEYCODE_T -> Panel.TERJEMAH; KeyEvent.KEYCODE_E -> Panel.EMOJI; KeyEvent.KEYCODE_F -> Panel.FONT; KeyEvent.KEYCODE_M -> Panel.DIKTE; KeyEvent.KEYCODE_B -> Panel.BACA; else -> null }
             if (p != null && currentInputConnection != null) { munculin(); buka(p); return true } }
-        val diTangkap = panel == Panel.TERJEMAH || panel == Panel.CARI || Setelan.gaya != 0
-        if (diTangkap && currentInputConnection != null && isInputViewShown && !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed) {
+        val diTangkap = isInputViewShown && (panel == Panel.TERJEMAH || panel == Panel.CARI) || Setelan.gaya != 0
+        if (diTangkap && currentInputConnection != null && !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed) {
             when (kode) {
                 KeyEvent.KEYCODE_DEL -> { hapus(); return true }
                 KeyEvent.KEYCODE_SPACE -> { spasi(); return true }
@@ -72,7 +72,8 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
         if (j != null && Setelan.fisikBunyi && !FisikService.hidup) Suara.lepas(j, kode)
         return super.onKeyUp(kode, e)
     }
-    private fun munculin() { if (!isInputViewShown) { paksaTampil = true; updateInputViewShown(); if (Build.VERSION.SDK_INT >= 28) requestShowSelf(0) } }
+    private var jagaPanel = false
+    private fun munculin() { if (!isInputViewShown) { paksaTampil = true; jagaPanel = true; h.postDelayed({ jagaPanel = false }, 900); updateInputViewShown(); if (Build.VERSION.SDK_INT >= 28) requestShowSelf(0) } }
 
     // ---- tampilan
     override fun onCreateInputView(): View = Akar(this, Setelan.temaAktif()).also { akar = it; warnaiNav(it.t); atur(currentInputEditorInfo) }
@@ -92,7 +93,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
 
     override fun onStartInputView(e: EditorInfo, ulang: Boolean) {
         super.onStartInputView(e, ulang)
-        if (!ulang) { if (panel == Panel.TERJEMAH) { sumber.clear(); terakhirIsi = "" } else if (panel != Panel.TUTUP) buka(Panel.TUTUP) }
+        if (!ulang && !jagaPanel) { if (panel == Panel.TERJEMAH) { sumber.clear(); terakhirIsi = "" } else if (panel != Panel.TUTUP) buka(Panel.TUTUP) }
         atur(e)
         if (rahasia) buka(Panel.TUTUP)
     }
@@ -121,6 +122,7 @@ class KetikinService : InputMethodService(), Pendengar, SpasiGanda, SharedPrefer
         panel = p; sumber.clear(); kunci.clear(); terakhirIsi = ""
         akar?.atur(); if (p == Panel.DIKTE) mulaiDikte()
         segar()
+        if (p == Panel.TUTUP && paksaTampil) { paksaTampil = false; updateInputViewShown() }
     }
 
     // ---- ngetik
