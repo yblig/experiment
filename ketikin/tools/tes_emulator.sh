@@ -15,7 +15,7 @@ isi(){ $A uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 import re,html;print('$1:',[html.unescape(re.search(r'text=\"([^\"]*)\"',m).group(1)) for m in re.findall(r'<node [^>]*EditText[^>]*>',open('hasil/u.xml').read())])"; }
 bunyi(){ echo "$1: $(adb logcat -d -s KetikinBunyi | grep -c 'main [hseb]')"; adb logcat -c; }
 adb install -r -g ketikin/app/build/outputs/apk/debug/app-debug.apk
-$A settings put secure immersive_mode_confirmations confirmed
+$A settings put global hide_error_dialogs 1; $A settings put secure immersive_mode_confirmations confirmed
 adb logcat -d | grep -iE "InputMethod(Manager|Info)|ketikin" | grep -v KetikinBunyi | tail -40 > hasil/ime.txt; $A cmd package query-services -a android.view.InputMethod >> hasil/ime.txt; $A ime list -a -s; $A dumpsys package $P | grep -iE "stopped|InputMethod" ; tail -40 hasil/ime.txt
 for i in $(seq 30); do $A ime list -a -s | grep -q ketikin && break; sleep 4; [ $i = 10 ] && $A am start -W -n $P/.MainActivity; done; echo "kebaca di percobaan $i"
 $A ime enable $P/.KetikinService; $A ime set $P/.KetikinService
