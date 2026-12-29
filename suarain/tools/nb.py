@@ -23,7 +23,7 @@ def sh(c):
     if r.returncode: raise SystemExit("Gagal pasang:\\n" + (r.stderr or r.stdout)[-1500:])
 print("masang bahan, beberapa menit...")
 sh('pip install -q --no-deps "git+https://github.com/OpenBMB/VoxCPM@SHA_"')
-sh("pip install -q argbind tensorboardX inflect addict wetext simplejson sortedcontainers faster-whisper python-multipart fastapi uvicorn librosa soundfile datasets einops safetensors")
+sh("pip install -q argbind tensorboardX inflect addict wetext simplejson sortedcontainers faster-whisper python-multipart fastapi uvicorn librosa soundfile datasets einops safetensors gradio")
 sh("wget -qO /content/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x /content/cloudflared")
 zipfile.ZipFile(io.BytesIO(base64.b64decode(ISI))).extractall("/content/suarain")
 print("download model suara, sekitar 5 GB...")
@@ -31,7 +31,7 @@ from huggingface_hub import snapshot_download
 MODEL = snapshot_download("openbmb/VoxCPM2")
 print("beres")'''.replace("SHA_",SHA)
 c2='''#@title 2. Buka Suarain (biarin sel ini jalan terus)
-import json, os, re, secrets, subprocess, sys, time, urllib.request
+import os, re, secrets, subprocess, sys, time, urllib.request
 from IPython.display import HTML, display
 KUNCI = secrets.token_urlsafe(18)
 subprocess.run("pkill -f 'uvicorn server:app'; pkill cloudflared", shell=True); time.sleep(2)
@@ -44,36 +44,43 @@ for _ in range(90):
     if nyala() or srv.poll() is not None: break
     time.sleep(2)
 if not nyala(): raise SystemExit(open("/content/suarain.log").read()[-2500:])
-KEPALA = {"User-Agent": "Mozilla/5.0"}
-def alamat(h):
-    # nanya langsung ke DNS Cloudflare, biar gak kecatet "gak ada" di sini
-    try:
-        r = urllib.request.Request(f"https://cloudflare-dns.com/dns-query?name={h}&type=A", headers={**KEPALA, "accept": "application/dns-json"})
-        return bool(json.load(urllib.request.urlopen(r, timeout=8)).get("Answer"))
-    except Exception: return False
 def nyampe(u):
-    try: return b"Suarain" in urllib.request.urlopen(urllib.request.Request(u + "/", headers=KEPALA), timeout=10).read()
+    try: return b"Suarain" in urllib.request.urlopen(urllib.request.Request(u + "/", headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read()
     except Exception: return False
-def terowongan():
-    for coba in range(1, 7):
-        t = subprocess.Popen(["/content/cloudflared", "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:8000"], stdout=open("/content/cf.log", "w"), stderr=subprocess.STDOUT)
-        u = None
-        for _ in range(45):
-            time.sleep(2); log = open("/content/cf.log").read()
-            m = re.search(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\\.trycloudflare\\.com", log)
-            if t.poll() is not None: break
+def program(cmd, pola, lama):
+    t = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open("/content/cf.log", "w"), stderr=subprocess.STDOUT)
+    for _ in range(lama):
+        time.sleep(2); m = re.search(pola, open("/content/cf.log").read())
+        if m and nyampe(m[0]): return m[0], t.terminate
+        if t.poll() is not None: break
+    t.terminate(); return None, None
+def gradio():
+    from gradio import networking, tunneling
+    u = networking.setup_tunnel(local_host="127.0.0.1", local_port=8000, share_token=secrets.token_urlsafe(32), share_server_address=None, share_server_tls_certificate=None)
+    t = tunneling.CURRENT_TUNNELS[-1]
+    for _ in range(10):
+        if nyampe(u): return u, t.kill
+        time.sleep(2)
+    t.kill(); return None, None
+JALUR = [("Gradio", gradio),
+    ("localhost.run", lambda: program(["ssh", "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes", "-R", "80:127.0.0.1:8000", "nokey@localhost.run"], r"https://[a-z0-9.-]+\\.lhr\\.life", 20)),
+    ("Cloudflare", lambda: program(["/content/cloudflared", "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8000"], r"https://[a-z0-9]+(?:-[a-z0-9]+)+\\.trycloudflare\\.com", 30))]
+def sambung():
+    for _ in range(3):
+        for nama, f in JALUR:
             # linknya baru dikasih kalo udah beneran bisa dibuka dari luar
-            if m and "Registered tunnel connection" in log and alamat(m[0][8:]) and nyampe(m[0]): u = m[0]; break
-        if u:
-            display(HTML(f'<a href="{u}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Di tablet: pencet tombolnya terus <b>Buka di aplikasi</b>, atau salin link ini terus <b>Tempel link</b> di aplikasi.</p><input readonly onclick="this.select()" value="{u}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>'))
-            print("linknya udah dites, bisa dibuka"); return t, u
-        print(f"jalur ke-{coba} gagal, coba bikin yang lain..."); t.terminate(); t.wait(); time.sleep(5 * coba)
-    print(open("/content/cf.log").read()[-1500:]); raise SystemExit("linknya gagal dibuat, screenshot ini ke Claude")
-cf, U = terowongan(); gagal = 0
+            try: u, tutup = f()
+            except Exception as e: u = None; print(nama, "error:", str(e)[:150])
+            if u:
+                display(HTML(f'<a href="{u}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Di tablet: pencet tombolnya terus <b>Buka di aplikasi</b>, atau salin link ini terus <b>Tempel link</b> di aplikasi.</p><input readonly onclick="this.select()" value="{u}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>'))
+                print("linknya udah dites, bisa dibuka. lewat", nama); return u, tutup
+            print("jalur", nama, "gagal, coba yang lain...")
+    raise SystemExit("semua jalur gagal, screenshot ini ke Claude")
+U, tutup = sambung(); gagal = 0
 while srv.poll() is None:
     time.sleep(15); gagal = 0 if nyampe(U) else gagal + 1
-    if cf.poll() is not None or gagal >= 6:
-        print("link lama putus, bikin yang baru. tempel lagi di aplikasi"); cf.terminate(); cf, U = terowongan(); gagal = 0
+    if gagal >= 6:
+        print("link lama putus, bikin yang baru. tempel lagi di aplikasi"); tutup(); U, tutup = sambung(); gagal = 0
 print("servernya mati, ini lognya:"); print(open("/content/suarain.log").read()[-2500:])'''
 def cell(s): return {"cell_type":"code","metadata":{"cellView":"form"},"execution_count":None,"outputs":[],"source":s.splitlines(True)}
 nb={"nbformat":4,"nbformat_minor":0,"metadata":{"accelerator":"GPU","colab":{"provenance":[],"gpuType":"T4"},"kernelspec":{"name":"python3","display_name":"Python 3"}},

@@ -33,7 +33,7 @@ adb("shell","input","keyevent","4"); time.sleep(1); assert P not in "".join(l fo
 js("buka('clone')"); time.sleep(1); adb("shell","input","keyevent","4"); nunggu("S.tab=='suara'"); foto("05-suara"); ok("tombol back")
 adb("shell","am","start","-a","android.intent.action.VIEW","-d","'suarain://buka?h=coba-aja.trycloudflare.com&k=abcdefghijklmnop'"); time.sleep(2); foto("06-tanya"); adb("shell","uiautomator","dump","/sdcard/u.xml"); x=adb("shell","cat","/sdcard/u.xml"); assert "coba-aja.trycloudflare.com" in x; ok("link luar ditanya dulu"); adb("shell","input","keyevent","4")
 L=re.search(r"https://\S+?/#k=[\w-]+",open("hasil/link.txt").read())[0]
-js(f"Hp.sambung('{L}')"); nunggu("location.host.endsWith('trycloudflare.com')&&!!document.querySelector('#teks')",110); foto("10-link-asli"); ok("nyambung lewat link asli")
+js(f"Hp.sambung('{L}')"); nunggu("location.protocol=='https:'&&!!document.querySelector('#teks')",110); foto("10-link-asli"); ok("nyambung lewat link asli")
 js("Hp.sambung('http://localhost:8000/#k=kunci123')"); nunggu("location.port=='8000'&&!!document.querySelector('#teks')")
 subprocess.run(["pkill","-f","uvicorn server:app --port 8000 --tes"]); nunggu("document.body.innerText.includes('Mesinnya putus')",60); foto("07-putus"); js("Hp.lagi()"); nunggu("!!document.querySelector('#u')&&!document.querySelector('#e').hidden&&document.querySelector('#e').className=='n'"); foto("08-mati"); nunggu("document.querySelector('#e')&&document.querySelector('#e').textContent.startsWith('Gak bisa nyambung')",150); ok("mesin mati ketauan")
 adb("shell","settings","put","system","accelerometer_rotation","0"); adb("shell","settings","put","system","user_rotation","1"); time.sleep(3); foto("09-diputer")

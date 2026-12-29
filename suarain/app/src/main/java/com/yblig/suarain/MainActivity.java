@@ -18,7 +18,7 @@ import java.util.regex.*;
 public class MainActivity extends Activity {
     static final String COLAB = "https://colab.research.google.com/github/yblig/experiment/blob/main/suarain/Suarain.ipynb";
     static final String AWAL = "file:///android_asset/mulai.html";
-    static final Pattern LINK = Pattern.compile("https://([a-z0-9-]+\\.trycloudflare\\.com)/?#k=([\\w-]{10,64})");
+    static final Pattern LINK = Pattern.compile("https://([a-z0-9-]+\\.trycloudflare\\.com|[a-z0-9-]+\\.gradio\\.live|[a-z0-9.-]+\\.lhr\\.life)/?#k=([\\w-]{10,64})");
     static final Pattern TES = Pattern.compile("http://(localhost:8000)/?#k=([\\w-]{3,64})");
     WebView web; SharedPreferences simpan; String pesan = ""; int coba; boolean nyoba; final Handler jam = new Handler(Looper.getMainLooper()); PermissionRequest mic; ValueCallback<Uri[]> pilih;
 
