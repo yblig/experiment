@@ -21,7 +21,7 @@ jobs:
           except FileNotFoundError: pass
           print(','.join(str(f) for f in list(fs)[${{ matrix.j }}::20]))
           P
-          python film/render.py out "$(cat fr.txt)" --w 1080 --spp 14 | grep -E '^[a-z]+ ([0-9]+|scene)'
+          python film/render.py out "$(cat fr.txt)" --w 1080 --spp 8 | grep -E '^[a-z]+ ([0-9]+|scene)'
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'f${{ matrix.j }}', path: out/*.jpg, compression-level: 0}
@@ -35,5 +35,5 @@ jobs:
         with: {path: a, merge-multiple: true}
       - run: |
           ls a | wc -l; tar -cf frames.tar -C a .
-          gh release create dua-langit-r${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
+          gh release create dua-langit-s${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
         env: {GH_TOKEN: '${{ github.token }}'}
