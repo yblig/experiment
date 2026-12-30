@@ -1,7 +1,7 @@
 name: dua-langit
-on: {push: {branches: [dua-langit]}}
+on: {push: {branches: [dua-langit-2]}}
 permissions: {contents: write}
-concurrency: {group: dua-langit, cancel-in-progress: true}
+concurrency: {group: dua-langit-2, cancel-in-progress: true}
 jobs:
   r:
     runs-on: ubuntu-24.04
@@ -35,5 +35,5 @@ jobs:
         with: {path: a, merge-multiple: true}
       - run: |
           ls a | wc -l; tar -cf frames.tar -C a .
-          gh release create dua-langit-${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
+          gh release create dua-langit-r${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
         env: {GH_TOKEN: '${{ github.token }}'}

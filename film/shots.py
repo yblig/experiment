@@ -48,7 +48,7 @@ def cctv():
 def dash():
     fog('F4C6A0',.003); day(1); A=town(PAL_A,4,'A'); place(A); place(A,(0,160,0)); c=Cam(66); P=skyplanet(165,(0,420,215),.2)
     B=Buf(); r=mat('D7263D',fog=False,rough=.2); B.box(0,2.6,2.0,4.8,3.4,.5,r,True); B.box(0,.75,2.35,5.6,.5,.3,mat('15161A',fog=False)); hood=dyn(B.obj('kap',bevel=.05))
-    G=crowd(9,21); rng=random.Random(6); q=[(rng.choice([-6.5,-5.5,6,7]),-40+i*13,rng.uniform(5,8)) for i in range(9)]; cs=[car(x) for x in('F3A712','3C91E6','7FB069')]
+    G=crowd(9,21); rng=random.Random(6); q=[(rng.choice([-11,-9.8,10,11.5]),-40+i*13,rng.uniform(5,8)) for i in range(9)]; cs=[car(x) for x in('F3A712','3C91E6','7FB069')]
     B=Buf(); w=mat('E4572E')
     for i in range(6): B.box(0,0,i*1.25,9,7,1.19,w)
     B.box(0,0,7.5,9.6,7.6,.7,mat('FFFFFF'),True); B.box(-1.8,-3.5,2.5,2.4,.5,2.6,mat('9BD7F0')); B.box(1.8,-3.5,2.5,2.4,.5,2.6,mat('FFD98A',emit=1.4)); H=dyn(B.obj('rumah'))
@@ -133,8 +133,9 @@ def drone():
     B=Buf(); k=mat('1B1D22',fog=False)
     for s in(-1,1): B.box(s*1.35,1.9,1.55,1.5,.16,.14,k); B.cyl(s*1.9,1.9,1.6,.22,.3,k)
     dr=dyn(B.obj('dron')); dr.parent=c.o; dr.rotation_euler=(-math.pi/2,0,0)
+    D.q=[d for d in D.q if not(abs(d[1]-1.5)<9 and -48<d[2]<8) or d[0].hide_set(False) or setattr(d[0],'hide_render',True)]
     def f(t):
-        s=shake(t,.12); u=t/1.8; z=9+36*ss(-.3,1.9,t); c.ang((-1+s[0],-34+16*t,z),.25-.55*ss(0,1.8,t),-.75+1.45*ss(.15,1.6,t),.25*math.sin(t*2)+s[2]*.2)
+        s=shake(t,.12); u=t/1.8; z=9+36*ss(-.3,1.9,t); c.ang((1.5+s[0],-34+16*t,z),.25-.55*ss(0,1.8,t),-.75+1.45*ss(.15,1.6,t),.25*math.sin(t*2)+s[2]*.2)
         for g,(x,y,h) in zip(G,q): g.set((x+2*math.sin(-h)*-t*3,y+9*math.cos(h)*t,.2),h,1,t,sp=17,arms=(2.9,2.9,.3))
         for i,o in enumerate(cs): o.location=((-1)**i*5,4+i*9,3+9*t+i*4); o.rotation_euler=(.6*t+i,.4*t,.5*i)
         D.set(t)
@@ -168,7 +169,7 @@ def other():
         aim(a,(1.4,-3.0,-1.6),(.75+.22*math.sin(t*12),-.35-2.4*z,-3.0)); D.set(t)
     return f
 def face():
-    fog('FFD0B0',.0030); day(1); A=town(PAL_A,4,'A'); Ob=town(PAL_B,11,'B'); openground(A,Ob); upsun(4); place(A); O=place(Ob,(0,0,60),True); dyn(O); c=Cam(42); H=hero(); G=crowd(8,41); rng=random.Random(2); q=[((-1)**i*rng.uniform(3.6,8),-40+i*4,rng.uniform(9,13)) for i in range(8)]; D=Debris(70,12,(-12,12,-40,-2),(.3,16),size=.45,up=3.5); point((2.5,9,6.5),900,'FF9EDB',2); point((-3,8,3),260,'FFD9A8',2)
+    fog('FFD0B0',.0030); day(1); A=town(PAL_A,4,'A'); Ob=town(PAL_B,11,'B'); openground(A,Ob); upsun(4); place(A); O=place(Ob,(0,0,60),True); dyn(O); c=Cam(58); H=hero(); G=crowd(8,41); rng=random.Random(2); q=[((-1)**i*rng.uniform(3.6,8),-40+i*4,rng.uniform(9,13)) for i in range(8)]; D=Debris(70,12,(-12,12,-40,-2),(.3,16),size=.45,up=3.5); point((2.5,9,6.5),900,'FF9EDB',2); point((-3,8,3),260,'FFD9A8',2)
     c.d.dof.use_dof=True; c.d.dof.aperture_fstop=.22
     def f(t):
         s=shake(t,.035); c.look((1.1-.5*t+s[0],9.6-1.6*t,4.3+s[1]),(0,0,4.85),s[2]*.3); c.d.dof.focus_distance=8.6-1.6*t
@@ -217,7 +218,7 @@ def snap():
     B=Buf(); B.cyl(0,0,-3,7,3.2,mat('FFE066',emit=.5,fog=False)); st=B.obj('stud')
     def f(t):
         w=1.2*math.exp(-t*5)*math.cos(t*24); g=50+w; a.location=(0,0,-g/2-6); b.location=(0,0,g/2-6); ha.location=a.location; hb.location=b.location; st.location=(0,0,-4.4)
-        a.rotation_euler=(.2,.1,.5+t*.09); b.rotation_euler=(math.pi+.3,.2,.2+t*.09); c.look((6-3*t,-134-3*t,6),(0,0,4),.02); D.set(t)
+        a.rotation_euler=(.2,.1,.5+t*.09); b.rotation_euler=(math.pi+.3,.2,.2+t*.09); c.look((6-3*t,-146-3*t,16),(0,0,14),.02); D.set(t)
         for o,*_ in D.q: o.location.z-=6
     return f
 SHOTS=dict(you=you,cctv=cctv,dash=dash,cat=cat,pilot=pilot,space=space,drone=drone,other=other,face=face,touch=touch,after=after,snap=snap)
