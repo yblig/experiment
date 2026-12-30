@@ -196,7 +196,8 @@ def tablets(z, F, rows=9, falling=True):
                 if falling and j >= rows - 3:      # new layers settling on top
                     t = int((j - rows + 3) * F * .22) + r.randint(0, 14)
                     loc = tuple(b.location)
-                    z.key(b, 1, location=(loc[0], loc[1], loc[2] + 2.4)); z.key(b, max(2, t), location=(loc[0], loc[1], loc[2] + 2.4)); z.key(b, max(2, t) + 18, location=loc)
+                    t = max(2, t); up = (loc[0], loc[1], loc[2] + .55)
+                    z.key(b, 1, location=up, scale=.001); z.key(b, t, location=up, scale=.001); z.key(b, t + 9, location=up, scale=1); z.key(b, t + 27, location=loc)
     return (rows - 1 - rows / 2) * H + H / 2
 
 
