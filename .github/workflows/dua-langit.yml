@@ -15,16 +15,16 @@ jobs:
           sudo apt-get update -qq || true; sudo apt-get install -y -qq libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libice6 >/dev/null || true
           for i in 1 2 3; do pip install -q bpy==5.3.1 && break; sleep 5; done
           python - <<'P' > fr.txt
-          fs=range(648)
+          fs=range(660)
           try:
               t=open('only.txt').read().strip(); fs=[f for p in t.split(',') for a,*b in [p.split('-')] for f in range(int(a),int(b[0] if b else a)+1)]
           except FileNotFoundError: pass
           print(','.join(str(f) for f in list(fs)[${{ matrix.j }}::20]))
           P
-          python film/render.py out "$(cat fr.txt)" --w 1080 --spp 8 | grep -E '^[a-z]+ ([0-9]+|scene)'
+          python film/render.py out "$(cat fr.txt)" --w 864 --spp 8 --noblur | grep -E '^[a-z]+ ([0-9]+|scene)'
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'f${{ matrix.j }}', path: out/*.jpg, compression-level: 0}
+        with: {name: 'f${{ matrix.j }}', path: out/*, compression-level: 0}
   out:
     needs: r
     if: always()
@@ -35,5 +35,5 @@ jobs:
         with: {path: a, merge-multiple: true}
       - run: |
           ls a | wc -l; tar -cf frames.tar -C a .
-          gh release create dua-langit-s${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
+          gh release create dua-langit-v2-${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
         env: {GH_TOKEN: '${{ github.token }}'}

@@ -37,7 +37,7 @@ class Buf:
         i=len(s.v); a,b=w/2,d/2; k=s.mi(m)
         s.v+=[(x-a,y-b,z),(x+a,y-b,z),(x+a,y+b,z),(x-a,y+b,z),(x-a,y-b,z+h),(x+a,y-b,z+h),(x+a,y+b,z+h),(x-a,y+b,z+h)]
         s.f+=[(i,i+3,i+2,i+1),(i+4,i+5,i+6,i+7),(i,i+1,i+5,i+4),(i+1,i+2,i+6,i+5),(i+2,i+3,i+7,i+6),(i+3,i,i+4,i+7)]; s.m+=[k]*6
-        if studs:
+        if False:
             nx,ny=max(1,round(w)),max(1,round(d))
             for p in range(nx):
                 for q in range(ny): s.cyl(x-a+(p+.5)*w/nx,y-b+(q+.5)*d/ny,z+h,.3,.2,m)
@@ -62,47 +62,39 @@ def dyn(o): DYN.append(o); o.rotation_mode='XYZ'; return o
 PAL_A=dict(g1='4FA83D',g2='5DB848',road='4A4E57',walk='B9BDC4',line='F2E7B8',b=['E4572E','F3A712','3C91E6','F7F3E3','A8C686','D77A61','7FB7BE','EFC7C2'],trunk='7A4B2A',leaf=['3E8E3A','58A83F','2F7A44'],trim='FFFFFF')
 PAL_B=dict(g1='A46BD6',g2='B47CE4',road='F0DFC0',walk='6C5B8C',line='E0607E',b=['2EC4B6','FF9FB2','6A4C93','FFE066','F25F5C','70C1B3','C6D8FF','4D9DE0'],trunk='E8E1EF',leaf=['FF8C42','FFB347','F2643D'],trim='3B2C59')
 def building(B,rng,P,x,y,w,d,n,face):
-    c=rng.choice(P['b']); m1=mat(c); r=srgb(c)
-    z=.2; tr=mat(P['trim'])
-    for i in range(n*4):                       # susunan bata per lapis 1.25
-        ins=.0 if i%2 else .06
-        B.box(x,y,z+i*1.25,w-ins,d-ins,1.19,m1)
-    B.box(x,y,z,w-.4,d-.4,n*5,m1); H=z+n*5
-    B.box(x,y,H,w+.6,d+.6,.7,tr,True)
+    c=rng.choice(P['b']); m1=mat(c,rough=.55); z=.2; tr=mat(P['trim'],rough=.5); H=z+n*5
+    B.box(x,y,z,w,d,n*5,m1); B.box(x,y,z,w+.5,d+.5,.8,tr); B.box(x,y,H,w+.8,d+.8,.7,tr)
     glass=mat('9BD7F0',rough=.08); lit=mat('FFD98A',emit=1.4)
     for f in range(n):
         for sx in (-1,1):
-            k=int(d//4)
+            k=max(1,int(d//5))
             for j in range(k):
-                yy=y-d/2+(j+.5)*d/k; zz=z+f*5+1.5
-                if f==0 and sx==face and j==k//2:
-                    B.box(x+sx*w/2,yy,z,.5,2.6,4,tr); B.box(x+sx*w/2,yy,z,.7,2,3.6,mat('5B3A29')); continue
-                B.box(x+sx*w/2,yy,zz-.2,.35,2.5,2.9,tr); B.box(x+sx*w/2,yy,zz,.5,2.1,2.5,lit if rng.random()<.3 else glass)
-        k=int(w//4)
+                yy=y-d/2+(j+.5)*d/k; zz=z+f*5+1.4
+                if f==0 and sx==face and j==k//2: B.box(x+sx*w/2,yy,z,.6,3,4.2,tr); B.box(x+sx*w/2,yy,z,.8,2.4,3.8,mat('5B3A29')); continue
+                B.box(x+sx*w/2,yy,zz,.3,3.2,2.7,lit if rng.random()<.3 else glass)
+        k=max(1,int(w//5))
         for sy in (-1,1):
-            for j in range(k):
-                xx=x-w/2+(j+.5)*w/k; zz=z+f*5+1.5
-                B.box(xx,y+sy*d/2,zz-.2,2.5,.35,2.9,tr); B.box(xx,y+sy*d/2,zz,2.1,.5,2.5,lit if rng.random()<.3 else glass)
-    if rng.random()<.6:                        # kanopi toko
-        a,b=mat('FFFFFF'),mat(rng.choice(P['b']))
-        for j in range(int(d)): B.box(x+face*(w/2+1.2),y-d/2+j+.5,5,2.4,1,.5,a if j%2 else b)
-    if (rng.random()<.6)*(not(x==25 and abs(y)==25)): B.box(x+rng.uniform(-2,2),y+rng.uniform(-2,2),H+.7,3,3,2.4,mat('C9CDD2'),True)
+            for j in range(k): B.box(x-w/2+(j+.5)*w/k,y+sy*d/2,z+f*5+1.4,3.2,.3,2.7,lit if rng.random()<.3 else glass)
+    if rng.random()<.6: B.box(x+face*(w/2+1.3),y,5,2.6,d-1,.35,mat(rng.choice(P['b']),rough=.5))
     return H+.7
+ICO=None
+def ico(sub):
+    import bmesh
+    b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=sub,radius=1); v=[tuple(q.co) for q in b.verts]; f=[tuple(q.index for q in p.verts) for p in b.faces]; b.free(); return v,f
+def ball(B,x,y,z,r,m,sq=1):
+    global ICO
+    ICO=ICO or ico(2); i=len(B.v); B.v+=[(x+a*r,y+b*r,z+c*r*sq) for a,b,c in ICO[0]]; B.f+=[tuple(i+q for q in p) for p in ICO[1]]; B.m+=[B.mi(m)]*len(ICO[1])
 def tree(B,rng,P,x,y,s=1):
-    t=mat(P['trunk']); c=mat(rng.choice(P['leaf'])); h=rng.choice([3,4,5])*s
-    B.box(x,y,.2,1,1,h,t); B.box(x,y,h,5,5,1.6,c,True); B.box(x,y,h+1.6,4,4,1.5,c,True); B.box(x,y,h+3.1,2,2,1.3,c,True)
+    t=mat(P['trunk'],rough=.7); c=mat(rng.choice(P['leaf']),rough=.7); h=rng.choice([4,5,6])*s
+    B.box(x,y,.2,1,1,h,t); ball(B,x,y,h+1.6,2.7,c,.9); ball(B,x+1.1,y+.7,h+3,1.7,c)
 def lamp(B,x,y,sx):
     m=mat('2D3142'); B.box(x,y,.2,.5,.5,9,m); B.box(x+sx*1.2,y,9,3,.5,.4,m); B.box(x+sx*2.3,y,8.6,1.1,.8,.4,mat('FFE9B0',emit=4))
 def chunk(P,c,studs=True):
-    B=Buf(); m=mat(c); B.box(0,0,-1,8,8,1.2,m)
-    if studs:
-        for p in range(8):
-            for q in range(8): B.cyl(p-3.5,q-3.5,.2,.3,.2,m)
-    return B.obj('chunk',link=False).data
+    B=Buf(); B.box(0,0,-1,8,8,1.2,mat(c,rough=.75)); return B.obj('chunk',link=False).data
 def town(P,seed,name):
     """satu petak kota 160x160; jalan utama sejajar Y di x=0, jalan silang di y=0"""
     col=bpy.data.collections.new(name); rng=random.Random(seed)
-    g=[chunk(P,P['g1']),chunk(P,P['g2'])]; rd=chunk(P,P['road'],False); wk=chunk(P,P['walk'])
+    g=[chunk(P,P['g1'])]*2; rd=chunk(P,P['road'],False); wk=chunk(P,P['walk'])
     for i in range(20):
         for j in range(20):
             x,y=-76+8*i,-76+8*j
@@ -144,29 +136,32 @@ def place(col,loc=(0,0,0),flip=False):
     e=empty('inst'); e.instance_type='COLLECTION'; e.instance_collection=col; e.location=loc; e.rotation_mode='XYZ'
     if flip: e.rotation_euler=(math.pi,0,0)
     return e
-def planet(R,cols,seed,haze=0,hazecol=None,fog=False):
-    """planet voxel, stud menghadap keluar"""
-    B=Buf(); ms=[mat(c,fog=fog,haze=haze,hazecol=hazecol) for c in cols]   # laut, darat, darat2, pasir, salju
-    r=int(R)+1; dirs=[(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)]
-    for i in range(-r,r+1):
-        for j in range(-r,r+1):
-            for k in range(-r,r+1):
-                d2=i*i+j*j+k*k
-                if d2>R*R or d2<(R-2.2)**2: continue
-                u=Vector((i,j,k)).normalized(); n=noise.fractal(u*1.7+Vector((seed,seed*2,7)),1,2,4)
-                mi=0 if n<.02 else 3 if n<.08 else 1 if n<.38 else 2
-                if abs(u.z)>.9: mi=4
-                for a in dirs:
-                    q=(i+a[0],j+a[1],k+a[2])
-                    if q[0]**2+q[1]**2+q[2]**2<=R*R: continue
-                    ax=[t for t in range(3) if a[t]][0]; sg=a[ax]; t1,t2=[t for t in range(3) if t!=ax]
-                    def P(p1,p2,h):
-                        v=[i,j,k]; v[ax]+=sg*(.5+h); v[t1]+=p1; v[t2]+=p2; return tuple(v)
-                    s=len(B.v); K=B.mi(ms[mi]); B.v+=[P(-.5,-.5,0),P(.5,-.5,0),P(.5,.5,0),P(-.5,.5,0)]; B.f.append((s,s+1,s+2,s+3)); B.m.append(K)
-                    s=len(B.v); N=8; rg=[(math.cos(2*math.pi*z/N)*.3,math.sin(2*math.pi*z/N)*.3) for z in range(N)]
-                    B.v+=[P(p,q_,0) for p,q_ in rg]+[P(p,q_,.2) for p,q_ in rg]
-                    B.f+=[(s+z,s+(z+1)%N,s+N+(z+1)%N,s+N+z) for z in range(N)]+[tuple(range(s+N,s+2*N))]; B.m+=[K]*(N+1)
-    return B.obj('planet')
+def planet(R,cols,seed,haze=0,hazecol=None,fog=False,parts=1,sub=6):
+    """bola low poly, daratan nongol; parts>1 = pecahan buat ledakan"""
+    V,Fc=ico(sub); ms=[mat(c,fog=fog,haze=haze,hazecol=hazecol,rough=(.22 if i==0 else .75)) for i,c in enumerate(cols)]
+    rock=mat('4A2A26',fog=False,rough=.9); lava=mat('FF4A08',emit=1.5,fog=False)
+    r=random.Random(seed); sd=[Vector((r.gauss(0,1),r.gauss(0,1),r.gauss(0,1))).normalized() for _ in range(parts)]
+    info=[]; edge={}
+    for i,f in enumerate(Fc):
+        u=(Vector(V[f[0]])+Vector(V[f[1]])+Vector(V[f[2]])).normalized(); n=noise.fractal(u*1.6+Vector((seed,seed*2,7)),1,2,5)
+        mi=0 if n<.02 else 3 if n<.06 else 1 if n<.36 else 2
+        if abs(u.z)>.93: mi=4
+        g=max(range(parts),key=lambda q:sd[q].dot(u)+.10*noise.noise(u*5+sd[q]*9)) if parts>1 else 0
+        info.append((mi,R*(1 if mi==0 else 1.012 if mi==3 else 1.028 if mi in(1,4) else 1.05),g))
+        for a in range(3): edge.setdefault(frozenset((f[a],f[(a+1)%3])),[]).append(i)
+    Bs=[Buf() for _ in range(parts)]; inn=R*.5
+    for i,f in enumerate(Fc):
+        mi,h,g=info[i]; B=Bs[g]; s=len(B.v); B.v+=[tuple(c*h for c in V[q]) for q in f]; B.f.append((s,s+1,s+2)); B.m.append(B.mi(ms[mi]))
+        if parts>1: s=len(B.v); B.v+=[tuple(c*inn for c in V[q]) for q in f]; B.f.append((s+2,s+1,s)); B.m.append(B.mi(lava))
+        for a in range(3):
+            p,q=f[a],f[(a+1)%3]; o=[j for j in edge[frozenset((p,q))] if j!=i][0]
+            if info[o][2]!=g:
+                for lo,hi,mm in((R*.86,h,rock),(inn,R*.86,lava)):
+                    s=len(B.v); B.v+=[tuple(c*lo for c in V[p]),tuple(c*lo for c in V[q]),tuple(c*hi for c in V[q]),tuple(c*hi for c in V[p])]; B.f.append((s,s+1,s+2,s+3)); B.m.append(B.mi(mm))
+            elif info[o][1]<h:
+                lo=info[o][1]; s=len(B.v); B.v+=[tuple(c*lo for c in V[p]),tuple(c*lo for c in V[q]),tuple(c*h for c in V[q]),tuple(c*h for c in V[p])]; B.f.append((s,s+1,s+2,s+3)); B.m.append(B.mi(ms[mi]))
+    if parts==1: return Bs[0].obj('planet')
+    return [(B.obj('pecahan'),d) for B,d in zip(Bs,sd) if B.v]
 EARTH=['2F7FD6','4FA83D','2F8A4A','F0D58A','FFFFFF']; OTHER=['7B4FC9','FF9A4D','F2647E','FFE7A8','D8FFF6']
 def halo(R,col,strength):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=R); o=bpy.context.object
@@ -183,7 +178,7 @@ class Guy:
     def __init__(s,skin,shirt,pants,hair='cap',hc='2B2B2B',mouth='o',stripe='FFFFFF',flip=False,fog=True):
         sk,sh,pa,hm,bk=[mat(c,fog=fog,rough=.4) for c in (skin,shirt,pants,hc,'16161A')]; st=mat(stripe,fog=fog); wh=mat('FFFFFF',fog=fog)
         s.root=dyn(empty('guy')); s.body=dyn(empty('body')); s.body.parent=s.root
-        def part(f,loc,bev=.06):
+        def part(f,loc,bev=.09):
             B=Buf(); f(B); o=B.obj('p',bevel=bev); o.parent=s.body; o.location=loc; return dyn(o)
         def tor(B): B.box(0,0,0,1.98,.98,1.98,sh); B.box(0,.5,.9,1.98,.04,.4,st); B.box(0,-.5,.9,1.98,.04,.4,st); B.box(0,.5,.2,1.1,.06,.45,sh)
         s.torso=part(tor,(0,0,2))
@@ -192,32 +187,39 @@ class Guy:
         s.lL=part(leg,(-.5,0,2)); s.lR=part(leg,(.5,0,2)); s.aL=part(arm,(-1.5,0,3.5)); s.aR=part(arm,(1.5,0,3.5))
         B=Buf(); B.box(0,0,0,1.3,1.2,1.25,sk); s.head=B.obj('head',bevel=.28); s.head.parent=s.body; s.head.location=(0,0,4); dyn(s.head)
         F=Buf()
-        for x in (-.28,.28): F.box(x,.6,.62,.17,.06,.3,bk); F.box(x+.04,.635,.8,.06,.03,.07,wh)
-        s.F=F.obj('eyes'); s.F.parent=s.head
+        for x in (-.27,.27): ball(F,x,.6,.72,.105,bk,1.55); ball(F,x+.035,.69,.80,.035,wh)
+        s.F=F.obj('eyes'); s.F.parent=s.head; s.F.data.shade_smooth()
         s.mo={}
-        for k in ('o','s','f'):
+        def arc(M,r,a0,a1,cz,th=.035):
+            for q in range(9):
+                a=math.radians(a0+(a1-a0)*q/8); ball(M,r*math.cos(a),.605,cz+r*math.sin(a),th,bk)
+        for key in ('o','s','f','x'):
             M=Buf()
-            if k=='o': M.box(0,.6,.2,.3,.05,.27,bk); M.box(0,.62,.2,.18,.04,.09,mat('E8505B',fog=fog))
-            elif k=='s': M.box(0,.6,.22,.42,.05,.09,bk); M.box(-.24,.6,.27,.1,.05,.13,bk); M.box(.24,.6,.27,.1,.05,.13,bk)
-            else: M.box(0,.6,.27,.36,.05,.08,bk)
-            o=M.obj('m'); o.parent=s.head; s.mo[k]=o
+            if key=='o': ball(M,0,.57,.33,.13,bk,1.2); ball(M,0,.63,.27,.075,mat('E8505B',fog=fog),.7)
+            elif key=='s': arc(M,.21,200,340,.42)
+            elif key=='x': arc(M,.17,25,155,.22)
+            else: M.box(0,.6,.3,.3,.04,.05,bk)
+            o=M.obj('m'); o.parent=s.head; o.data.shade_smooth(); s.mo[key]=o
         s.mouth(mouth)
-        for x in (-.28,.28):
-            W=Buf(); W.box(0,0,0,.24,.05,.06,bk); w=W.obj('brow'); w.parent=s.head; w.location=(x,.61,.97); w.rotation_euler=(0,.38 if x<0 else -.38,0)
-            pass
+        for x in (-.27,.27):
+            W=Buf(); W.box(0,0,0,.24,.04,.055,bk); w=W.obj('brow',bevel=.02); w.parent=s.head; w.location=(x,.62,1.0); w.rotation_euler=(0,-.35 if x<0 else .35,0)
+        T=Buf(); tb=mat('7FD4FF',fog=fog,rough=.05,emit=.35)
+        for x in (-.27,.27): T.box(x,.61,.18,.09,.03,.36,tb); ball(T,x,.63,.16,.075,tb,1.2)
+        s.tears=T.obj('air mata',bevel=.012); s.tears.parent=s.head; s.tears.hide_render=True
         T=Buf()
-        if hair=='beanie': T.box(0,-.02,.98,1.44,1.36,.42,hm); T.box(0,-.02,1.4,1.2,1.1,.25,hm); T.box(0,-.02,.95,1.52,1.44,.2,st); T.cyl(0,-.02,1.65,.3,.3,st)
-        elif hair=='cap': T.box(0,-.02,1.02,1.42,1.34,.36,hm); T.box(0,.8,1.02,1.2,.55,.1,hm); T.cyl(0,0,1.38,.3,.15,hm)
-        elif hair=='long': T.box(0,-.04,1.1,1.46,1.36,.32,hm,False); T.box(0,-.62,-.5,1.4,.3,1.7,hm); T.box(-.72,-.2,0,.2,.9,1.2,hm); T.box(.72,-.2,0,.2,.9,1.2,hm)
+        if hair=='beanie': T.box(0,-.02,.92,1.46,1.38,.72,hm); H2=Buf(); H2.box(0,-.02,.9,1.54,1.46,.24,st); q=H2.obj('lipat',bevel=.09); q.parent=s.head; s.lip=q; ball(T,0,-.02,1.76,.22,st)
+        elif hair=='cap': T.box(0,-.02,.98,1.44,1.36,.46,hm); T.box(0,.85,.98,1.1,.6,.1,hm)
+        elif hair=='long': T.box(0,-.04,1.0,1.48,1.38,.45,hm); T.box(0,-.62,-.5,1.42,.34,1.8,hm); T.box(-.74,-.2,0,.22,.9,1.3,hm); T.box(.74,-.2,0,.22,.9,1.3,hm)
         elif hair=='spike':
-            for i in (-1,0,1):
-                for j in (-1,0,1): T.box(i*.45,j*.42,1.1,.4,.38,.3+.2*((i+j)%2),hm)
-        elif hair=='bun': T.box(0,-.04,1.08,1.44,1.34,.34,hm); T.box(0,-.4,1.42,.6,.6,.5,hm)
-        s.hat=T.obj('hair',bevel=.05); s.hat.parent=s.head
+            ball(T,0,-.05,1.05,.76,hm,.62)
+            for a in range(5): ball(T,-.44+a*.22,.38,1.24+.08*(a%2),.2,hm)
+        elif hair=='bun': T.box(0,-.04,1.0,1.46,1.36,.46,hm); ball(T,0,-.35,1.62,.36,hm)
+        s.hat=T.obj('hair',bevel=.17 if hair=='beanie' else .1); s.hat.parent=s.head; s.tag=None; s.says=[]
         s.root.rotation_euler=(math.pi if flip else 0,0,0); s.flip=flip
         s.ph=random.random()*6.28
     def mouth(s,k):
         for q,o in s.mo.items(): o.hide_render=o.hide_viewport=(q!=k)
+    def cry(s,on=True): s.tears.hide_render=not on
     def set(s,pos,head=0,run=0,t=0,sp=11,arms=None,pitch=0,yaw=0,lean=0,bob=1,legs=None):
         p=s.ph+t*sp; s.root.location=pos; s.root.rotation_euler=(math.pi if s.flip else 0,0,-head if s.flip else head)
         a=math.sin(p)*run; s.lL.rotation_euler=(a,0,0); s.lR.rotation_euler=(-a,0,0)
