@@ -11,3 +11,6 @@ const L={};
 export function loop(slot,n,bus='a',v=1,f=1.6){if(!A)return;const c=L[slot];if(c&&c.n===n)return;if(c){c.g.gain.setTargetAtTime(0,A.currentTime,f/3);const s=c.s;setTimeout(()=>{try{s&&s.stop()}catch(e){}},f*1500)}if(!n){L[slot]=null;return}const g=A.createGain();g.gain.value=0;g.connect(G[bus]);const o=L[slot]={n,g};load(n).then(b=>{b=B[n];if(!b||L[slot]!==o)return;const s=A.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start();o.s=s;g.gain.setTargetAtTime(v,A.currentTime,f/3)})}
 export const music=n=>loop('m',n,'m',.75,1.2),amb=n=>loop('a',n,'a',1),amb2=(n,v=1)=>loop('b',n,'a',v);
 document.addEventListener('visibilitychange',()=>{if(A)document.hidden?A.suspend():A.resume()});
+
+// suara mesin mobil, nadanya ngikut kecepatan
+let EN=null;export function engine(v,r=1){if(!A)return;if(!v){if(EN&&EN.s){EN.g.gain.setTargetAtTime(0,A.currentTime,.1);const s=EN.s;setTimeout(()=>{try{s.stop()}catch(e){}},500)}EN=null;return}if(!EN){const o=EN={g:A.createGain()};o.g.gain.value=0;o.g.connect(G.s);load('engine').then(()=>{if(EN!==o||!B.engine)return;const s=o.s=A.createBufferSource();s.buffer=B.engine;s.loop=true;s.loopStart=.1;s.loopEnd=.1+60/(74/1.2);s.connect(o.g);s.start()})}EN.g.gain.setTargetAtTime(v*.42,A.currentTime,.06);if(EN.s)EN.s.playbackRate.setTargetAtTime(r,A.currentTime,.05)}

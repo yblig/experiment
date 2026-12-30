@@ -1,4 +1,5 @@
 // Semua data game: rarity, biome, hewan, mutasi, toko.
+import {bio2,TREAD2} from './data2.js';
 export const RAR=[
  {n:'Common',c:'#b9c4cf',hatch:8,m:1},{n:'Uncommon',c:'#58d36b',hatch:20,m:2.2},{n:'Rare',c:'#3fa7ff',hatch:45,m:4.6},{n:'Epic',c:'#b25cff',hatch:90,m:9.5},
  {n:'Legendary',c:'#ffb21f',hatch:180,m:19},{n:'Mythic',c:'#ff4d6d',hatch:360,m:38},{n:'Cosmic',c:'#7d7bff',hatch:720,m:78},{n:'Secret',c:'#e8e8ff',hatch:1200,m:160},
@@ -154,7 +155,8 @@ export const BIOMES=[
  ['anjingbalon','Anjing Balon',8,q({c1:0xff2a5a,c2:0xff5a80,mt:[.21,.35,.08],ear:'long',inner:0xff5a80,tail:'puff',tt:0xff2a5a,tr:.2,h:.36,leg:.15,L:.85,w:.27,hr:.3,sn:.2,snr:.18,nose:0xff2a5a,iris:0x1a0a10,claw:0xff2a5a,cheek:0xff2a5a},2.5)],
  ['singapiala','Singa Piala',9,q({c1:0xffc22a,c2:0xffdc6a,mt:[.21,1,.05],ear:'round',mane:0xffa81f,mane2:0xffe27a,me:.3,tail:'long',tuft:0xffe27a,hr:.35,w:.34,h:.46,glow:1,iris:0x3ae0ff,er:.2,fang:.08,halo:0xffe27a,wing:{c:0xffe27a,c2:0xffc22a,tip:0xffffff,s:1.1,e:.4,me:.8},claw:0xffffff},3)]]}
 ];
-export const PETS={};BIOMES.forEach((b,bi)=>b.pets.forEach((p,i)=>{PETS[p[0]]={id:p[0],n:p[1],r:p[2],spec:p[3],b:bi,i}}));
+BIOMES.push(...bio2({q,bd,f,sp,dn,bp,jl,cr}));
+export const PETS={};BIOMES.forEach((b,bi)=>b.pets.forEach((p,i)=>{PETS[p[0]]={id:p[0],n:p[1],r:p[2],spec:p[3],vo:p[4],b:bi,i}}));
 export const PLAYER={b:'biped',s:1.75,o:{c1:0x2b2f3d,c2:0xffcf9e,hdc:0xf2bd8c,fc:0,ac:0x2b2f3d,hc3:0xf2bd8c,lc:0x3f4a63,foot:0xffc93c,h:.36,w:.23,bh:.3,hr:.31,arm:.07,armL:.4,leg:.09,belly:0,ear:'none',iris:0x3a2415,cap:0x1fae8a,cap2:0x15806a,pack:0xffb21f,pack2:0xe8901a,scarf:0x1fae8a,brow:0x4a2a18,blush:1,er:.19}};
 export const BOTSKIN=[[0x5a2f8a,0xc04aff],[0x7a3a1c,0xff8a2a],[0x1c4a7a,0x4ac0ff],[0x7a1c44,0xff5a9a],[0x3a5a1c,0x9ae04a]];
 // bobot telur per urutan hewan di biome
@@ -162,11 +164,11 @@ export const WEI=[34,24,17,12,8,4,1.2];
 export const petIncome=p=>{const P=PETS[p.id];return 4*Math.pow(6.2,P.b)*RAR[P.r].m/RAR[BIOMES[P.b].pets[0][2]].m*(1+.35*P.i)*SIZES[p.z||0].x*(1+(p.m||[]).reduce((a,m)=>a+MUT[m].x-1,0))};
 export const sellPrice=p=>Math.floor(petIncome(p)*75);
 const REQ=BIOMES.map(b=>b.req);
-export const TREAD=['Papan Kayu','Karet Butut','Besi Karatan','Baja Mantap','Turbo','Es Abadi','Magma','Arus Laut','Fosil','Petir','Galaksi','Sakura','Surgawi','Gula','Arwah'].map((n,i)=>({n,c:[0x9a6b3f,0x3a3f4a,0x8a5a3a,0x9aa8b8,0x2a8aff,0x8fe8ff,0xff5a1f,0x1fb8c8,0xc9b07a,0xffe04a,0x9a5aff,0xff8ab8,0xffe9a0,0xff7ad0,0x3affb0][i],rate:REQ[i+1]/(360*Math.pow(1.28,i)),cost:i?Math.round(600*Math.pow(8.4,i-1)*(i>1?2.4:1)):0}));
+export const TREAD=['Papan Kayu','Karet Butut','Besi Karatan','Baja Mantap','Turbo','Es Abadi','Magma','Arus Laut','Fosil','Petir','Galaksi','Sakura','Surgawi','Gula','Arwah',...TREAD2.map(t=>t[0])].map((n,i)=>({n,c:[0x9a6b3f,0x3a3f4a,0x8a5a3a,0x9aa8b8,0x2a8aff,0x8fe8ff,0xff5a1f,0x1fb8c8,0xc9b07a,0xffe04a,0x9a5aff,0xff8ab8,0xffe9a0,0xff7ad0,0x3affb0,...TREAD2.map(t=>t[1])][i],rate:REQ[i+1]/(360*Math.pow(1.28,Math.min(i,14))*Math.pow(1.05,Math.max(0,i-14))),cost:i?Math.round(600*Math.pow(8.4,Math.min(i,14)-1)*(i>1?2.4:1)*Math.pow(6.9,Math.max(0,i-14))):0}));
 export const TRAILS=[['Polos',1,0,0xffffff,0xffffff],['Rumput',1.15,900,0x6fe05a,0xd8ff9a],['Air',1.3,1.2e4,0x3fb8ff,0xc8f4ff],['Pasir Emas',1.45,1.2e5,0xffc93c,0xfff0b0],['Racun',1.6,1e6,0x8aff3a,0x2a9a3a],['Es',1.8,9e6,0x9af0ff,0xffffff],['Api',2,8e7,0xff4a10,0xffe04a],['Petir',2.2,7e8,0x5ad8ff,0xfff27a],['Galaksi',2.5,6e9,0x8a4aff,0xff7af0],['Sakura',2.8,6e10,0xff8ab8,0xffffff],['Pelangi',3.2,6e11,0xff3a6a,0x3affd0],['Dewa',4,8e12,0xffe27a,0xffffff]].map(([n,x,cost,a,b])=>({n,x,cost,a,b}));
-export const fmt=n=>{if(!isFinite(n))return'∞';if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];let i=Math.min(u.length-1,Math.floor(Math.log10(n)/3));const v=n/Math.pow(1000,i);return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+u[i]};
+export const fmt=n=>{if(!isFinite(n))return'∞';if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qd'];let i=Math.min(u.length-1,Math.floor(Math.log10(n)/3));const v=n/Math.pow(1000,i);return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+u[i]};
 export const ftime=s=>{s=Math.max(0,Math.ceil(s));if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m '+(s%60)+'s';return Math.floor(s/3600)+'j '+Math.floor(s%3600/60)+'m'};
-export const moveOf=s=>11+5.2*Math.log10(1+s/11);
+export const moveOf=s=>{const l=Math.log10(1+s/11);return 11+5.2*Math.min(l,13)+2.4*Math.max(0,l-13)};
 export const CYC=300,NIGHT=15;
 export const rng=s=>{s|=0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 export const EVENTS=[
@@ -179,7 +181,7 @@ export const EVENTS=[
  {id:'latihan',n:'Jam Latihan',d:'Treadmill dapet speed 2x',c:'#7dff8a'}];
 // suara imut tiap hewan: [file, pitch, durasi]
 const V={marshmallow:['yap',2,.2],gummy:['purr',1.6,.7],cupcake:['bubble',1.4],permenkaret:['bubble',2],rusapermen:['goat',1.9,.5],nagaeskrim:['lion',2,.8],kitsunegula:['cat',2.1],kelelawarkubur:['flap',1.7,.5],kucinghitam:['cat',1.2],labu:['monkey',1.6,.6],burungarwah:['owl',1.1],serigalaarwah:['wolf',1.1,1.6],kudaarwah:['horse',.95],nagatulang:['rattle',.7],rakunbot:['good',1.4],ikandrone:['bubble',2.2],kepitinglaser:['tick',1],anjingsiber:['bark',1.7],elangjet:['chicken',1.25],harimauneon:['lion',1.5,.9],nagamecha:['powerup',.8],bebekkaret:['duck',2],bonekaberuang:['purr',1.4,.8],robotkaleng:['perfect',.8],dinoplastik:['chicken',1.7],kudakayu:['horse',1.7],anjingbalon:['yap',1.2],singapiala:['lion',1.25],kelinci:['yap',2.1,.2],landak:['pig',1.9,.3],rubah:['yap',1.55,.4],rakun:['cat',1.7,.6],burunghantu:['owl',1.35],rusa:['goat',1.5,.6],harimau:['cat',.95],ikanmas:['bubble',1.6],bebek:['duck',1.35],katak:['frog',1.35],kura:['bubble',.9],berang:['yap',1.75],buaya:['hiss',.8],koinaga:['bubble',1.2],fennec:['yap',1.95],kadal:['hiss',1.7,.35],unta:['goat',.85],kalajengking:['rattle',1.6,.5],kobra:['rattle',1.1],elang:['chicken',2.1],singa:['lion',1.6],monyet:['monkey',1.4,1.1],tukan:['chicken',1.9],bunglon:['frog',1.9],tapir:['pig',1.5],kumbang:['cat',.8],komodo:['hiss',.7],gajah:['elephant',1.45],pinguin:['duck',1.75],anjinglaut:['bark',1.5],rubahsalju:['yap',1.7],bhsalju:['owl',1.6],beruangkutub:['bear',1.9,1.2],macansalju:['purr',1.3,1],mammoth:['elephant',1.1],salamander:['bubble',1.3],kelelawar:['flap',1.5,.6],babimagma:['pig',1.25],anjingneraka:['bark',1.15],golemlava:['rock',1.3],phoenix:['chicken',1.6],nagaapi:['lion',1.9,1],uburubur:['shimmer',1.5,.7],pari:['bubble',1.8],gurita:['bubble',1.1],hiu:['splash',1.2],anglerfish:['bubble',.7],kudalaut:['horse',1.8,.8],leviathan:['bear',1.1,1.6],raptor:['chicken',1.3],trike:['goat',.95],ptero:['chicken',1.15],stego:['pig',.9],ankylo:['pig',1.05],bronto:['elephant',.8],trex:['lion',1.35],dombaawan:['sheep',1.5],belut:['buzz',1.4,.4],gagak:['duck',.8],serigala:['wolf',1.35,1.3],kirin:['horse',1.25],griffin:['chicken',.95],nagabadai:['thunder2',1.8,1],kucingnebula:['cat',1.5],beruangair:['purr',1.8,.7],uburbintang:['sparkle',1.3],pausgalaksi:['elephant',.6],rubahmeteor:['yap',1.4],unicorn:['horse',1.45],nagagalaksi:['lion',1.15],panda:['sheep',1.9,.5],tanuki:['yap',1.45],bangau:['duck',1.2],rusasakura:['goat',1.7],koiemas:['shimmer',1.3,.8],nagatimur:['sparkle',.9],kitsune:['cat',1.9],malaikatdomba:['sheep',1.75],ibliskecil:['monkey',1.8,.6],cerberus:['bark',.9],pegasus:['horse',1.55],ularabyss:['rattle',.8],seraf:['shimmer',1.1],nagadewa:['lion',1.05]};
-export const voice=id=>V[id]||['pop',1];
+export const voice=id=>V[id]||PETS[id]?.vo||['pop',1];
 
 const MT={mt:[.25,.85,0]};
 export const SKINS=[['Maling Klasik',0,{}],['Ninja Senja',0,{c1:0x16181f,ac:0x16181f,lc:0x16181f,hdc:0x16181f,fc:0xf2bd8c,hc3:0x16181f,foot:0x2a2d38,cap:0,pack:0,hat:'band',hatc:0xe0283a,scarf:0xe0283a}],
@@ -190,3 +192,7 @@ export const SKINS=[['Maling Klasik',0,{}],['Ninja Senja',0,{c1:0x16181f,ac:0x16
 ['Raja Sultan',9e11,{c1:0xa01f3a,ac:0xa01f3a,lc:0xf4f0e4,foot:0xffc93c,cap:0,pack:0,scarf:0xfff4dc,hat:'crown',cape:0xc01f3a,cape2:0xffd23f,hair:0x4a2a18}],['Iblis',1e13,{c1:0x2a1018,c2:0xd0283a,ac:0xd0283a,lc:0x2a1018,hdc:0xd0283a,hc3:0xa01f30,foot:0x1a0a10,cap:0,pack:0,scarf:0,horn:'devil',hc:0x1a0a10,hc2:0xff6a1f,he:.4,glow:1,iris:0xffd23a,tail:'monkey',wing:{t:'bat',c:0x2a1018,c2:0x8a1a2a,tip:0xff5a2a,s:.72,e:.4}}],
 ['Malaikat',1.2e14,{c1:0xffffff,ac:0xffffff,lc:0xf4ecd8,foot:0xffc93c,cap:0,pack:0,scarf:0,hair:0xffe08a,hair2:0xffc93c,halo:0xffe27a,iris:0x3a9aff,wing:{c:0xffffff,c2:0xfff4dc,tip:0xffd98a,s:.75,e:.35,n:8}}],['Emas Murni',1.5e15,{c1:0xffc22a,c2:0xffc22a,ac:0xffc22a,lc:0xffc22a,hdc:0xffd04a,hc3:0xffd04a,foot:0xffd04a,cap:0,scarf:0xfff0b0,pack:0xffa81f,pack2:0xffe27a,hat:'crown',mt:[.2,1,.06]}]];
 export const skinSpec=k=>{const s=SKINS[k]||SKINS[0];return{b:'biped',s:PLAYER.s,o:{...PLAYER.o,...s[2]}}};
+
+// pentungan: jangkauan, tenaga kepental, jeda
+export const CLUBS=[{n:'Pentungan Kayu',cost:0,rg:3.6,kn:15,cd:.8,c:0x9a6b3f},{n:'Raket Nyamuk',cost:2.5e4,rg:4,kn:17,cd:.72,c:0x3ac0ff},{n:'Wajan Emak',cost:3e6,rg:4,kn:21,cd:.75,c:0x3a3f4a},{n:'Ikan Tuna Beku',cost:6e8,rg:4.5,kn:23,cd:.7,c:0x5a9ad0},{n:'Palu Mainan',cost:2e11,rg:4.6,kn:28,cd:.75,c:0xff3a4a},{n:'Palu Petir',cost:1e15,rg:5.2,kn:33,cd:.62,c:0xffe04a}];
+export const carryMax=rb=>1+Math.floor(rb/10);
