@@ -271,7 +271,7 @@ def foam(z, lo, hi, cell=0.3, seed=2, mat=None, tunnel=None, n=110, name="foam",
     def f(X, Y, Z):
         out = np.full(X.shape, 9.0)
         for a, b, c, r in pts:
-            out = np.minimum(out, np.sqrt((X - a) ** 2 + (Y - b) ** 2 + (Z - c) ** 2) - r)
+            out = smin(out, np.sqrt((X - a) ** 2 + (Y - b) ** 2 + (Z - c) ** 2) - r, .2 * cell)
         if tunnel:
             out = smin(out, np.sqrt((X - tunnel[0]) ** 2 + (Z - tunnel[1]) ** 2) - tunnel[2] * (1 + 0.25 * np.sin(5 * Y)), 0.06)
         return -out
@@ -289,8 +289,8 @@ def grid_room(z, colour="#bfe6f2", line="#93c9da", y=2.2, floor_z=0.0, step=0.5,
         z.box((0.012, 0.01, 12), (i * step, y - 0.003, 0), material=l, bevel=0)
         z.box((0.012, 8, 0.01), (i * step, y - 4, floor_z), material=l, bevel=0)
     for i in range(0, 14):
-        z.box((8.5, 0.01, 0.012), (0, y - 0.003, floor_z + i * step), material=l, bevel=0)
-        z.box((8.5, 0.012, 0.01), (0, y - i * step, floor_z), material=l, bevel=0)
+        z.box((8.5, 0.01, 0.012), (0, y - 0.0045, floor_z + i * step), material=l, bevel=0)
+        z.box((8.5, 0.012, 0.01), (0, y - i * step, floor_z + .0015), material=l, bevel=0)
 
 
 def heat_glow(z, m, f_vals, hot="#ff5a10", scale=3.0, patchy=True):

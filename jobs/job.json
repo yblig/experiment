@@ -1,14 +1,86 @@
 {
- "stamp": 1798467028,
+ "stamp": 1798639027,
  "bpy": "5.3.1",
  "shots": [
   {
-   "id": "craters",
+   "id": "swisscheese",
+   "shot": "s01"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s02"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s03"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s04"
+  },
+  {
+   "id": "swisscheese",
    "shot": "s05"
   },
   {
-   "id": "craters",
+   "id": "swisscheese",
    "shot": "s06"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s07"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s08"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s09"
+  },
+  {
+   "id": "swisscheese",
+   "shot": "s99"
+  },
+  {
+   "id": "pearl",
+   "shot": "s01"
+  },
+  {
+   "id": "pearl",
+   "shot": "s02"
+  },
+  {
+   "id": "pearl",
+   "shot": "s03"
+  },
+  {
+   "id": "pearl",
+   "shot": "s04"
+  },
+  {
+   "id": "pearl",
+   "shot": "s05"
+  },
+  {
+   "id": "pearl",
+   "shot": "s06"
+  },
+  {
+   "id": "pearl",
+   "shot": "s07"
+  },
+  {
+   "id": "pearl",
+   "shot": "s08"
+  },
+  {
+   "id": "pearl",
+   "shot": "s09"
+  },
+  {
+   "id": "pearl",
+   "shot": "s99"
   }
  ]
 }
