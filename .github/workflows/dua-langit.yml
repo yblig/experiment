@@ -1,0 +1,39 @@
+name: dua-langit
+on: {push: {branches: [dua-langit]}}
+permissions: {contents: write}
+concurrency: {group: dua-langit, cancel-in-progress: true}
+jobs:
+  r:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy: {fail-fast: false, matrix: {j: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: |
+          sudo apt-get update -qq || true; sudo apt-get install -y -qq libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libice6 >/dev/null || true
+          for i in 1 2 3; do pip install -q bpy==5.3.1 && break; sleep 5; done
+          python - <<'P' > fr.txt
+          fs=range(648)
+          try:
+              t=open('only.txt').read().strip(); fs=[f for p in t.split(',') for a,*b in [p.split('-')] for f in range(int(a),int(b[0] if b else a)+1)]
+          except FileNotFoundError: pass
+          print(','.join(str(f) for f in list(fs)[${{ matrix.j }}::20]))
+          P
+          python film/render.py out "$(cat fr.txt)" --w 1080 --spp 14 | grep -E '^[a-z]+ ([0-9]+|scene)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'f${{ matrix.j }}', path: out/*.jpg, compression-level: 0}
+  out:
+    needs: r
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: a, merge-multiple: true}
+      - run: |
+          ls a | wc -l; tar -cf frames.tar -C a .
+          gh release create dua-langit-${{ github.run_number }} frames.tar --prerelease --target ${{ github.sha }} --title "dua langit render ${{ github.run_number }}" --notes "frame film"
+        env: {GH_TOKEN: '${{ github.token }}'}
