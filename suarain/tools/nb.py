@@ -72,7 +72,7 @@ def sambung():
             try: u, tutup = f()
             except Exception as e: u = None; print(nama, "error:", str(e)[:150])
             if u:
-                display(HTML(f'<a href="{u}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Di tablet: pencet tombolnya terus <b>Buka di aplikasi</b>, atau salin link ini terus <b>Tempel link</b> di aplikasi.</p><input readonly onclick="this.select()" value="{u}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>'))
+                display(HTML(f'<a href="{u}/#k={KUNCI}" target="_blank" style="font:700 20px sans-serif;background:#ff5a1f;color:#14181f;padding:14px 22px;border-radius:12px;display:inline-block;text-decoration:none">Buka Suarain</a><p>Webnya kebuka di tab baru. Tab Colab ini jangan ditutup.</p><p>Kalo mau dipake di aplikasi, salin link ini:</p><input readonly onclick="this.select()" value="{u}/#k={KUNCI}" style="width:95%;font-size:15px;padding:8px"><p>Link ini isinya kunci kamu, jangan dibagiin.</p>'))
                 print("linknya udah dites, bisa dibuka. lewat", nama); return u, tutup
             print("jalur", nama, "gagal, coba yang lain...")
     raise SystemExit("semua jalur gagal, screenshot ini ke Claude")

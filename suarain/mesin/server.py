@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from kalimat import KALIMAT, KATA
-from tag import urai
+from tag import EMOSI, otomatis, urai
 
 ROOT = Path(__file__).parent
 DATA = Path(os.environ.get("SUARAIN_DATA", ROOT / "data"))
@@ -14,15 +14,14 @@ MIN_KLIP = int(os.environ.get("SUARAIN_MIN_KLIP", 20))
 BASIS = ROOT / "lora_id"; BASIS = BASIS if (BASIS / "lora_weights.safetensors").exists() else None
 
 if os.environ.get("SUARAIN_PALSU"):
-    from palsu import Mesin, ff, ke_wav, SR
+    from palsu import Mesin, ff, ke_wav, potong, SR
 else:
-    from mesin import Mesin, ff, ke_wav, SR
+    from mesin import Mesin, ff, ke_wav, potong, SR
 import soundfile as sf
 mesin = Mesin(); app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 kunci = threading.Lock(); jobs = {}; antri = queue.Queue(); frasa = {}; latih = {}; siap = {"s": "loading"}
 
-GAYA = {"": "", "ceria": "cheerful and energetic", "sedih": "sad, soft and slow", "marah": "angry and intense", "bisik": "whispering quietly",
-        "tenang": "calm and gentle", "tegang": "tense, scared and breathless", "narator": "deep dramatic movie trailer narrator", "berita": "professional news anchor, clear and steady"}
+GAYA = {"": (None, ""), **{k: (k, v[0]) for k, v in EMOSI.items()}, "tenang": (None, "calm and gentle"), "narator": (None, "deep dramatic movie trailer narrator, intense"), "berita": (None, "professional news anchor, clear and steady")}
 
 def baca(p, d=None):
     try: return json.loads(Path(p).read_text("utf-8"))
@@ -103,16 +102,33 @@ def siapkan(v):
     lora = L if (L / "lora_weights.safetensors").exists() else BASIS
     return dict(ref=str(d / "ref.wav"), ref_teks=x.get("teks"), lora=str(lora) if lora else None), x["nama"]
 
-def ngomong(j, teks, gaya, kw, **o):
-    """Bikin satu teks yang mungkin ada tag [..]. Tag yang belum bisa dibikin dicatat, gak dibaca keras."""
+def contoh_emosi(d, x, e, kw):
+    """Rekaman contoh tiap emosi. Suara rancangan dibikinin otomatis sekali, suara clone dari rekaman orangnya."""
+    f = d / "emosi" / f"{e}.wav"
+    if not f.exists() and x.get("deskripsi") and d.parent == VOICES:
+        w = mesin.bicara(EMOSI[e][1], gaya=f"{x['deskripsi']}, {EMOSI[e][0]}", lora=kw["lora"])
+        t = TMP / f"{uuid.uuid4().hex}.wav"; sf.write(t, w, SR); f.parent.mkdir(exist_ok=True)
+        try: ke_wav(str(t), str(f))
+        finally: t.unlink(missing_ok=True)
+    return str(f) if f.exists() else None
+def ngomong(j, teks, gaya, suara, mirip=2.0, **o):
+    """Bikin satu teks yang mungkin ada tag [..]. Bunyi benda yang belum bisa dicatat, gak dibaca keras."""
     import numpy as np
-    b = urai(teks, gaya); lewat = [x["efek"] for x in b if "efek" in x]; b = [x for x in b if "teks" in x]
-    if not b: raise RuntimeError("tag ini belum bisa dibikin: " + ", ".join(lewat) if lewat else "gak ada yang bisa dibaca")
+    kw, nama = siapkan(suara); d = folder(suara); x = baca(d / "info.json"); em, gy = gaya
+    b = urai(teks, gy, em); lewat = [q["efek"] for q in b if "efek" in q]; bag = []
+    for q in b:
+        for t in potong(q["teks"]) if "teks" in q else []:
+            g, e = (q["gaya"], q["emosi"]) if q["gaya"] or q["emosi"] else otomatis(t)
+            if e == "teriak" and t.isupper(): t = t.capitalize()
+            if e == "teriak" and t[-1] not in "!?": t = t.rstrip(".,") + "!"
+            bag.append((t, g, e))
+    if not bag: raise RuntimeError("bunyi ini belum bisa dibikin: " + ", ".join(lewat) if lewat else "gak ada yang bisa dibaca")
     hasil = []
-    for i, x in enumerate(b):
-        w = mesin.bicara(x["teks"], gaya=x["gaya"], lapor=lambda m: j.update(maju=(i + m) / len(b)), **kw, **o)
-        hasil += [w, np.zeros(int(SR * .15), np.float32)]
-    return np.concatenate(hasil[:-1]), lewat
+    for i, (t, g, e) in enumerate(bag):
+        c = contoh_emosi(d, x, e, kw) if e else None
+        w = mesin.bicara(t, gaya=g, mirip=mirip if c or not e else min(3, mirip + .7), lapor=lambda m: j.update(maju=(i + m) / len(bag)), ref=c or kw["ref"], lora=kw["lora"], **o)
+        hasil += [w * (.6 if e == "bisik" else 1), np.zeros(int(SR * .15), np.float32)]
+    return np.concatenate(hasil[:-1]), lewat, nama
 
 @app.get("/api/status")
 def status():
@@ -123,18 +139,17 @@ async def tts(req: Request):
     b = await req.json(); teks = str(b.get("teks", "")).strip()
     if not teks: raise HTTPException(400, "teksnya masih kosong")
     if len(teks) > 5000: raise HTTPException(400, "maksimal 5000 huruf")
-    cek_latih(); siapkan(b.get("suara")); g = GAYA.get(b.get("gaya", ""), "")
+    cek_latih(); siapkan(b.get("suara")); g = GAYA.get(b.get("gaya", ""), GAYA[""])
     cepat = min(1.6, max(.6, float(b.get("cepat", 1)))); mirip = min(3, max(1.2, float(b.get("mirip", 2)))); lk = min(25, max(4, int(b.get("langkah", 10))))
     def f(j):
-        kw, nama = siapkan(b["suara"])
-        w, lewat = ngomong(j, teks, g, kw, mirip=mirip, langkah=lk)
+        w, lewat, nama = ngomong(j, teks, g, b["suara"], mirip=mirip, langkah=lk)
         return simpan(w, {"jenis": "tts", "lewat": lewat, "teks": teks[:300], "suara": nama}, cepat)
     return kerja(f, "tts")
 
 @app.post("/api/dialog")
 async def dialog(req: Request):
     import numpy as np
-    baris = [(str(x.get("suara")), GAYA.get(x.get("gaya", ""), ""), str(x.get("teks", "")).strip()) for x in (await req.json()).get("baris", [])]
+    baris = [(str(x.get("suara")), GAYA.get(x.get("gaya", ""), GAYA[""]), str(x.get("teks", "")).strip()) for x in (await req.json()).get("baris", [])]
     baris = [x for x in baris if x[2]]
     if not baris: raise HTTPException(400, "dialognya masih kosong")
     if len(baris) > 40 or sum(len(x[2]) for x in baris) > 5000: raise HTTPException(400, "kepanjangan, maksimal 40 baris")
@@ -142,8 +157,7 @@ async def dialog(req: Request):
     def f(j):
         o = []; nm = []; lewat = []
         for i, (v, g, t) in enumerate(baris):
-            kw, nama = siapkan(v); nm.append(nama)
-            w, l = ngomong(j, t, g, kw); lewat += l; o += [w, np.zeros(int(SR * .35), np.float32)]; j["maju"] = (i + 1) / len(baris)
+            w, l, nama = ngomong(j, t, g, v); nm.append(nama); lewat += l; o += [w, np.zeros(int(SR * .35), np.float32)]; j["maju"] = (i + 1) / len(baris)
         return simpan(np.concatenate(o[:-1]), {"jenis": "dialog", "lewat": lewat, "teks": " / ".join(x[2] for x in baris)[:300], "suara": ", ".join(dict.fromkeys(nm))})
     return kerja(f, "dialog")
 
@@ -155,7 +169,7 @@ async def desain(req: Request):
     cek_latih()
     def f(j):
         w = mesin.bicara(teks, gaya=desk, lapor=lambda x: j.update(maju=x), seed=random.randrange(1 << 30))
-        return {**simpan(w, {"jenis": "desain", "teks": teks, "suara": desk[:60]}), "deskripsi": desk}
+        return {**simpan(w, {"jenis": "desain", "teks": teks, "suara": desk}), "deskripsi": desk}
     return kerja(f, "desain")
 def nama_ok(n):
     n = re.sub(r"[<>]", "", str(n or "")).strip()[:40]
@@ -166,7 +180,7 @@ async def desain_simpan(req: Request):
     b = await req.json(); n = nama_ok(b.get("nama")); h = aman(b.get("hasil")); m = baca(HASIL / f"{h}.json")
     if not m or m["jenis"] != "desain": raise HTTPException(404, "hasilnya gak ketemu")
     i = "v" + uuid.uuid4().hex[:10]; d = VOICES / i; d.mkdir(); ke_wav(str(HASIL / f"{h}.wav"), str(d / "ref.wav"))
-    tulis(d / "info.json", {"nama": n, "jenis": "desain", "ket": m["suara"], "teks": m["teks"], "waktu": time.time()}); return info(d)
+    tulis(d / "info.json", {"nama": n, "jenis": "desain", "ket": m["suara"], "teks": m["teks"], "deskripsi": m["suara"], "waktu": time.time()}); return info(d)
 
 @app.get("/api/suara")
 def suara():
@@ -185,7 +199,7 @@ def hapus(i: str):
 def buat_frasa():
     for k in [k for k, v in frasa.items() if time.time() - v["t"] > 1200]: frasa.pop(k)
     kode = secrets.SystemRandom().sample(KATA, 3); i = uuid.uuid4().hex[:12]
-    t = f"Ini suara aku sendiri, dan aku setuju suaraku dipakai di Suarain. Kode hari ini {kode[0]}, {kode[1]}, {kode[2]}. Hari ini aku lagi santai, sambil mikirin mau makan apa nanti sore."
+    t = f"Halo! Ini suara aku sendiri, dan aku setuju suaraku dipakai di Suarain. Kata rahasianya {kode[0]}, {kode[1]}, sama {kode[2]}. Eh, serius deh, ini keren banget! Kira kira nanti hasilnya mirip gak ya?"
     frasa[i] = {"teks": t, "kode": kode, "t": time.time()}; return {"id": i, "teks": t}
 def polos(t): return re.sub(r"[^a-z0-9 ]", "", t.lower())
 def cocok(a, b): return difflib.SequenceMatcher(None, polos(a).split(), polos(b).split()).ratio()
@@ -205,12 +219,31 @@ async def clone(audio: UploadFile = File(...), nama: str = Form(...), frasa_id: 
             if dur < 5: raise RuntimeError("rekamannya kependekan, baca sampe abis")
             if dur > 40: raise RuntimeError("rekamannya kepanjangan, maksimal 40 detik")
             j["maju"] = .4; seg, _ = mesin.dengar(str(w), "id"); t = " ".join(s["t"] for s in seg)
-            kata = polos(t).split(); kena = sum(bool(difflib.get_close_matches(k, kata, 1, .75)) for k in fr["kode"])
-            if kena < 2 or cocok(t, fr["teks"]) < .5: raise RuntimeError("yang kebaca beda sama kalimatnya, coba baca lagi yang jelas")
+            kata = polos(t).split(); kena = sum(bool(difflib.get_close_matches(k, kata, 1, .6)) for k in fr["kode"])
+            mirip = cocok(t, fr["teks"])
+            if kena < 1 or mirip < .35: raise RuntimeError(f'yang kedengeran: "{t[:120] or "kosong"}". Baca kalimat yang di layar, deketin mic nya')
             i = "v" + uuid.uuid4().hex[:10]; d = VOICES / i; d.mkdir(); shutil.move(str(w), d / "ref.wav")
             tulis(d / "info.json", {"nama": n, "jenis": "clone", "teks": fr["teks"], "waktu": time.time()}); frasa.pop(frasa_id, None); return info(d)
         finally: src.unlink(missing_ok=True); w.unlink(missing_ok=True)
     return kerja(f, "clone")
+
+# ---------- ekspresi: orangnya rekam sendiri tiap emosi ----------
+@app.get("/api/emosi/{i}")
+def emosi(i: str):
+    d = milik(i) / "emosi"; return [{"k": k, "teks": v[1], "ada": (d / f"{k}.wav").exists()} for k, v in EMOSI.items()]
+@app.post("/api/emosi/{i}/{k}")
+async def emosi_rekam(i: str, k: str, audio: UploadFile = File(...)):
+    d = milik(i)
+    if k not in EMOSI: raise HTTPException(404, "emosinya gak ada")
+    if baca(d / "info.json")["jenis"] != "clone": raise HTTPException(400, "cuma buat suara clone")
+    (d / "emosi").mkdir(exist_ok=True); src = await terima(audio); t = d / "emosi" / f"{k}.tmp.wav"
+    try:
+        try: ke_wav(str(src), str(t))
+        except RuntimeError as e: raise HTTPException(400, str(e))
+        if not 1 <= sf.info(str(t)).duration <= 20: raise HTTPException(400, "durasinya aneh, rekam ulang")
+        os.replace(t, d / "emosi" / f"{k}.wav")
+    finally: src.unlink(missing_ok=True); t.unlink(missing_ok=True)
+    return {"ok": 1}
 
 # ---------- training ----------
 @app.get("/api/latih/{i}/kalimat")

@@ -6,6 +6,7 @@ def ff(*a):
     r=subprocess.run(["ffmpeg","-y","-v","error",*a],capture_output=True)
     if r.returncode: raise RuntimeError("audionya gak kebaca")
 def ke_wav(s,d,sr=16000): ff("-t","600","-i",s,"-vn","-ac","1","-ar",str(sr),"-af","highpass=f=60,loudnorm=I=-20:TP=-2",d)
+def potong(t,m=220): return [t] if t.strip() else []
 class Mesin:
     def muat(s): time.sleep(1)
     def lepas(s): pass

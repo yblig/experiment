@@ -28,7 +28,7 @@ js("(()=>{const t=document.querySelector('#teks');t.value='Halo [walks] semuanya
 js("document.querySelector('#pd').click()"); time.sleep(5); f=adb("shell","ls","-la","/sdcard/Download/Suarain"); print(f); assert "suarain_" in f and ".mp3" in f; ok("unduh")
 js("Hp.teks('1\\n00:00:00,000 --> 00:00:01,000\\nhalo')"); time.sleep(2); assert ".srt" in adb("shell","ls","/sdcard/Download/Suarain"); ok("srt")
 js("buka('clone')"); nunggu("(document.querySelector('#fr')||{textContent:''}).textContent.length>20"); js("document.querySelector('#rk').click()"); nunggu("document.querySelector('#rk').classList.contains('on')"); time.sleep(6); foto("04-rekam"); js("document.querySelector('#rk').click()"); nunggu("!document.querySelector('#ls').hidden")
-js("document.querySelector('#nm').value='Suaraku';document.querySelector('#go').click()"); nunggu("S.tab=='tts'&&document.querySelector('#pv').innerText.includes('Suaraku')"); ok("mic dan clone")
+js("document.querySelector('#nm').value='Suaraku';document.querySelector('#go').click()"); nunggu("S.tab=='emosi'&&!!document.querySelector('#es button')"); js("document.querySelector('#rk').click()"); time.sleep(3); js("document.querySelector('#rk').click()"); nunggu("document.querySelector('#es').innerText.includes('✓')"); js("document.querySelector('#ud').click()"); nunggu("S.tab=='tts'&&document.querySelector('#pv').innerText.includes('Suaraku')"); ok("mic, clone, ekspresi")
 adb("shell","input","keyevent","4"); 
 for _ in range(15):
     time.sleep(1)

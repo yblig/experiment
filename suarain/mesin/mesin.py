@@ -32,7 +32,7 @@ def potong(teks, maks=220):
     return [c for c in out if re.search(r"\w", c)]
 
 class Mesin:
-    def __init__(s): s.m = None; s.stt_m = None; s.lora = None
+    def __init__(s): s.m = None; s.stt_m = None; s.lora = None; s.stt_cpu = False
     def muat(s):
         if s.m: return
         s.m = VoxCPM.from_pretrained(MODEL, load_denoiser=False, optimize=False,
@@ -72,10 +72,15 @@ class Mesin:
     def dengar(s, wav16, bahasa=None):
         if not s.stt_m:
             from faster_whisper import WhisperModel
-            uk = os.environ.get("SUARAIN_STT", "large-v3-turbo" if GPU else "small")
-            try: s.stt_m = WhisperModel(uk, device="cuda" if GPU else "cpu", compute_type="int8")
-            except Exception: s.stt_m = WhisperModel("small", device="cpu", compute_type="int8")
+            try: s.stt_m = WhisperModel("large-v3-turbo", device="cuda", compute_type="int8") if GPU and not s.stt_cpu else None
+            except Exception: s.stt_cpu = True
+            s.stt_m = s.stt_m or WhisperModel("small", device="cpu", compute_type="int8")
         # dibaca sendiri jadi array, decoder bawaannya suka bentrok versi
         x = sf.read(wav16, dtype="float32")[0]
-        seg, info = s.stt_m.transcribe(x, language=bahasa, vad_filter=True)
+        try:
+            seg, info = s.stt_m.transcribe(x, language=bahasa, vad_filter=True); seg = list(seg)
+        except Exception:
+            # driver GPU Colab sering gak cocok sama whisper, dan errornya baru nongol di sini. pindah ke CPU
+            if not GPU or s.stt_cpu: raise
+            s.stt_m = None; s.stt_cpu = True; return s.dengar(wav16, bahasa)
         return [{"a": round(g.start, 2), "b": round(g.end, 2), "t": g.text.strip()} for g in seg], info.language
