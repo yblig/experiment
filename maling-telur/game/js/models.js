@@ -97,7 +97,7 @@ export const petActor=(p,prio)=>new Actor(p.id,PETS[p.id].spec,p.m&&p.m.length?M
 let eggG;const eggL=[];export const freshEgg=()=>{eggG=null;eggL.length=0;cache.clear()};function eggGeo(l=0){if(l?eggL[l]:eggG)return l?eggL[l]:eggG;const g=l?new THREE.SphereGeometry(.5,[0,26,14][l],[0,20,10][l]):new THREE.SphereGeometry(.5,CF.low>1?22:CF.low?32:48,CF.low>1?16:CF.low?24:36),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=y*2,k=1-.17*t-.06*t*t;p.setXYZ(i,x*.8*k,y*1.12+.56,z*.8*k)}g.computeVertexNormals();return l?eggL[l]=g:eggG=g}
 const pal=(b,r)=>{const ps=BIOMES[b].pets.filter(p=>p[2]===r),p=ps[0]||BIOMES[b].pets[0],o=p[3].o||{};const n=x=>new THREE.Color(x);const a=n(o.c1??0x3b6fae),c=n(o.c2??0xffffff),d=n(o.pat?.c??o.mane??o.tuft??o.fc??o.wt??o.hc??o.spk?.c??o.shell??RAR[r].c);const L=q=>q.r*.3+q.g*.6+q.b*.1;if(L(a)>.6&&L(c)>.6)a.lerp(n(RAR[r].c),.6);if(Math.abs(L(d)-L(a))<.07)d.lerp(n(RAR[r].c),.7);return[a,c,d]};
 export function eggMat(b,r,mut=0){const m=Std({roughness:.34,metalness:0,clearcoat:.65,clearcoatRoughness:.18,envMapIntensity:.9},1);const[a,c,d]=pal(b,r);
- const u=m.userData.u={uA:{value:a},uB:{value:c},uC:{value:d},uR:{value:new THREE.Color(RAR[r].c)},uPat:{value:b<31?b:[1.5,17,15,15,23,4,20,13,17,1,7,25,26,19,29][b-31]|0},uTier:{value:r},uCr:{value:0},uMut:{value:mut},uFlash:{value:0},uSd:{value:b*13.7+r*5.1},uBeat:{value:0}};
+ const u=m.userData.u={uA:{value:a},uB:{value:c},uC:{value:d},uR:{value:new THREE.Color(RAR[r].c)},uPat:{value:b<31?b:[1.5,17,15,15,23,4,20,13,17,1,7,25,26,19,29,22,26,12,13,23,14,20,24,30,11][b-31]|0},uTier:{value:r},uCr:{value:0},uMut:{value:mut},uFlash:{value:0},uSd:{value:b*13.7+r*5.1},uBeat:{value:0}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,NU,{uT:T,tS:studT});s.vertexShader='varying vec3 vO,vNo;uniform float uBeat;\n'+s.vertexShader.replace('#include <begin_vertex>','vO=position;vNo=normal;vec3 transformed=position+normal*uBeat*(.02+.03*sin(position.y*9.));');
   s.fragmentShader=defs()+`uniform vec3 uA,uB,uC,uR;uniform float uPat,uTier,uCr,uMut,uFlash,uSd,uT,uBeat;varying vec3 vO,vNo;${NOISE}${STUDF}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -142,6 +142,7 @@ col*=.9+.2*ns3(p*40.);
 #endif
 col*=mix(.62,1.,smoothstep(0.,.28,q.y));
    if(uTier>5.5){float bnd=smoothstep(.035,.02,abs(q.y-.5-.03*sin(an*6.+uT)));col=mix(col,uR,bnd);eEm+=uR*bnd*1.4;}
+   if(uTier>3.5){float gl=smoothstep(.11,.0,abs(q.y+.22*sin(an)-mod(uT*.5+uSd,3.)+.7));eEm+=mix(vec3(1.),uR,.45)*gl*(.18+.06*uTier);}
    if(uMut>.5&&uMut<1.5){col=vec3(.82,.87,.94)*(.6+.5*dot(col,vec3(.33)));eM=.95;eR=.2;}else if(uMut>1.5&&uMut<2.5){col=vec3(1.,.68,.17)*(.6+.6*dot(col,vec3(.33)));eM=.95;eR=.18;}
    else if(uMut>2.5&&uMut<3.5){vec3 h=hue(q.y+an*.16-uT*.3);col=mix(col,h,.75);eEm+=h*.22;}else if(uMut>3.5&&uMut<4.5){float l=abs(fb3(vO*5.+vec3(0,uT*1.6,uT))-.5);eEm+=vec3(.35,.85,1.)*smoothstep(.04,.0,l)*4.;}
    else if(uMut>4.5&&uMut<5.5){col=mix(col,vec3(.75,.93,1.),.65);eR=.08;eEm+=vec3(.04,.12,.18);}else if(uMut>5.5&&uMut<6.5){vec2 c=cel(vO*5.);eEm+=vec3(1.,.3,.03)*smoothstep(.13,.0,c.y-c.x)*3.;col*=.4;}
