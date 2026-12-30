@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MousePlugin.class);
+        registerPlugin(JendelaPlugin.class);
         super.onCreate(savedInstanceState);
         if (KEEP_AWAKE) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (IMMERSIVE) hideSystemBars();

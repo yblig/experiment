@@ -1,7 +1,7 @@
 import {BIOMES,PETS,RAR,MUT,SIZES,WEI,TREAD,TRAILS,petIncome,sellPrice,rng,CYC,NIGHT,EVENTS} from './data.js';
 export let off=0;export const setOff=v=>off=v;export const now=()=>Date.now()/1000+off;
 const uid=()=>Math.random().toString(36).slice(2,9);
-export const S={v:1,name:'',skin:0,skins:[0,1],money:0,speed:0,tread:0,trail:0,trails:[0],rb:0,pads:3,pen:8,warm:0,pit:0,ban:3,club:0,clubs:[0],eggs:[],pets:[],idx:{},eidx:{},q:null,tut:0,stat:{steal:0,hatch:0,sell:0,perf:0,trade:0,best:0,bonk:0,race:0,win:0},last:0,set:{q:-1,sh:1,bl:1,gr:'cerah',rs:1,op:1,fps:0,bot:1,m:.5,s:.9,a:.6,cam:1,fx:1,st:1,cap:0,dyn:1,qv:1}};
+export const S={v:1,name:'',skin:0,skins:[0,1],money:0,speed:0,tread:0,trail:0,trails:[0],rb:0,pads:3,pen:8,warm:0,pit:0,ban:3,club:0,clubs:[0],eggs:[],pets:[],idx:{},eidx:{},q:null,tut:0,stat:{steal:0,hatch:0,sell:0,perf:0,trade:0,best:0,bonk:0,race:0,win:0,obby:0,lantai:0,sumo:0,dodge:0,mini:0},last:0,fc:'',fr:[],fq:[],fi:[],bdg:{},day:{k:0,n:0},hs:{},egD:{},set:{q:-1,sh:1,bl:1,gr:'cerah',rs:1,op:1,fps:0,bot:1,m:.5,s:.9,a:.6,cam:1,fx:1,st:1,cap:0,dyn:1,qv:1}};
 const K='maling-telur-1';let DB=null;
 export function load(raw){try{const t=raw||localStorage.getItem(K);if(!t)return false;const d=typeof t==='string'?JSON.parse(t):t;const set={...S.set,qv:0,...d.set};if(!set.qv){if(set.q>=0)set.q++;set.qv=1}const _x=0,stat={...S.stat,...d.stat};Object.assign(S,d,{set,stat});S.pets=S.pets.filter(p=>PETS[p.id]);return true}catch(e){return false}}
 export function save(){S.last=Date.now();const t=JSON.stringify(S);try{localStorage.setItem(K,t)}catch(e){}if(DB&&Date.now()-DB.t>30000){DB.t=Date.now();DB.d.set({s:t,last:S.last}).catch(()=>{})}}
@@ -28,8 +28,8 @@ export function bestPets(){const s=[...S.pets].sort((a,b)=>petIncome(b)-petIncom
 export const biomeDone=b=>BIOMES[b].pets.every(p=>S.idx[p[0]]);
 export const incMul=()=>(1+.5*S.rb)*(1+.1*BIOMES.filter((_,i)=>biomeDone(i)).length);
 let incC=0,incT=0;export const income=()=>{const t=performance.now();if(t-incT>250){incT=t;incC=eqPets().reduce((a,p)=>a+petIncome(p),0)*incMul()}return incC};
-export const speedRate=()=>TREAD[S.tread].rate*TRAILS[S.trail].x*(1+.25*S.rb);
-export const RBN=Array.from({length:30},(_,i)=>5e4*Math.pow(6,i));
+export const speedRate=()=>TREAD[S.tread].rate*TRAILS[S.trail].x*(1+.2*S.rb);
+export const RBN=Array.from({length:50},(_,i)=>5e4*Math.pow(6,i));
 export function sell(ids){let g=0;S.pets=S.pets.filter(p=>{if(ids.includes(p.u)&&!p.lk){g+=sellPrice(p)*incMul();S.stat.sell++;return false}return true});S.money+=g;return g}
 export function fuse(id){const c=S.pets.filter(p=>p.id===id&&!p.lk).sort((a,b)=>petIncome(a)-petIncome(b));if(c.length<3)return null;const t=c.slice(0,3),P=PETS[id];S.pets=S.pets.filter(p=>!t.includes(p));const m=[...new Set(t.flatMap(p=>p.m))],z=Math.max(...t.map(p=>p.z));const up=BIOMES[P.b].pets.filter(p=>p[2]>P.r).sort((a,b)=>a[2]-b[2])[0];let o={u:uid(),id,m,z,lk:0,eq:0},w;const r=Math.random();
  if(up&&r<(up[2]>=9?.01:up[2]>=8?.03:up[2]>=7?.07:.35)){o.id=up[0];w='naik rarity'}else if(z<2&&r<.75){o.z=z+1;w='jadi lebih gede'}else{const L=['silver','gold','rainbow'].filter(k=>!m.includes(k));if(L.length)o.m=[...m,L[0]];else o.z=Math.min(2,z+1);w='dapet mutasi'}

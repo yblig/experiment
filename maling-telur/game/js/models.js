@@ -62,7 +62,7 @@ export function petMat(mut=0,skin=0){const m=Std({vertexColors:true,roughness:1,
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float em=vMat.z,mic=.5;
    #if STUD>0
-   float sd=vMat.x>.2&&em<.9?stud(vO,vNo,uSt):1.;diffuseColor.rgb*=sd;
+   float sd=vMat.x>.2&&em<.9?mix(1.,stud(vO,vNo,uSt),.48):1.;diffuseColor.rgb*=sd;
    #elif LOW<1
    float fur=ns3(vO*vec3(70.,26.,70.));mic=mix(fur,ns3(vO*46.),.35);if(vMat.x>.5)diffuseColor.rgb*=.8+.4*mic;else if(vMat.x>.2){vec2 cc=cel(vO*17.);diffuseColor.rgb*=.86+.28*smoothstep(.0,.35,cc.y-cc.x);}
    #endif
@@ -97,7 +97,7 @@ export const petActor=(p,prio)=>new Actor(p.id,PETS[p.id].spec,p.m&&p.m.length?M
 let eggG;const eggL=[];export const freshEgg=()=>{eggG=null;eggL.length=0;cache.clear()};function eggGeo(l=0){if(l?eggL[l]:eggG)return l?eggL[l]:eggG;const g=l?new THREE.SphereGeometry(.5,[0,26,14][l],[0,20,10][l]):new THREE.SphereGeometry(.5,CF.low>1?22:CF.low?32:48,CF.low>1?16:CF.low?24:36),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=y*2,k=1-.17*t-.06*t*t;p.setXYZ(i,x*.8*k,y*1.12+.56,z*.8*k)}g.computeVertexNormals();return l?eggL[l]=g:eggG=g}
 const pal=(b,r)=>{const ps=BIOMES[b].pets.filter(p=>p[2]===r),p=ps[0]||BIOMES[b].pets[0],o=p[3].o||{};const n=x=>new THREE.Color(x);const a=n(o.c1??0x3b6fae),c=n(o.c2??0xffffff),d=n(o.pat?.c??o.mane??o.tuft??o.fc??o.wt??o.hc??o.spk?.c??o.shell??RAR[r].c);const L=q=>q.r*.3+q.g*.6+q.b*.1;if(L(a)>.6&&L(c)>.6)a.lerp(n(RAR[r].c),.6);if(Math.abs(L(d)-L(a))<.07)d.lerp(n(RAR[r].c),.7);return[a,c,d]};
 export function eggMat(b,r,mut=0){const m=Std({roughness:.34,metalness:0,clearcoat:.65,clearcoatRoughness:.18,envMapIntensity:.9},1);const[a,c,d]=pal(b,r);
- const u=m.userData.u={uA:{value:a},uB:{value:c},uC:{value:d},uR:{value:new THREE.Color(RAR[r].c)},uPat:{value:b},uTier:{value:r},uCr:{value:0},uMut:{value:mut},uFlash:{value:0},uSd:{value:b*13.7+r*5.1},uBeat:{value:0}};
+ const u=m.userData.u={uA:{value:a},uB:{value:c},uC:{value:d},uR:{value:new THREE.Color(RAR[r].c)},uPat:{value:b<31?b:[1.5,17,15,15,23,4,20,13,17,1,7,25,26,19,29][b-31]|0},uTier:{value:r},uCr:{value:0},uMut:{value:mut},uFlash:{value:0},uSd:{value:b*13.7+r*5.1},uBeat:{value:0}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,NU,{uT:T,tS:studT});s.vertexShader='varying vec3 vO,vNo;uniform float uBeat;\n'+s.vertexShader.replace('#include <begin_vertex>','vO=position;vNo=normal;vec3 transformed=position+normal*uBeat*(.02+.03*sin(position.y*9.));');
   s.fragmentShader=defs()+`uniform vec3 uA,uB,uC,uR;uniform float uPat,uTier,uCr,uMut,uFlash,uSd,uT,uBeat;varying vec3 vO,vNo;${NOISE}${STUDF}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>

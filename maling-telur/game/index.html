@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><title>Maling Telur</title>
-<meta name="claude:search" content="Game 3D maling telur: lari ke 31 biome, curi telur dari penjaga hewan, bawa pulang, tetasin jadi 217 hewan, latihan speed di treadmill, trading, fusi, indeks. Mirip game tycoon curi telur. Jalan di HP, tablet, dan laptop.">
+<meta name="claude:search" content="Game 3D maling telur: lari ke 46 biome, curi telur dari penjaga hewan, bawa pulang, tetasin jadi 322 hewan, latihan speed di treadmill, trading, fusi, indeks. Mirip game tycoon curi telur. Jalan di HP, tablet, dan laptop.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
@@ -29,6 +29,7 @@
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M4 20l3-3M17 7l3-3" stroke="currentColor" stroke-width="2.4"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
 <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 11V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7S6 20 4.5 17L2.5 13c-.6-1.4 1.2-2.4 2.2-1.300z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></symbol>
 </defs></svg>
 <canvas id="cv"></canvas><div id="flash"></div><div id="hurt"></div><div id="labels"></div><div id="pops"></div>
 <div id="hud" hidden>
@@ -41,12 +42,13 @@
  <div id="btns"><button id="bX" aria-label="Drop telur" hidden><svg><use href="#i-dropegg"/></svg></button><button id="bP" aria-label="Pentung"><svg><use href="#i-club"/></svg></button><button id="bJ" aria-label="Lompat"><svg><use href="#i-jump"/></svg></button><button id="bD" aria-label="Dash"><svg><use href="#i-dash"/></svg><u></u></button><button id="bB" aria-label="Lempar pisang"><svg><use href="#i-ban"/></svg><em id="ban">3</em></button></div>
  <div id="inv"><b id="hotN"></b><div id="hot"></div></div>
  <div id="joy"><i></i></div>
- <div id="tm" hidden><div class="rings"><div class="tgt"></div><div class="rng"></div><b id="cmb">x1.0</b></div><p id="tmT"></p><button id="tmX">Turun</button></div>
+ <div id="tm" hidden><div class="rings"><div class="tgt"></div><div class="rng"></div><b id="cmb">x1.0</b></div><p id="tmT"></p><div class="tmb"><button id="tmJ">Main game / TikTok</button><button id="tmX">Turun</button></div></div>
  <div id="fps" hidden></div>
 </div>
 <div id="race" hidden><div id="rcA"><b id="rcP">1</b><i id="rcQ">/6</i><span id="rcL"></span><span id="rcT"></span></div><canvas id="rcM" width="130" height="130"></canvas><b id="rcS"></b><b id="rcC"></b><button id="rcX">Keluar</button><div id="rcK"><button id="rcBn" aria-label="Pisang"><svg><use href="#i-ban"/></svg></button><button id="rcD">DRIFT</button><button id="rcB" aria-label="Nitro"><svg><use href="#i-dash"/></svg><em id="rcN">2</em></button></div><div id="rcR" hidden></div></div>
 <div id="hatch" hidden><div id="hInfo"><b id="hR"></b><h2 id="hN"></h2><p id="hP"></p><button id="hOk">Ambil</button></div><button id="hSkip">Lewati</button></div>
 <div id="modal" hidden><section><header><h2 id="mT"></h2><div id="mTabs"></div><button id="mX" aria-label="Tutup"><svg><use href="#i-x"/></svg></button></header><div id="mB"></div></section></div>
-<div id="start"><div class="card"><h1 aria-label="Maling Telur"><span><i style="--i:0">M</i><i style="--i:1">a</i><i style="--i:2">l</i><i style="--i:3">i</i><i style="--i:4">n</i><i style="--i:5">g</i></span><span><i style="--i:6">T</i><i style="--i:7">e</i><i style="--i:8">l</i><i style="--i:9">u</i><i style="--i:10">r</i></span></h1><p id="ld">Nyiapin hewan</p><div id="ldb"><i></i></div><div id="go" hidden><input id="nm" maxlength="14" placeholder="Nama lu" autocomplete="off"><button id="play">Mulai nyolong</button><button id="play2">Main bareng</button></div></div></div>
+<div id="lobby" hidden></div>
+<div id="start"><div class="card"><h1 aria-label="Maling Telur"><span><i style="--i:0">M</i><i style="--i:1">a</i><i style="--i:2">l</i><i style="--i:3">i</i><i style="--i:4">n</i><i style="--i:5">g</i></span><span><i style="--i:6">T</i><i style="--i:7">e</i><i style="--i:8">l</i><i style="--i:9">u</i><i style="--i:10">r</i></span></h1><p id="ld">Nyiapin hewan</p><div id="ldb"><i></i></div><div id="go" hidden><input id="nm" maxlength="14" placeholder="Nama lu" autocomplete="off"><button id="play">Masuk</button></div></div></div>
 <script type="module" src="js/main.js"></script><div id="cur" hidden><svg width="18" height="26" viewBox="0 0 18 26" aria-hidden="true"><path d="M1 1v19l4.6-4.3 3 7.3 3.6-1.5-3-7.1H16z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
 </body></html>

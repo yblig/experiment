@@ -1,5 +1,5 @@
 // Semua data game: rarity, biome, hewan, mutasi, toko.
-import {bio2,TREAD2} from './data2.js';
+import {bio2,TREAD2} from './data2.js';import {bio3,TREAD3} from './data3.js';
 export const RAR=[
  {n:'Common',c:'#b9c4cf',hatch:8,m:1},{n:'Uncommon',c:'#58d36b',hatch:20,m:2.2},{n:'Rare',c:'#3fa7ff',hatch:45,m:4.6},{n:'Epic',c:'#b25cff',hatch:90,m:9.5},
  {n:'Legendary',c:'#ffb21f',hatch:180,m:19},{n:'Mythic',c:'#ff4d6d',hatch:360,m:38},{n:'Cosmic',c:'#7d7bff',hatch:720,m:78},{n:'Secret',c:'#e8e8ff',hatch:1200,m:160},
@@ -155,7 +155,7 @@ export const BIOMES=[
  ['anjingbalon','Anjing Balon',8,q({c1:0xff2a5a,c2:0xff5a80,mt:[.21,.35,.08],ear:'long',inner:0xff5a80,tail:'puff',tt:0xff2a5a,tr:.2,h:.36,leg:.15,L:.85,w:.27,hr:.3,sn:.2,snr:.18,nose:0xff2a5a,iris:0x1a0a10,claw:0xff2a5a,cheek:0xff2a5a},2.5)],
  ['singapiala','Singa Piala',9,q({c1:0xffc22a,c2:0xffdc6a,mt:[.21,1,.05],ear:'round',mane:0xffa81f,mane2:0xffe27a,me:.3,tail:'long',tuft:0xffe27a,hr:.35,w:.34,h:.46,glow:1,iris:0x3ae0ff,er:.2,fang:.08,halo:0xffe27a,wing:{c:0xffe27a,c2:0xffc22a,tip:0xffffff,s:1.1,e:.4,me:.8},claw:0xffffff},3)]]}
 ];
-BIOMES.push(...bio2({q,bd,f,sp,dn,bp,jl,cr}));
+BIOMES.push(...bio2({q,bd,f,sp,dn,bp,jl,cr}),...bio3({q,bd,f,sp,dn,bp,jl,cr}));
 export const PETS={};BIOMES.forEach((b,bi)=>b.pets.forEach((p,i)=>{PETS[p[0]]={id:p[0],n:p[1],r:p[2],spec:p[3],vo:p[4],b:bi,i}}));
 export const PLAYER={b:'biped',s:1.75,o:{c1:0x2b2f3d,c2:0xffcf9e,hdc:0xf2bd8c,fc:0,ac:0x2b2f3d,hc3:0xf2bd8c,lc:0x3f4a63,foot:0xffc93c,h:.36,w:.23,bh:.3,hr:.31,arm:.07,armL:.4,leg:.09,belly:0,ear:'none',iris:0x3a2415,cap:0x1fae8a,cap2:0x15806a,pack:0xffb21f,pack2:0xe8901a,scarf:0x1fae8a,brow:0x4a2a18,blush:1,er:.19}};
 export const BOTSKIN=[[0x5a2f8a,0xc04aff],[0x7a3a1c,0xff8a2a],[0x1c4a7a,0x4ac0ff],[0x7a1c44,0xff5a9a],[0x3a5a1c,0x9ae04a]];
@@ -164,9 +164,9 @@ export const WEI=[34,24,17,12,8,4,1.2];
 export const petIncome=p=>{const P=PETS[p.id];return 4*Math.pow(6.2,P.b)*RAR[P.r].m/RAR[BIOMES[P.b].pets[0][2]].m*(1+.35*P.i)*SIZES[p.z||0].x*(1+(p.m||[]).reduce((a,m)=>a+MUT[m].x-1,0))};
 export const sellPrice=p=>Math.floor(petIncome(p)*75);
 const REQ=BIOMES.map(b=>b.req);
-export const TREAD=['Papan Kayu','Karet Butut','Besi Karatan','Baja Mantap','Turbo','Es Abadi','Magma','Arus Laut','Fosil','Petir','Galaksi','Sakura','Surgawi','Gula','Arwah',...TREAD2.map(t=>t[0])].map((n,i)=>({n,c:[0x9a6b3f,0x3a3f4a,0x8a5a3a,0x9aa8b8,0x2a8aff,0x8fe8ff,0xff5a1f,0x1fb8c8,0xc9b07a,0xffe04a,0x9a5aff,0xff8ab8,0xffe9a0,0xff7ad0,0x3affb0,...TREAD2.map(t=>t[1])][i],rate:REQ[i+1]/(360*Math.pow(1.28,Math.min(i,14))*Math.pow(1.05,Math.max(0,i-14))),cost:i?Math.round(600*Math.pow(8.4,Math.min(i,14)-1)*(i>1?2.4:1)*Math.pow(6.9,Math.max(0,i-14))):0}));
-export const TRAILS=[['Polos',1,0,0xffffff,0xffffff],['Rumput',1.15,900,0x6fe05a,0xd8ff9a],['Air',1.3,1.2e4,0x3fb8ff,0xc8f4ff],['Pasir Emas',1.45,1.2e5,0xffc93c,0xfff0b0],['Racun',1.6,1e6,0x8aff3a,0x2a9a3a],['Es',1.8,9e6,0x9af0ff,0xffffff],['Api',2,8e7,0xff4a10,0xffe04a],['Petir',2.2,7e8,0x5ad8ff,0xfff27a],['Galaksi',2.5,6e9,0x8a4aff,0xff7af0],['Sakura',2.8,6e10,0xff8ab8,0xffffff],['Pelangi',3.2,6e11,0xff3a6a,0x3affd0],['Dewa',4,8e12,0xffe27a,0xffffff]].map(([n,x,cost,a,b])=>({n,x,cost,a,b}));
-export const fmt=n=>{if(!isFinite(n))return'∞';if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qd'];let i=Math.min(u.length-1,Math.floor(Math.log10(n)/3));const v=n/Math.pow(1000,i);return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+u[i]};
+export const TREAD=['Papan Kayu','Karet Butut','Besi Karatan','Baja Mantap','Turbo','Es Abadi','Magma','Arus Laut','Fosil','Petir','Galaksi','Sakura','Surgawi','Gula','Arwah',...TREAD2.map(t=>t[0]),...TREAD3.map(t=>t[0])].map((n,i)=>({n,c:[0x9a6b3f,0x3a3f4a,0x8a5a3a,0x9aa8b8,0x2a8aff,0x8fe8ff,0xff5a1f,0x1fb8c8,0xc9b07a,0xffe04a,0x9a5aff,0xff8ab8,0xffe9a0,0xff7ad0,0x3affb0,...TREAD2.map(t=>t[1]),...TREAD3.map(t=>t[1])][i],rate:REQ[i+1]/(420*Math.pow(1.3,Math.min(i,14))*Math.pow(1.12,Math.min(16,Math.max(0,i-14)))*Math.pow(1.16,Math.max(0,i-30))),cost:i?Math.round(600*Math.pow(9.9,Math.min(i,14)-1)*(i>1?2.6:1)*Math.pow(7,Math.max(0,i-14))):0}));
+export const TRAILS=[['Polos',1,0,0xffffff,0xffffff],['Rumput',1.15,900,0x6fe05a,0xd8ff9a],['Air',1.3,1.2e4,0x3fb8ff,0xc8f4ff],['Pasir Emas',1.45,1.2e5,0xffc93c,0xfff0b0],['Racun',1.6,1e6,0x8aff3a,0x2a9a3a],['Es',1.8,9e6,0x9af0ff,0xffffff],['Api',2,8e7,0xff4a10,0xffe04a],['Petir',2.2,7e8,0x5ad8ff,0xfff27a],['Galaksi',2.5,6e9,0x8a4aff,0xff7af0],['Sakura',2.8,6e10,0xff8ab8,0xffffff],['Pelangi',3.2,6e11,0xff3a6a,0x3affd0],['Dewa',4,8e12,0xffe27a,0xffffff],['Neon',4.6,6e18,0x3affea,0xff3ad0],['Aurora',5.4,4e24,0x4affc0,0xb05aff],['Waktu',6.4,3e30,0xffd23a,0x5af0ff],['Awal Mula',8,2e36,0xffffff,0xff9af0]].map(([n,x,cost,a,b])=>({n,x,cost,a,b}));
+export const fmt=n=>{if(!isFinite(n))return'∞';if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qd','Qn','Sd','St','Od','Nd','Vg'];let i=Math.min(u.length-1,Math.floor(Math.log10(n)/3));const v=n/Math.pow(1000,i);return(v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+u[i]};
 export const ftime=s=>{s=Math.max(0,Math.ceil(s));if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m '+(s%60)+'s';return Math.floor(s/3600)+'j '+Math.floor(s%3600/60)+'m'};
 export const moveOf=s=>{const l=Math.log10(1+s/11);return 11+5.2*Math.min(l,13)+2.4*Math.max(0,l-13)};
 export const CYC=300,NIGHT=15;
