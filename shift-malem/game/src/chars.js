@@ -1,3 +1,4 @@
+import{CH2,LAIN,EXTRA}from'./chars2.js';export{LAIN};
 // semua pelanggan: tampilan, belanjaan, omongan. urutan baris: salam, dari mana, nama, soal muka, kalimat anomali
 const P=(id,nama,lahir,g,o,items,l)=>({id,nama,lahir,g,...o,items,l});
 export const CH=[
@@ -41,10 +42,11 @@ P('mei','LIM MEI HWA','23-01-1976','f',{skin:'#e6c09c',age:.5,fat:.35,h:.9,kaca:
 ['Haiya, ini semua mahal, kasih diskon lah!','Dari ruko sebelah. Oe tidak bisa tidur.','Mei. Toko oe sebelah persis.','Lihat apa? Muka oe tidak dijual!','Ruko sebelah sudah terbakar lama. Oe masih di dalam.']),
 P('budi','BUDI','07-07-1990','m',{skin:'#b58c70',age:.3,fat:.15,h:1.06,basah:1,hair:{t:'hood',c:'#c7a522'},top:{t:'jas',c:'#c7a522',k:'#8a7214'},bot:{t:'celana',c:'#b39418'},shoe:'#20241e'},['lilin','esbatu'],
 ['Hujannya deras sekali.','Dari luar.','Nama saya... Budi. Ya. Budi.','Jas hujannya nggak bisa dilepas.','Di luar nggak hujan, ya? Terus ini basah apa?']),
-];
+];CH.push(...CH2);
 export const KASIR=['Selamat datang, selamat belanja.','Ini aja, Kak? Nggak sekalian pulsa?','Boleh lihat KTP-nya sebentar?','Maaf, mukanya bisa dilihatin dulu?','Dari mana malam-malam begini?','Namanya siapa, ya?','Makasih, hati-hati di jalan.','Maaf, toko tutup. Keluar sekarang.'];
 export const BOS=['Halo. Kamu yang jaga malam ini, kan? Dengerin baik-baik.','Nggak semua yang masuk itu orang. Cek mukanya, cek KTP-nya, dengerin omongannya.','Kalau ada yang aneh, tutup rolling door-nya. Jangan pernah kasih kembalian.','Bagus. Sudah jam enam. Kamu boleh pulang.','Sudah jam tutup. Kembalikan barang ke rak, kunci pintunya, baru pulang.','Kerja kamu jelek malam ini. Masih banyak yang salah.','Malam ini mereka lebih pintar. Hati-hati.','Selamat. Sepuluh malam kamu bertahan. Sekarang giliran kamu yang jadi bos.'];
 export const LINES={}; // key -> {t:teks,f:file audio,p:pitch}
 KASIR.forEach((t,i)=>LINES['k'+(i+1)]={t,f:'a'+(i+1),p:1,g:'m'});
-CH.forEach((c,i)=>c.l.forEach((t,j)=>LINES[c.id+'_'+'abcde'[j]]={t,f:i<8?'a'+(9+i*5+j):'b'+(1+(i-8)*5+j),p:c.g=='f'?1.35-c.age*.3:.95-c.age*.3,g:c.g}));
+CH.forEach((c,i)=>c.l.forEach((t,j)=>LINES[c.id+'_'+'abcde'[j]]={t,f:i<8?'a'+(9+i*5+j):i<20?'b'+(1+(i-8)*5+j):i<30?'c'+(1+(i-20)*5+j):'d'+(1+(i-30)*5+j),p:c.g=='f'?1.35-c.age*.3:.95-c.age*.3,g:c.g}));
 BOS.forEach((t,i)=>LINES['b'+(i+1)]={t,f:i<4?'a'+(49+i):'b'+(57+i),p:.6,g:'m'});
+for(const k in EXTRA)LINES[k]={t:EXTRA[k][0],f:EXTRA[k][1],p:k[0]=='h'?1.3:1,g:'m'};
