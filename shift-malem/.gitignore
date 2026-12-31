@@ -1,0 +1,5 @@
+node_modules/
+dist/
+game/game.js
+game/src/assets.js
+*.log

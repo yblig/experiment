@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shift Malem</string>
+    <string name="title_activity_main">Shift Malem</string>
+    <string name="package_name">com.yblig.shiftmalem</string>
+    <string name="custom_url_scheme">com.yblig.shiftmalem</string>
+</resources>
